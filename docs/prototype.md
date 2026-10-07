@@ -41,4 +41,82 @@ Mock STT는 샘플 발화를 부분적으로 재생하는 테스트 입력이며
 
 Mock 응답 시간은 실제 AI 성능으로 보고하지 않는다. 음성이 없으면 발음 점수를
 만들지 않는다. 공급자 usage가 없으면 토큰/비용을 추정한 사실처럼 표시하지 않는다.
-실행 방법 및 실제 검증 결과는 구현 완료 시 아래에 기록한다.
+실행 방법 및 실제 검증 결과는 아래에 기록한다.
+
+## 실행
+
+필수 환경은 Unity **6000.5.8f1 + WebGL Build Support**, Python **3.10 이상**이다.
+Python 외부 패키지 설치는 필요하지 않다.
+
+저장소 루트 PowerShell에서:
+
+```powershell
+# 핵심 시나리오/상태 검사
+.\infra\scripts\build-prototype.ps1 -TestOnly
+python -m unittest backend.test_server -v
+node --test frontend/tests/browser-bridge.test.cjs
+
+# WebGL 생성 (첫 빌드는 수 분 소요)
+.\infra\scripts\build-prototype.ps1
+
+# 같은 origin에서 WebGL + API 실행
+.\infra\scripts\serve-prototype.ps1
+```
+
+브라우저에서 `http://127.0.0.1:8765`를 연다. 실행본은
+`frontend/unity/Builds/WebGL`에 생성되며 Git에서 제외된다.
+다른 Unity 설치 위치는 `-UnityPath`로 지정한다. 서버는 Ctrl+C로 종료한다.
+Unity Hub에서는 `frontend/unity`를 열고 `Assets/Scenes/Town.unity`를 실행한다.
+Editor에는 간단한 영어 디버그 UI가 제공되며 한국어 웹 UI와 마이크는 WebGL에서 확인한다.
+브라우저 로직 자동 검사는 Node.js 20 이상을 사용한다.
+
+### AI 연결 (선택)
+
+`LLM_MODEL`이 없으면 API 서버는 명시적인 로컬 fallback을 반환한다.
+`LLM_API_BASE`, `LLM_MODEL`, 필요 시 `LLM_API_KEY`를 서버 실행 터미널의 환경변수로
+설정한 뒤 시작 화면의 **설정된 AI 서버 연결**을 켠다. `.env.example`은 변수 안내이며
+서버가 `.env`를 자동으로 읽지는 않는다. 제공자는 OpenAI-compatible
+`/chat/completions`와 `response_format: json_object`를 지원해야 한다.
+
+마이크 모드는 브라우저 SpeechRecognition 지원과 사용자의 마이크 동의가 필요하다.
+미지원·권한 거절 시 텍스트 또는 Mock으로 계속 진행할 수 있다. 시작 화면의
+AI 체크박스와 마이크 입력은 별개이므로 로컬 NPC와 실제 음성 인식을 함께 사용할 수 있다.
+
+## 수동 검증 흐름
+
+1. Cafe 이동 → E 대화 → NPC 종료 후 `I'd like a latte` 제출.
+2. `Hot, please` → `For here` → `Yes` → `Card, please`로 주문을 완료한다.
+3. 중간 발화는 제출 전 이력/주문을 바꾸지 않으며, 처리·NPC 발화 중 입력이 잠기는지 확인한다.
+4. 리포트에 미션 완료, 실제 사용자 turn 수, 입력 방식, 사용 표현과 대화 이력이 표시되는지 확인한다.
+5. 새로고침 → 학습 기록에서 같은 리포트가 유지되는지 확인한다.
+6. Restaurant: `Vegetarian pasta and water` → `Yes` → `Cash`.
+7. Airport: `London, one bag, window seat` → `Yes` → `B12`.
+8. 대화 중 종료는 미완료 리포트, Immersion은 힌트 없는 화면이어야 한다.
+9. API 설정 없이 연결을 켜면 fallback 안내 후 대화가 이어져야 한다.
+
+## 2026-10-07 검증 결과
+
+- Unity 시나리오/상태 검사: `PROTOTYPE_TESTS_OK checks=79`
+- Python API 검사: 11개 통과
+- 브라우저 연결 검사: 5개 통과
+- Unity WebGL 빌드: `PROTOTYPE_BUILD_OK bytes=18249258` (약 17.4 MiB)
+- PC 브라우저에서 Cafe, Restaurant, Airport 완료 흐름과 새로고침 후 리포트 복원을 확인했다.
+- 실제 마이크 인식 정확도, 외부 LLM의 응답 품질·비용, 모바일 성능은 아직 측정하지 않았다.
+
+## 현재 구현의 경계
+
+- 3D는 외부 에셋 없는 절차적 low-poly 블록아웃이다. 실내/거리 모두 하나의 작은 씬이며
+  장소별 씬 스트리밍과 모바일 최적화는 아직 적용하지 않았다.
+- 로컬 NPC는 지원 메뉴·슬롯의 규칙 기반 시나리오다. 제한 없는 자유 대화는 설정된
+  LLM 제공자의 품질에 의존하며, 목표 달성은 로컬 상태 머신이 결정한다.
+- 추천의 한국어 뜻을 제공한다. 모든 사용자 발화의 번역/문법 교정/발음 평가는 하지 않는다.
+- 피드백은 실제 목표 상태·사용 표현을 바탕으로 하며 자동 숙련도 점수를 만들지 않는다.
+- 세션 기록은 계정 동기화 없이 브라우저별 저장이다. 최대 20개/약 700KB 이내에서
+  오래된 기록부터 정리한다. JSON 내려받기로 보관할 수 있다.
+- 서버 API는 usage와 설정된 단가에 따른 비용을 반환하지만, 제공자별 비용 실측과
+  마이크 정확도·실제 LLM 추천 품질은 별도의 사용 환경에서 확인해야 한다.
+
+## 기술 참고
+
+- [Unity 런타임 도형 생성 시 필요한 컴포넌트 참조](https://docs.unity3d.com/ja/6000.0/ScriptReference/GameObject.CreatePrimitive.html)
+- [Unity 브라우저→C# 통신](https://docs.unity.com/en-us/engine/6000.5/manual/platform-specific/webgl/develop/interactingwithbrowserscripting/web-interacting-browser-unity-to-js)

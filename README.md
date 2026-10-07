@@ -2,7 +2,21 @@
 
 영어 초보자가 여행 중 마주칠 상황을 AI와 대화하며 연습하는 언어 학습 프로젝트입니다. 카페와 음식점 등 장소별 역할과 미션을 중심으로 서비스를 구상하고 있습니다.
 
-현재는 초기 폴더 구조, 협업 규칙, GitLab MR 템플릿을 준비한 단계입니다. 기술 스택과 실행 방법은 결정되는 대로 추가합니다.
+Unity 6 WebGL 기반 통합 프로토타입을 제공합니다. 작은 3D 마을의 카페·식당·공항에서
+대화하고 문맥 힌트와 세션 리포트를 확인할 수 있습니다. Mock/텍스트 입력은 API 키 없이
+실행하며, 브라우저 음성 인식과 선택형 AI 서버를 연결할 수 있습니다.
+
+## 프로토타입 실행
+
+Unity 6000.5.8f1 + WebGL Build Support, Python 3.10 이상을 사용합니다.
+
+```powershell
+.\infra\scripts\build-prototype.ps1
+.\infra\scripts\serve-prototype.ps1
+```
+
+브라우저에서 `http://127.0.0.1:8765`를 엽니다.
+[구현 범위·조작법·검증 방법](docs/prototype.md), [API 규격](docs/api/prototype.md)을 참고하세요.
 
 ## 담당 영역
 
