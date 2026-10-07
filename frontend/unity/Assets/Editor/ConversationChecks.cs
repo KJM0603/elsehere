@@ -1,0 +1,43 @@
+using System;
+using UnityEngine;
+
+namespace LanguageTown.Editor
+{
+    public static class ConversationChecks
+    {
+        private static int checks;
+        public static void Run()
+        {
+            checks = 0;
+            var c = New("Cafe");
+            Check(!c.Submit("latte", "test"), "unsolicited text must not submit");
+            c.StartListening(); c.SetPartial("latte");
+            Check(c.Turns.Count == 1 && c.Item == "", "partial transcript must not mutate conversation");
+            Check(!c.Submit(" ", "test") && c.Phase == TalkPhase.Ready, "empty transcript recovers");
+            Say(c, "I'd like a latte"); Check(c.Item == "latte" && c.Option == "", "order remembered");
+            Say(c, "Where is the airport?"); Check(c.Item == "latte" && c.Stage == "order", "off-topic preserves order");
+            Say(c, "Hot, please."); Say(c, "For here."); Check(c.Stage == "confirm", "complete slots require confirmation");
+            Say(c, "No, change it"); Check(c.Item == "" && c.Stage == "order", "correction resets slots");
+            Say(c, "Iced tea to go"); Say(c, "yes"); Check(!c.Success, "confirmation alone is not payment");
+            Say(c, "card"); Check(c.Success, "cafe completes after payment");
+            Check(!c.StartListening(), "finished session rejects speech");
+            var r = c.Finish(); Check(r.success && r.userTurns == 8, "report counts only final turns");
+            Check(ReferenceEquals(r, c.Finish()), "finish is idempotent");
+            c = New("Restaurant"); Say(c, "vegetarian pasta and water"); Say(c, "yes"); Say(c, "cash"); Check(c.Success, "restaurant scenario");
+            c = New("Airport"); Say(c, "London, one bag, window seat"); Say(c, "yes"); Say(c, "B12"); Check(c.Success, "airport scenario");
+            c = New("Cafe"); Say(c, "nonsense repeated"); Check(!c.Success && c.Item == "", "unknown input does not advance");
+            Check(!c.Finish().success, "early exit is not success");
+            c.Begin("Cafe", Difficulty.Immersion); Check(c.Recommend().words.Length == 0 && c.Recommend().sentence == "", "immersion hides hints");
+            c.Begin("Cafe", Difficulty.Advanced); Check(c.Recommend().sentence == "" && c.Recommend().meaning == "", "advanced hides sentence and translation");
+            Debug.Log("PROTOTYPE_TESTS_OK checks=" + checks);
+        }
+        private static Conversation New(string location) { var c = new Conversation(); c.Begin(location, Difficulty.Beginner); c.NpcFinished(); return c; }
+        private static void Say(Conversation c, string text)
+        {
+            Check(c.StartListening(), "start listening"); Check(c.Submit(text, "test"), "submit");
+            Check(!c.StartListening(), "processing blocks input");
+            c.Speak(c.Advance(text)); Check(!c.StartListening(), "npc blocks input"); c.NpcFinished();
+        }
+        private static void Check(bool value, string message) { checks++; if (!value) throw new Exception("FAILED: " + message); }
+    }
+}

@@ -1,5 +1,8 @@
 # 통합 언어학습 프로토타입
 
+이번 프로토타입은 사용자 지정 `prototype/S15P31A305-40-unity-language-prototype`
+브랜치에서 작업한다. 커밋 유형/영역/실제 이슈 키 형식은 기존 협업 규칙을 따른다.
+
 ## 범위와 실행 방식
 
 Unity 6000.5.8f1 / C# / PC WebGL 기반이다. 작은 거리에서 Cafe, Restaurant,
