@@ -33,8 +33,11 @@ namespace LanguageTown.Editor
             PrefabUtility.SaveAsPrefabAsset(label.gameObject, "Assets/Resources/Primitives/Label.prefab");
             UnityEngine.Object.DestroyImmediate(label.gameObject);
             Directory.CreateDirectory("Assets/Scenes");
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            new GameObject("Prototype").AddComponent<PrototypeApp>();
+            var scene = File.Exists("Assets/Scenes/Town.unity")
+                ? EditorSceneManager.OpenScene("Assets/Scenes/Town.unity", OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            if (UnityEngine.Object.FindFirstObjectByType<PrototypeApp>() == null)
+                new GameObject("Prototype").AddComponent<PrototypeApp>();
             EditorSceneManager.SaveScene(scene, "Assets/Scenes/Town.unity");
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Town.unity", true) };
             PlayerSettings.companyName = "SSAFY A305";
