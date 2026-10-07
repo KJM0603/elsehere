@@ -1,0 +1,27 @@
+/*
+ * 갈무리 폰트(SIL Open Font License 1.1, https://github.com/quiple/galmuri) 중 실제로 쓰는 글꼴만 불러옵니다.
+ * 패키지의 galmuri.css를 그대로 가져오면 쓰지 않는 글꼴까지 빌드 결과에 모두 포함됩니다.
+ */
+@font-face {
+  font-family: Galmuri11;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../node_modules/galmuri/dist/Galmuri11.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Galmuri11;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../node_modules/galmuri/dist/Galmuri11-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Galmuri14;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../node_modules/galmuri/dist/Galmuri14.woff2') format('woff2');
+}

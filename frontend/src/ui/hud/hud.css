@@ -1,0 +1,1325 @@
+/*
+ * HUD 스타일입니다. 색상과 글꼴은 src/style.css의 변수를 씁니다.
+ * 화면 배치: 왼쪽 위(위치·미션), 오른쪽 위(메뉴), 위쪽 가운데(알림).
+ * 아래쪽 가운데는 대화창, 오른쪽 아래는 미니맵 자리이므로 비워 둡니다.
+ */
+
+.hud[hidden],
+.hud [hidden] {
+  display: none !important;
+}
+
+.hud {
+  --hud-gap: 12px;
+  --hud-edge-top: max(12px, env(safe-area-inset-top));
+  --hud-edge-left: max(12px, env(safe-area-inset-left));
+  --hud-edge-right: max(12px, env(safe-area-inset-right));
+  --hud-white: #fffdf7;
+  --hud-vocab: #4a7fc1;
+
+  font-family: var(--font-ui);
+  color: var(--color-ink);
+}
+
+/* ---------- 공통 패널과 버튼 ---------- */
+
+.hud-panel {
+  background: var(--color-panel);
+  color: var(--color-ink);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow:
+    var(--shadow),
+    inset 0 -3px 0 var(--color-panel-strong);
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  color: var(--color-ink);
+  box-shadow: 0 3px 0 var(--color-border);
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    transform 80ms steps(2),
+    box-shadow 80ms steps(2),
+    background-color 80ms;
+}
+
+.hud-btn:hover:not(:disabled) {
+  background: var(--color-panel-strong);
+}
+
+.hud-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--color-border);
+}
+
+.hud-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.hud-btn--primary {
+  background: var(--color-accent);
+  color: var(--hud-white);
+  text-shadow: 1px 1px 0 var(--color-accent-strong);
+}
+
+.hud-btn--primary:hover:not(:disabled) {
+  background: var(--color-accent-strong);
+}
+
+.hud-btn--danger {
+  background: var(--color-wrong);
+  color: var(--hud-white);
+}
+
+.hud-btn--danger:hover:not(:disabled) {
+  background: #b13a2e;
+}
+
+.hud-btn--icon {
+  min-width: 38px;
+  padding: 4px;
+}
+
+.hud-btn--small {
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 13px;
+  box-shadow: 0 2px 0 var(--color-border);
+}
+
+.hud-btn--small.hud-btn--icon {
+  min-width: 30px;
+  padding: 2px;
+}
+
+.hud-linkbtn {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hud-linkbtn:hover {
+  color: var(--color-wrong);
+}
+
+.hud-section-title {
+  margin: 0 0 8px;
+  font-family: var(--font-title);
+  font-size: 15px;
+  color: var(--color-accent-strong);
+}
+
+.hud-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.hud-note--warn {
+  padding: 6px 8px;
+  border: 2px solid var(--color-ok);
+  border-radius: 4px;
+  background: #fff4d6;
+  color: var(--color-ink);
+}
+
+.hud-kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--hud-white);
+  box-shadow: 0 2px 0 var(--color-border);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.hud-keys {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-keys__row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.hud-keys__keys {
+  white-space: nowrap;
+}
+
+.hud-keys__action {
+  color: var(--color-ink);
+}
+
+/* ---------- 왼쪽 위: 위치 배지와 미션 목록 ---------- */
+
+.hud-status {
+  position: absolute;
+  top: var(--hud-edge-top);
+  left: var(--hud-edge-left);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(280px, calc(100% - 184px));
+  /* 아래쪽 대화창 자리를 침범하지 않게 높이를 제한합니다. (대화 중에는 전체 진행 부분을 숨깁니다) */
+  max-height: max(150px, calc(100% - 250px));
+}
+
+.hud-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 12px 5px 6px;
+  flex: none;
+}
+
+.hud-badge__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-panel-strong);
+  font-size: 18px;
+}
+
+.hud-badge__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hud-badge__ko {
+  overflow: hidden;
+  font-family: var(--font-title);
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hud-badge__en {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hud-badge.is-changed {
+  animation: hud-pop 420ms steps(5);
+}
+
+.hud-tracker {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hud-tracker__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-panel-strong);
+  color: var(--color-ink);
+  text-align: left;
+  flex: none;
+}
+
+.hud-tracker__toggle:hover {
+  background: #ecdcb3;
+}
+
+.hud-tracker__toggle:focus-visible {
+  outline-offset: -4px;
+}
+
+.hud-tracker.is-collapsed .hud-tracker__toggle {
+  border-bottom: 0;
+}
+
+.hud-tracker__heading {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: bold;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hud-tracker__count {
+  flex: none;
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.hud-tracker.is-complete .hud-tracker__count {
+  color: var(--color-best);
+  font-weight: bold;
+}
+
+.hud-tracker__chevron {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-top: 6px solid var(--color-ink);
+  border-right: 5px solid transparent;
+  border-left: 5px solid transparent;
+  transition: transform 120ms steps(3);
+}
+
+.hud-tracker.is-collapsed .hud-tracker__chevron {
+  transform: rotate(-90deg);
+}
+
+.hud-tracker__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-soft) transparent;
+}
+
+.hud-tracker__desc,
+.hud-tracker__empty {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.hud-objectives {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-objective {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  column-gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.hud-objective__mark {
+  color: var(--color-ink-soft);
+  font-weight: bold;
+}
+
+.hud-objective__en {
+  grid-column: 2;
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}
+
+.hud-objective.is-done .hud-objective__mark {
+  color: var(--color-best);
+}
+
+.hud-objective.is-done .hud-objective__ko {
+  color: var(--color-ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-best);
+  text-decoration-thickness: 2px;
+}
+
+.hud-objective.just-done {
+  animation: hud-objective-done 900ms steps(6);
+}
+
+.hud-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 2px dashed var(--color-ink-soft);
+}
+
+.hud-overview__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.hud-meter {
+  height: 12px;
+  overflow: hidden;
+  border: 2px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--hud-white);
+}
+
+.hud-meter__fill {
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--color-best) 0 6px, #52b06a 6px 8px);
+  transition: width 300ms steps(6);
+}
+
+.hud-mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-mission-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.hud-mission-row__icon {
+  flex: none;
+  width: 18px;
+  text-align: center;
+}
+
+.hud-mission-row__name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hud-mission-row__here {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--color-accent);
+  color: var(--hud-white);
+  font-size: 10px;
+}
+
+.hud-mission-row__count {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-ink-soft);
+}
+
+.hud-mission-row.is-here {
+  background: var(--color-panel-strong);
+  font-weight: bold;
+}
+
+.hud-mission-row.is-complete .hud-mission-row__count {
+  color: var(--color-best);
+  font-weight: bold;
+}
+
+.hud-next {
+  margin: 2px 0 0;
+  padding: 5px 8px;
+  border: 2px solid var(--color-accent);
+  border-radius: 4px;
+  background: #fff1e6;
+  font-size: 12px;
+}
+
+.hud-next.is-all-done {
+  border-color: var(--color-ok);
+  background: #fff6d6;
+}
+
+/* 대화 중에는 미션 목록을 짧게 줄여 대화창과 겹치지 않게 합니다. */
+.hud-status.is-dialogue .hud-overview {
+  display: none;
+}
+
+/* 대화 중에는 미션 목록을 접어 대화창을 덜 가리게 합니다. */
+.hud-status.is-dialogue .hud-tracker__body {
+  display: none;
+}
+
+.hud-status.is-dialogue .hud-tracker__toggle {
+  border-bottom: 0;
+}
+
+.hud-status.is-dialogue {
+  opacity: 0.92;
+}
+
+/* ---------- 오른쪽 위: 메뉴 버튼 ---------- */
+
+.hud-toolbar {
+  position: absolute;
+  top: var(--hud-edge-top);
+  right: var(--hud-edge-right);
+  /* 모달 배경(40)보다 위에 두어, 모달이 열린 상태에서도 다른 메뉴로 바로 바꿀 수 있습니다. */
+  z-index: 45;
+  display: flex;
+  gap: 8px;
+}
+
+.hud-toolbar__btn {
+  position: relative;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 4px 8px;
+  box-shadow: var(--shadow);
+}
+
+.hud-toolbar__btn:active:not(:disabled) {
+  transform: translateY(4px);
+}
+
+.hud-toolbar__btn[aria-expanded='true'] {
+  background: var(--color-accent);
+  color: var(--hud-white);
+}
+
+.hud-toolbar__icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.hud-toolbar__label {
+  display: none;
+}
+
+.hud-count {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border: 2px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-accent);
+  color: var(--hud-white);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.hud-count.is-bumped {
+  animation: hud-pop 480ms steps(4);
+}
+
+/* ---------- 위쪽 가운데: 알림 ---------- */
+
+/* 빈 알림 영역이 게임 클릭을 가로채지 않도록 합니다. */
+#ui-root > .hud-toasts {
+  pointer-events: none;
+}
+
+.hud-toasts {
+  position: absolute;
+  top: calc(var(--hud-edge-top) + 54px);
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(400px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+
+.hud-toast {
+  max-width: 100%;
+  padding: 8px 14px;
+  border: var(--border-width) solid var(--color-border);
+  border-left-width: 8px;
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  animation: hud-toast-in 200ms steps(4);
+}
+
+.hud-toast.is-leaving {
+  animation: hud-toast-out 220ms steps(4) forwards;
+}
+
+.hud-toast--success {
+  border-left-color: var(--color-best);
+}
+
+.hud-toast--mission {
+  border-left-color: var(--color-accent);
+  background: #fff1e6;
+  font-weight: bold;
+}
+
+.hud-toast--vocab {
+  border-left-color: var(--hud-vocab);
+}
+
+.hud-toast--celebrate {
+  padding: 12px 18px;
+  border-color: var(--color-accent-strong);
+  border-left-width: var(--border-width);
+  background: repeating-linear-gradient(135deg, #fff2c2 0 10px, #ffe7a0 10px 20px);
+  font-family: var(--font-title);
+  font-size: 16px;
+  animation: hud-celebrate 700ms steps(7);
+}
+
+/* ---------- 모달 ---------- */
+
+.hud-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 위쪽은 메뉴 버튼 줄만큼 비워 둡니다. */
+  padding: calc(var(--hud-edge-top) + 56px) 16px 16px;
+  background: var(--color-overlay);
+}
+
+.hud-modal__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  animation: hud-modal-in 200ms steps(4);
+}
+
+.hud-modal__panel:focus {
+  outline: none;
+}
+
+.hud-modal__panel[data-modal='help'] {
+  width: min(620px, 100%);
+}
+
+.hud-modal__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-panel-strong);
+  flex: none;
+}
+
+.hud-modal__icon {
+  font-size: 20px;
+}
+
+.hud-modal__title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 18px;
+}
+
+.hud-modal__body {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  line-height: 1.5;
+}
+
+/* 단어장 */
+
+.hud-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--hud-white);
+  color: var(--color-ink);
+  font: inherit;
+  /* 16px 미만이면 iOS Safari가 포커스할 때 화면을 확대합니다. (font 뒤에 둬야 덮이지 않아요) */
+  font-size: 16px;
+}
+
+.hud-notebook__summary {
+  margin: 8px 0;
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.hud-vocab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-vocab {
+  padding: 8px 10px;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--hud-white);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 15%);
+}
+
+.hud-vocab__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud-vocab__term {
+  font-size: 16px;
+  color: var(--color-accent-strong);
+  overflow-wrap: anywhere;
+}
+
+.hud-vocab__meaning {
+  margin: 2px 0 0;
+}
+
+.hud-vocab__example {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px dashed var(--color-ink-soft);
+  color: var(--color-ink-soft);
+  font-size: 13px;
+}
+
+.hud-empty {
+  padding: 24px 8px;
+  color: var(--color-ink-soft);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.hud-empty__icon {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 28px;
+}
+
+/* 설정 */
+
+.hud-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hud-setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud-setting__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud-setting__label {
+  font-weight: bold;
+}
+
+.hud-setting__value {
+  min-width: 44px;
+  padding: 1px 6px;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--hud-white);
+  font-size: 13px;
+  text-align: center;
+}
+
+.hud-range {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.hud-switch {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.hud-switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.hud-switch__track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  margin-top: 2px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: 4px;
+  background: #d8cdb5;
+  transition: background-color 120ms steps(2);
+}
+
+.hud-switch__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-border);
+  background: var(--hud-white);
+  transition: transform 120ms steps(3);
+}
+
+.hud-switch__input:checked + .hud-switch__track {
+  background: var(--color-best);
+}
+
+.hud-switch__input:checked + .hud-switch__track::after {
+  transform: translateX(20px);
+}
+
+.hud-switch__input:focus-visible + .hud-switch__track {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.hud-switch__input:disabled + .hud-switch__track {
+  opacity: 0.5;
+}
+
+.hud-switch:has(.hud-switch__input:disabled) {
+  cursor: not-allowed;
+}
+
+.hud-switch__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-switch__label {
+  font-weight: bold;
+}
+
+.hud-danger-zone {
+  align-items: flex-start;
+  padding-top: 14px;
+  border-top: 2px dashed var(--color-ink-soft);
+}
+
+/* 도움말 */
+
+.hud-help {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hud-help__section p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.hud-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-legend__item {
+  display: grid;
+  grid-template-columns: 16px auto 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.hud-legend__swatch {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-border);
+}
+
+.hud-legend__item--best .hud-legend__swatch {
+  background: var(--color-best);
+}
+
+.hud-legend__item--ok .hud-legend__swatch {
+  background: var(--color-ok);
+}
+
+.hud-legend__item--wrong .hud-legend__swatch {
+  background: var(--color-wrong);
+}
+
+/* ---------- 타이틀 화면 ---------- */
+
+.hud-title {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  padding: 24px 16px 104px;
+  overflow-y: auto;
+  /* 계단처럼 끊어지는 픽셀 하늘 */
+  background: linear-gradient(
+    to bottom,
+    #1e2a47 0 16%,
+    #263659 16% 32%,
+    #31466f 32% 48%,
+    #3f5a88 48% 62%,
+    #5576a6 62% 74%,
+    #7495c2 74% 100%
+  );
+  transition: opacity 450ms steps(6);
+}
+
+.hud-title.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hud-title__scenery {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.title-sun {
+  position: absolute;
+  top: 9%;
+  right: 12%;
+  width: 56px;
+  height: 56px;
+  background: #ffd56b;
+  box-shadow: inset -8px -8px 0 #f2b43c;
+  clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+}
+
+.title-star {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #fff6d0;
+  animation: hud-twinkle 2.4s steps(2) infinite;
+}
+
+.title-cloud {
+  position: absolute;
+  left: -120px;
+  width: 96px;
+  height: 16px;
+  background: #e8eef7;
+  box-shadow: 0 4px 0 #b9c7dc;
+  animation: hud-cloud-drift 56s linear infinite;
+}
+
+.title-cloud::before,
+.title-cloud::after {
+  content: '';
+  position: absolute;
+  background: #e8eef7;
+}
+
+.title-cloud::before {
+  top: -12px;
+  left: 16px;
+  width: 56px;
+  height: 12px;
+}
+
+.title-cloud::after {
+  top: -22px;
+  left: 32px;
+  width: 24px;
+  height: 10px;
+}
+
+.title-cloud--small {
+  scale: 0.6;
+}
+
+.title-town {
+  position: absolute;
+  right: 0;
+  bottom: 64px;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(12px, 4vw, 40px);
+}
+
+.title-house {
+  position: relative;
+  width: 64px;
+  border: 3px solid var(--color-border);
+  border-bottom: 0;
+  /* 가운데 아래쪽 문 + 벽 색 */
+  background:
+    linear-gradient(#6b4a2f, #6b4a2f) 50% 100% / 14px 22px no-repeat,
+    var(--house);
+}
+
+/* 지붕 */
+.title-house::before {
+  content: '';
+  position: absolute;
+  top: -18px;
+  right: -9px;
+  left: -9px;
+  height: 18px;
+  border: 3px solid var(--color-border);
+  background: var(--roof);
+}
+
+/* 불 켜진 창문 두 개 */
+.title-house::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 12px;
+  height: 10px;
+  background: #ffe7a0;
+  box-shadow: 30px 0 #ffe7a0;
+}
+
+.title-ground {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 64px;
+  border-top: 4px solid #3d7a35;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 16px, rgb(0 0 0 / 8%) 16px 32px),
+    repeating-linear-gradient(0deg, #5a9e4b 0 16px, #4f9142 16px 32px);
+}
+
+.hud-title__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 24px 24px 18px;
+  text-align: center;
+  box-shadow:
+    0 6px 0 rgb(0 0 0 / 40%),
+    inset 0 -4px 0 var(--color-panel-strong);
+}
+
+.hud-title__logo {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(34px, 9vw, 58px);
+  line-height: 1.1;
+  letter-spacing: 2px;
+  color: #ffd56b;
+  text-shadow:
+    3px 3px 0 var(--color-accent-strong),
+    6px 6px 0 var(--color-border);
+}
+
+.hud-title__subtitle {
+  margin: -4px 0 0;
+  font-family: var(--font-title);
+  font-size: 18px;
+  color: var(--color-accent-strong);
+}
+
+.hud-title__intro {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.hud-title__controls .hud-keys {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  column-gap: 16px;
+}
+
+.hud-title__controls {
+  padding: 12px 14px;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-panel-strong);
+  text-align: left;
+}
+
+.hud-title__summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.hud-title__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-title__start {
+  min-width: 200px;
+  min-height: 52px;
+  font-family: var(--font-title);
+  font-size: 20px;
+  box-shadow: 0 5px 0 var(--color-border);
+}
+
+.hud-title__start:active:not(:disabled) {
+  transform: translateY(5px);
+}
+
+.hud-title__press {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-soft);
+  animation: hud-blink 1.2s steps(1) infinite;
+}
+
+.hud-title__footnote {
+  word-break: keep-all;
+}
+
+/* ---------- 애니메이션 ---------- */
+
+@keyframes hud-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hud-objective-done {
+  0% {
+    background: #fff3b0;
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(4px);
+  }
+  40% {
+    transform: translateX(0);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@keyframes hud-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hud-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes hud-celebrate {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hud-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hud-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes hud-twinkle {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes hud-cloud-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100vw + 240px));
+  }
+}
+
+/* ---------- 화면 크기 대응 ---------- */
+
+@media (min-width: 720px) {
+  .hud-status {
+    width: min(300px, calc(100% - 360px));
+  }
+
+  .hud-toolbar__label {
+    display: inline;
+  }
+
+  .hud-toolbar__btn {
+    padding: 4px 12px;
+  }
+}
+
+/* 넓은 화면에서는 왼쪽·오른쪽 패널 사이 빈 곳에 알림을 띄웁니다. */
+@media (min-width: 1000px) {
+  .hud-toasts {
+    top: var(--hud-edge-top);
+    width: min(400px, calc(100% - 680px));
+  }
+}
+
+@media (max-width: 479px) {
+  .hud {
+    --hud-edge-top: max(8px, env(safe-area-inset-top));
+    --hud-edge-left: max(8px, env(safe-area-inset-left));
+    --hud-edge-right: max(8px, env(safe-area-inset-right));
+  }
+
+  .hud-toolbar {
+    gap: 6px;
+  }
+
+  .hud-status {
+    width: calc(100% - 172px);
+  }
+
+  .hud-badge__ko {
+    font-size: 14px;
+  }
+
+  .hud-title__card {
+    padding: 18px 14px 14px;
+  }
+
+  .hud-title__subtitle {
+    font-size: 16px;
+  }
+
+  .hud-modal__body {
+    padding: 12px;
+  }
+}
+
+@media (max-height: 480px) {
+  .hud-status {
+    max-height: calc(100% - 24px);
+  }
+
+  .title-town,
+  .title-ground {
+    display: none;
+  }
+
+  .hud-title {
+    padding-bottom: 24px;
+  }
+}
+
+/* 움직임 줄이기 설정을 존중합니다. */
+@media (prefers-reduced-motion: reduce) {
+  .hud,
+  .hud *,
+  .hud *::before,
+  .hud *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
