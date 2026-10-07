@@ -12,6 +12,26 @@ namespace LanguageTown.Editor
         [MenuItem("Language Town/Prepare scene")]
         public static void Prepare()
         {
+            // Serialized assets keep native renderer/collider types, shaders and fonts in WebGL.
+            Directory.CreateDirectory("Assets/Resources/Primitives");
+            foreach (var type in new[] { PrimitiveType.Cube, PrimitiveType.Sphere, PrimitiveType.Capsule, PrimitiveType.Cylinder })
+            {
+                var primitive = GameObject.CreatePrimitive(type);
+                PrefabUtility.SaveAsPrefabAsset(primitive, "Assets/Resources/Primitives/" + type + ".prefab");
+                UnityEngine.Object.DestroyImmediate(primitive);
+            }
+            var label = new GameObject("Label").AddComponent<TextMesh>();
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var fontMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Primitives/WorldLabel.mat");
+            if (fontMaterial == null)
+            {
+                fontMaterial = new Material(Shader.Find("LanguageTown/WorldLabel"));
+                AssetDatabase.CreateAsset(fontMaterial, "Assets/Resources/Primitives/WorldLabel.mat");
+            }
+            fontMaterial.mainTexture = label.font.material.mainTexture;
+            label.GetComponent<MeshRenderer>().sharedMaterial = fontMaterial;
+            PrefabUtility.SaveAsPrefabAsset(label.gameObject, "Assets/Resources/Primitives/Label.prefab");
+            UnityEngine.Object.DestroyImmediate(label.gameObject);
             Directory.CreateDirectory("Assets/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             new GameObject("Prototype").AddComponent<PrototypeApp>();

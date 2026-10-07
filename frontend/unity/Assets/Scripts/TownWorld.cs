@@ -17,11 +17,12 @@ namespace LanguageTown
 
         public void Create()
         {
-            RenderSettings.ambientLight = new Color(.72f, .78f, .82f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.52f, .57f, .60f);
             RenderSettings.fog = true; RenderSettings.fogColor = new Color(.80f, .87f, .90f);
             RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 45; RenderSettings.fogEndDistance = 100;
             var sun = new GameObject("Afternoon sun").AddComponent<Light>(); sun.type = LightType.Directional;
-            sun.intensity = 1.15f; sun.transform.rotation = Quaternion.Euler(48, -32, 0); sun.shadows = LightShadows.None;
+            sun.intensity = .85f; sun.transform.rotation = Quaternion.Euler(48, -32, 0); sun.shadows = LightShadows.None;
             Box("Ground", new Vector3(0, -.3f, 8), new Vector3(70, .5f, 70), "D8DDCE");
             Box("Promenade", new Vector3(0, -.015f, 4), new Vector3(7, .12f, 48), "E8DCC4");
             Box("Crosswalk", new Vector3(0, .03f, 3), new Vector3(36, .12f, 5), "E8DCC4");
@@ -48,7 +49,6 @@ namespace LanguageTown
                     Box("Chair", p + new Vector3(j * 3, .4f, -2), new Vector3(.65f, .15f, .65f), "7A947F");
                 }
             }
-            Label("Choose a place. Try a conversation.", new Vector3(0, 2.4f, -3), .13f, "3F5B50");
             var player = new GameObject("Player"); player.transform.position = new Vector3(0, .3f, -10);
             Player = player.AddComponent<CharacterController>(); Player.height = 1.8f; Player.radius = .32f; Player.center = new Vector3(0, .9f, 0); Player.stepOffset = .3f;
             avatar = Shape(PrimitiveType.Capsule, "Player avatar", new Vector3(0, 1, 0), new Vector3(.55f, .8f, .55f), "D1885D", false).transform;
@@ -106,7 +106,7 @@ namespace LanguageTown
             Box(name + " side", p + new Vector3(4.5f, 2, 0), new Vector3(.3f, 4, 8), color);
             Box(name + " lintel", p + new Vector3(0, 3.4f, -4), new Vector3(9.5f, .95f, .5f), color);
             Box(name + " awning", p + new Vector3(0, 2.85f, -4.4f), new Vector3(9.5f, .12f, 1.4f), "E8D6B3");
-            Label(name, p + new Vector3(0, 3.4f, -4.28f), .19f, "FFFFFF");
+            Label(name, p + new Vector3(0, 3.4f, -4.28f), .055f, "FFFFFF");
             Box("Window", p + new Vector3(-2.8f, 2, 3.8f), new Vector3(2, 1.5f, .1f), "BAD4D4", false);
             Box("Window", p + new Vector3(2.8f, 2, 3.8f), new Vector3(2, 1.5f, .1f), "BAD4D4", false);
         }
@@ -115,7 +115,12 @@ namespace LanguageTown
             Shape(PrimitiveType.Capsule, name + " body", p + Vector3.up * .9f, new Vector3(.6f, .75f, .5f), color, false);
             Shape(PrimitiveType.Sphere, name + " head", p + Vector3.up * 1.85f, Vector3.one * .53f, "E3B994", false);
             Shape(PrimitiveType.Sphere, name + " hair", p + new Vector3(0, 2.03f, .03f), new Vector3(.55f, .25f, .52f), "504239", false);
-            Label(name, p + Vector3.up * 2.5f, .12f, "344D42");
+            Shape(PrimitiveType.Sphere, name + " left eye", p + new Vector3(-.1f, 1.88f, -.25f), Vector3.one * .06f, "362E29", false);
+            Shape(PrimitiveType.Sphere, name + " right eye", p + new Vector3(.1f, 1.88f, -.25f), Vector3.one * .06f, "362E29", false);
+            Shape(PrimitiveType.Capsule, name + " left arm", p + new Vector3(-.4f, 1.05f, 0), new Vector3(.18f, .35f, .18f), color, false);
+            Shape(PrimitiveType.Capsule, name + " right arm", p + new Vector3(.4f, 1.05f, 0), new Vector3(.18f, .35f, .18f), color, false);
+            Box(name + " apron", p + new Vector3(0, .95f, -.26f), new Vector3(.4f, .65f, .06f), "EBD7B7", false);
+            Label(name, p + Vector3.up * 2.5f, .04f, "344D42");
         }
         private static void Tree(Vector3 p)
         {
@@ -124,15 +129,15 @@ namespace LanguageTown
         }
         private static void Label(string text, Vector3 p, float size, string color)
         {
-            var label = new GameObject(text).AddComponent<TextMesh>(); label.text = text; label.fontSize = 64;
+            var label = Object.Instantiate(Resources.Load<GameObject>("Primitives/Label")).GetComponent<TextMesh>(); label.text = text; label.fontSize = 64;
             label.characterSize = size; label.anchor = TextAnchor.MiddleCenter; label.color = ColorOf(color); label.transform.position = p;
         }
         private static GameObject Box(string name, Vector3 p, Vector3 scale, string color, bool collision = true) { return Shape(PrimitiveType.Cube, name, p, scale, color, collision); }
         private static GameObject Cylinder(string name, Vector3 p, Vector3 scale, string color) { return Shape(PrimitiveType.Cylinder, name, p, scale, color, true); }
         private static GameObject Shape(PrimitiveType type, string name, Vector3 p, Vector3 scale, string color, bool collision)
         {
-            var go = GameObject.CreatePrimitive(type); go.name = name; go.transform.position = p; go.transform.localScale = scale;
-            var material = new Material(Shader.Find("Standard")); material.color = ColorOf(color); material.SetFloat("_Glossiness", .05f);
+            var go = Object.Instantiate(Resources.Load<GameObject>("Primitives/" + type)); go.name = name; go.transform.position = p; go.transform.localScale = scale;
+            var material = new Material(go.GetComponent<Renderer>().sharedMaterial); material.color = ColorOf(color); material.SetFloat("_Glossiness", .05f);
             go.GetComponent<Renderer>().sharedMaterial = material;
             if (!collision) Object.Destroy(go.GetComponent<Collider>());
             return go;
