@@ -1,0 +1,42 @@
+/* Keep the prototype usable in a short desktop window or an embedded preview. */
+@media (max-height: 640px) {
+  .npc-card, .hint-card {
+    top: 92px;
+    max-height: calc(100vh - 302px);
+    min-height: 145px;
+    overflow: auto;
+    padding: 15px 18px;
+  }
+  .npc-card h2 { font-size: 18px; }
+  .npc-card .eyebrow { margin-bottom: 5px; }
+  #npc-text { font-size: 16px; margin: 8px 0; }
+  .npc-footer { margin-top: 8px; padding-top: 8px; }
+  .hint-card h3 { font-size: 15px; margin: 4px 0 10px; }
+  .hint-card small { display: none; }
+  #hint-sentence { font-size: 14px; }
+  #hint-meaning { font-size: 11px; }
+  .chips span { font-size: 10px; padding: 5px 8px; }
+  .speech-panel { bottom: 15px; padding: 12px 18px; }
+  #transcript { font-size: 17px; margin: 10px 0; }
+  .speech-panel small { font-size: 9px; margin-top: 8px; }
+}
+
+@media (max-width: 700px) {
+  .brand { font-size: 16px; }
+  .brand small { font-size: 8px; letter-spacing: .3px; }
+  .top-right button { padding: 9px; font-size: 11px; }
+  .npc-card { left: 15px; width: calc(53% - 22px); }
+  .hint-card { right: 15px; width: calc(47% - 22px); }
+  .speech-panel { width: calc(100vw - 30px); }
+  .speech-controls { flex-wrap: wrap; gap: 7px; }
+  .speech-controls > .primary { padding: 9px 12px; font-size: 12px; }
+  #text-form { flex-basis: 100%; }
+  #utterance { padding: 8px 12px; font-size: 12px; }
+  #text-form button { padding: 7px 10px; font-size: 11px; }
+  .speech-heading select { max-width: 155px; font-size: 10px; }
+  .controls { font-size: 8px; gap: 8px; padding: 10px 12px; }
+  .report-panel { padding: 20px; }
+  .report-heading { flex-wrap: wrap; }
+  .metric { padding: 12px; }
+  .metric b { font-size: 20px; }
+}
