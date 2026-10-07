@@ -1,0 +1,21 @@
+# Local secrets and generated output
+.env
+.env.*
+!.env.example
+artifacts/
+__pycache__/
+*.pyc
+.venv/
+# Unity generated state
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Bb]uilds/
+**/.vs/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
