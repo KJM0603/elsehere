@@ -1,4 +1,7 @@
 /* Keep the prototype usable in a short desktop window or an embedded preview. */
+.translation { min-height: 24px; margin: -6px 0 14px; color: #41644b; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.translation:empty { display: none; }
+.speech-panel { max-height: 38vh; overflow: auto; }
 @media (max-height: 640px) {
   .npc-card, .hint-card {
     top: 92px;
@@ -18,6 +21,7 @@
   .chips span { font-size: 10px; padding: 5px 8px; }
   .speech-panel { bottom: 15px; padding: 12px 18px; }
   #transcript { font-size: 17px; margin: 10px 0; }
+  .translation { font-size: 13px; margin: -3px 0 9px; }
   .speech-panel small { font-size: 9px; margin-top: 8px; }
 }
 

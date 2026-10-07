@@ -5,31 +5,43 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../unity/Assets/WebGLTemplates/LanguageTown/town.js'), 'utf8');
 
-function fixture() {
-  const nodes = new Map(), sent = [], recognizers = [];
+function fixture(options = {}) {
+  const nodes = new Map(), sent = [], recorders = [];
   class Element {
     constructor(tagName = 'DIV') { this.tagName = tagName; this.children = []; this.textContent = ''; this.value = ''; this.hidden = false; }
     append(...items) { this.children.push(...items); }
     replaceChildren(...items) { this.children = items; }
+    setAttribute(name, value) { (this.attributes ||= {})[name] = value; }
+    focus() {}
     querySelector() { return this.button ||= new Element('BUTTON'); }
     showModal() { this.open = true; }
     close() { this.open = false; }
   }
   const get = id => { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); };
-  class Recognition {
-    constructor() { recognizers.push(this); }
-    start() {}
-    stop() { this.onend?.(); }
-    abort() {}
+  class Recorder {
+    constructor() { this.state = 'inactive'; this.mimeType = 'audio/webm'; recorders.push(this); }
+    static isTypeSupported() { return true; }
+    start() { this.state = 'recording'; }
+    emit() { this.ondataavailable?.({data:new Blob(['audio'], {type:this.mimeType})}); }
+    stop() { this.state = 'inactive'; this.emit(); this.onstop?.(); }
   }
-  const window = {SpeechRecognition: Recognition, addEventListener() {}};
+  const window = {MediaRecorder: Recorder, Translator: options.Translator, addEventListener() {}};
+  const navigator = {mediaDevices:{getUserMedia: options.getUserMedia || (async () => ({getTracks:() => [{stop(){}}]}))}};
   const document = {getElementById: get, createElement: tag => new Element(tag), querySelectorAll: () => [], addEventListener() {}};
-  vm.runInNewContext(source, {window, document, setTimeout() {}, fetch: () => Promise.reject(new Error('offline')), URL, Blob});
+  const fetch = async url => {
+    if (url === '/api/health') return {json:async () => ({sttAvailable:true,translationAvailable:!!options.localTranslation,llmConfigured:false})};
+    if (url === '/api/transcribe') return {ok:true,json:async () => ({text:options.transcript || 'a latte'})};
+    if (url === '/api/translate' && options.localTranslation) return {ok:true,json:async () => ({text:options.localTranslation,provider:'nllb'})};
+    throw new Error('offline');
+  };
+  vm.runInNewContext(source, {window, navigator, document, setTimeout() {}, clearTimeout() {}, fetch, URL, Blob});
   window.languageTown.attach({SendMessage: (_object, _method, json) => sent.push(JSON.parse(json))});
   const receive = overrides => window.languageTown.receive({screen:'talk',phase:'Ready',location:'Cafe',npc:'Mia',provider:'local',difficulty:'Beginner',
     inputMode:'voice',stage:'order',partial:'',nearby:'Cafe',hint:{words:[],sentence:'',meaning:''},turns:[],archive:{reports:[]},report:{id:''},speechId:1,...overrides});
-  return {get, sent, recognizers, receive};
+  return {get, sent, recorders, receive};
 }
+
+const flush = () => new Promise(resolve => setImmediate(resolve));
 
 test('empty serialized report object renders archive, not a fabricated report', () => {
   const f = fixture();
@@ -39,29 +51,27 @@ test('empty serialized report object renders archive, not a fabricated report', 
   assert.deepEqual(f.sent.at(-1), {action:'report',value:'saved'});
 });
 
-test('microphone needs consent and interim transcript never submits by itself', () => {
+test('microphone needs consent and live transcript never submits by itself', async () => {
   const f = fixture(); f.receive(); f.get('speak').onclick();
   assert.equal(f.get('voice-consent').open, true);
-  assert.equal(f.recognizers.length, 0);
+  assert.equal(f.recorders.length, 0);
   f.get('consent-yes').onclick();
+  await flush();
   assert.deepEqual(f.sent.at(-1), {action:'listen',value:''});
   f.receive({phase:'Listening'});
-  f.recognizers[0].onresult({results:[[{transcript:'a latte'}]]});
+  f.recorders[0].emit(); await flush();
   assert.deepEqual(f.sent.at(-1), {action:'partial',value:'a latte'});
-  f.recognizers[0].onend();
   assert.equal(f.sent.filter(c => c.action === 'submit').length, 0);
   f.get('speak').onclick();
+  await flush();
   assert.deepEqual(f.sent.at(-1), {action:'submit',value:'a latte'});
 });
 
-test('permission error cancels listening and stale recognition events are ignored', () => {
-  const f = fixture(); f.receive(); f.get('speak').onclick(); f.get('consent-yes').onclick();
-  const staleResult = f.recognizers[0].onresult;
-  f.recognizers[0].onerror({error:'not-allowed'});
+test('microphone permission error recovers without submitting', async () => {
+  const f = fixture({getUserMedia:async () => { throw new Error('not-allowed'); }});
+  f.receive(); f.get('speak').onclick(); f.get('consent-yes').onclick(); await flush();
   assert.equal(f.sent.at(-1).action, 'cancel');
-  const count = f.sent.length;
-  staleResult({results:[[{transcript:'late result'}]]});
-  assert.equal(f.sent.length, count);
+  assert.equal(f.sent.filter(c => c.action === 'submit').length, 0);
 });
 
 test('processing locks input and immersion removes hint panel', () => {
@@ -78,4 +88,49 @@ test('text input submits once only in Ready state', () => {
   f.receive({phase:'Processing'}); f.get('utterance').value = 'duplicate';
   const count = f.sent.length; f.get('text-form').onsubmit({preventDefault() {}});
   assert.equal(f.sent.length, count);
+});
+
+test('place list stays hidden over the town until opened', () => {
+  const f = fixture(); f.receive({screen:'explore'});
+  assert.equal(f.get('explore').hidden, true);
+  f.get('menu-button').onclick();
+  assert.equal(f.get('explore').hidden, false);
+  assert.equal(f.get('menu-button').attributes['aria-expanded'], 'true');
+  f.get('menu-button').onclick();
+  assert.equal(f.get('explore').hidden, true);
+});
+
+test('mixed Korean and English speech translates automatically before NPC submission', async () => {
+  const f = fixture({transcript:'라테 한 잔 주세요 I would like a latte', Translator: {create: async () => ({translate: async () => "I'd like a latte"})}});
+  f.receive();
+  f.get('speak').onclick(); f.get('consent-yes').onclick();
+  await flush();
+  f.receive({phase:'Listening'});
+  f.recorders[0].emit(); await flush();
+  f.get('speak').onclick();
+  await flush(); await flush();
+  assert.deepEqual(f.sent.at(-1), {action:'submit',value:"I'd like a latte"});
+  assert.equal(f.get('translation').textContent, "I'd like a latte");
+});
+
+test('local translation handles Korean microphone input when browser Translator is absent', async () => {
+  const f = fixture({transcript:'라테 한 잔 주세요.', localTranslation:'Give me a latte.'});
+  f.receive(); await flush();
+  f.get('speak').onclick(); f.get('consent-yes').onclick(); await flush();
+  f.receive({phase:'Listening'});
+  f.get('speak').onclick(); await flush(); await flush();
+  assert.deepEqual(f.sent.at(-1), {action:'submit',value:'Give me a latte.'});
+});
+
+test('ready local translation does not download a browser language pack', async () => {
+  let creates = 0;
+  const f = fixture({localTranslation:'Give me a latte.', Translator:{create:async () => { creates++; return {translate:async () => 'wrong'}; }}});
+  f.receive({inputMode:'text'}); await flush();
+  f.get('utterance').value = '라테 한 잔 주세요.';
+  await f.get('text-form').onsubmit({preventDefault() {}});
+  assert.equal(creates, 0);
+  assert.deepEqual(f.sent.at(-1), {action:'text',value:'Give me a latte.'});
+  f.receive({inputMode:'text', phase:'Processing', partial:'Give me a latte.'});
+  assert.equal(f.get('transcript').textContent, '라테 한 잔 주세요.');
+  assert.equal(f.get('translation').textContent, 'Give me a latte.');
 });

@@ -1,14 +1,83 @@
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
-  let unity, state, spoken = -1, recognition, transcript = '', stopping = false, voiceAllowed = false, micRun = 0, pendingMic = false;
-  let reportKey = '', speaking = false;
+  let unity, state, spoken = -1, recorder, micStream, audioChunks = [], transcript = '', stopping = false, voiceAllowed = false, micRun = 0, pendingMic = false, transcribeBusy = false;
+  let reportKey = '', speaking = false, menuOpen = false, remoteTranslationReady = false, sttAvailable = null;
+  let translationRevision = 0, translationTimer, translationBusy = false, queuedTranslation, translatedSnapshot, textPending = false;
+  let submittedTranslation = null;
+  const translators = {}, translatorFailed = new Set();
   const send = (action, value = '') => unity?.SendMessage('Prototype', 'OnBrowserCommand', JSON.stringify({action, value: String(value)}));
   const text = (id, value) => { $(id).textContent = value || ''; };
   function node(tag, value, className) { const n = document.createElement(tag); if (value != null) n.textContent = value; if (className) n.className = className; return n; }
   function notice(message) { text('notice', message); $('notice').hidden = !message; }
+  const sourceLanguageOf = value => /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(value) ? 'ko' : 'en';
+  function cancelTranslation() { translationRevision++; clearTimeout(translationTimer); queuedTranslation = null; translatedSnapshot = null; }
+  function translatorFor(language) {
+    if (!window.Translator?.create || translatorFailed.has(language)) return Promise.reject(new Error('browser_translator_unavailable'));
+    if (!translators[language]) {
+      translators[language] = window.Translator.create({
+        sourceLanguage: language, targetLanguage: language === 'ko' ? 'en' : 'ko',
+        monitor(m) { m.addEventListener('downloadprogress', e => { if (state?.screen === 'talk') text('translation', '번역 언어팩 준비 중 · ' + Math.round(e.loaded * 100) + '%'); }); }
+      }).catch(error => { translatorFailed.add(language); delete translators[language]; throw error; });
+    }
+    return translators[language];
+  }
+  function primeTranslator(language) { if (!remoteTranslationReady) void translatorFor(language).catch(() => {}); }
+  async function translateText(value, language) {
+    const source = value.trim();
+    if (!source) return '';
+    if (translatedSnapshot?.source === source && translatedSnapshot.language === language) return translatedSnapshot.result;
+    if (remoteTranslationReady) try {
+      const payload = {location: state?.location || 'Cafe', difficulty: state?.difficulty || 'Beginner',
+        stage: state?.stage || '', summary: state?.summary || '', partial: source, sourceLanguage: language, fallback: '', turns: []};
+      const response = await fetch('/api/translate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      if (!response.ok) throw new Error('translation_unavailable');
+      const data = await response.json();
+      if (!['llm', 'nllb'].includes(data.provider) || !data.text) throw new Error('translation_unavailable');
+      translatedSnapshot = {source, language, result:data.text};
+      return data.text;
+    } catch { /* A supported browser can still translate when the local server fails. */ }
+    const translator = await translatorFor(language);
+    const result = await translator.translate(source);
+    translatedSnapshot = {source, language, result};
+    return result;
+  }
+  function queueTranslation(value) {
+    const language = sourceLanguageOf(value);
+    const revision = ++translationRevision;
+    clearTimeout(translationTimer);
+    if (!value.trim()) { text('translation', ''); return; }
+    text('translation', '번역 중…');
+    translationTimer = setTimeout(() => { queuedTranslation = {value, language, revision}; void processTranslations(); }, 450);
+  }
+  async function processTranslations() {
+    if (translationBusy) return;
+    translationBusy = true;
+    while (queuedTranslation) {
+      const job = queuedTranslation; queuedTranslation = null;
+      try {
+        const result = await translateText(job.value, job.language);
+        if (job.revision === translationRevision && state?.screen === 'talk') text('translation', result);
+      } catch {
+        if (job.revision === translationRevision && state?.screen === 'talk')
+          text('translation', '번역 사용 불가 · 로컬 번역 모델 설정을 확인해 주세요.');
+      }
+    }
+    translationBusy = false;
+  }
+  function renderMenu() {
+    const visible = state?.screen === 'explore' && menuOpen;
+    $('explore').hidden = !visible;
+    $('menu-button').hidden = state?.screen !== 'explore';
+    $('menu-button').textContent = visible ? '목록 닫기' : '장소 선택';
+    $('menu-button').setAttribute('aria-expanded', String(visible));
+  }
   function stopAudio() { window.speechSynthesis?.cancel(); speaking = false; }
-  function cancelMic() { micRun++; pendingMic = false; stopping = false; if (recognition) { recognition.onend = null; recognition.abort(); recognition = null; } }
+  function cancelMic() {
+    micRun++; pendingMic = false; stopping = false; cancelTranslation();
+    if (recorder) { recorder.onstop = null; recorder.ondataavailable = null; if (recorder.state !== 'inactive') recorder.stop(); recorder = null; }
+    micStream?.getTracks().forEach(track => track.stop()); micStream = null; audioChunks = [];
+  }
   function npcVoice(s) {
     if (s.phase !== 'NpcSpeaking' || s.screen !== 'talk') { if (speaking) stopAudio(); return; }
     if (spoken === s.speechId) return;
@@ -54,80 +123,137 @@
   }
   function receive(s) {
     const old = state; state = s;
-    $('explore').hidden = s.screen !== 'explore'; $('conversation').hidden = s.screen !== 'talk'; $('reports').hidden = s.screen !== 'reports';
+    renderMenu(); $('conversation').hidden = s.screen !== 'talk'; $('reports').hidden = s.screen !== 'reports';
     $('controls').hidden = s.screen !== 'explore'; $('interact').hidden = s.screen !== 'explore' || !s.nearby;
     $('reports-button').disabled = s.screen === 'talk';
     text('nearby', s.nearby); text('talk-button', s.nearby === 'Home' ? 'E · 학습 기록 보기' : 'E · 대화 시작');
     text('view-label', s.firstPerson ? '1인칭' : '3인칭');
     $('difficulty').value = s.difficulty; $('api').checked = s.useApi;
-    if (old?.screen === 'talk' && s.screen !== 'talk') { cancelMic(); stopAudio(); }
+    if (old?.screen === 'talk' && s.screen !== 'talk') { cancelMic(); stopAudio(); submittedTranslation = null; text('translation', ''); }
     if (s.notice !== old?.notice) notice(s.notice);
     if (s.screen === 'reports') renderReports(s);
     if (s.screen !== 'talk') return;
+    if (old?.screen !== 'talk') { cancelTranslation(); submittedTranslation = null; text('translation', ''); }
+    if (s.phase === 'Listening' && !s.partial) submittedTranslation = null;
+    if (s.phase === 'Listening' && s.partial && s.partial !== old?.partial) queueTranslation(s.partial);
+    if (s.phase === 'Ready' && !s.partial && old?.partial) { cancelTranslation(); text('translation', ''); }
     text('location', s.location.toUpperCase()); text('npc', s.npc); text('provider', s.provider);
     const ready = s.phase === 'Ready', listening = s.phase === 'Listening';
     const labels = {NpcSpeaking:'NPC가 말하고 있어요',Ready:'지금 말할 수 있어요',Listening:'듣고 있어요',Processing:'답변을 준비하고 있어요',Finished:'대화 완료'};
     text('phase', labels[s.phase]); $('phase').className = 'status' + (ready || listening ? ' ready' : '');
     text('speech-label', listening ? 'LISTENING TO YOU' : ready ? 'YOUR TURN' : 'ONE MOMENT');
     const latest = [...s.turns].reverse().find(t => t.role === 'assistant'); text('npc-text', latest?.text);
-    text('transcript', s.partial || '마음속 문장을 천천히 꺼내 보세요.');
+    text('transcript', (submittedTranslation && s.partial === submittedTranslation.target ? submittedTranslation.source : s.partial) || '마음속 문장을 천천히 꺼내 보세요.');
     $('mode').value = s.inputMode; $('mode').disabled = listening || s.phase === 'Processing';
     $('speak').disabled = !(ready || listening); text('speak', listening ? 'Space · 발화 마치기' : 'Space · 발화 시작');
     $('speak').hidden = s.inputMode === 'text'; $('utterance').disabled = !ready; $('text-form').querySelector('button').disabled = !ready;
-    text('input-note', s.inputMode === 'mock' ? '샘플 발화는 마이크를 사용하지 않습니다. Space를 다시 누르면 현재 문장을 제출합니다.' : s.inputMode === 'voice' ? 'Space를 눌러 시작하고, 다시 눌러 최종 문장을 제출하세요. 실제 인식에는 네트워크가 필요할 수 있습니다.' : '영어 문장을 입력하고 보내기를 누르세요.');
+    text('input-note', s.inputMode === 'mock' ? '샘플 발화는 마이크를 사용하지 않습니다. Space를 다시 누르면 현재 문장을 제출합니다.' : s.inputMode === 'voice' ? 'Space로 녹음을 시작·종료하세요. 한국어와 영어를 자동 인식하며 한국어는 영어로 바꿔 NPC에게 전달합니다.' : '영어·한국어를 구분해 번역합니다. 한국어 입력은 영어로 바꿔 NPC에게 전달합니다.');
     $('skip-voice').hidden = s.phase !== 'NpcSpeaking';
     $('hint-card').hidden = s.difficulty === 'Immersion' || s.stage === 'complete';
     const hints = s.hint || {}; $('hint-words').replaceChildren(...(hints.words || []).map(w => node('span', w)));
     text('hint-sentence', hints.sentence); text('hint-meaning', hints.meaning);
     npcVoice(s);
   }
-  function startMic() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) { notice('이 브라우저는 음성 인식을 지원하지 않아요. 텍스트 또는 Mock 입력을 선택해 주세요.'); send('mode', 'text'); return; }
+  async function transcribeAudio(blob) {
+    const response = await fetch('/api/transcribe', {method:'POST', headers:{'Content-Type':blob.type || 'audio/webm'}, body:blob});
+    if (!response.ok) throw new Error('stt_unavailable');
+    return response.json();
+  }
+  async function updatePartial(token) {
+    if (transcribeBusy || stopping || token !== micRun || !audioChunks.length) return;
+    transcribeBusy = true;
+    const blob = new Blob([...audioChunks], {type:recorder?.mimeType || 'audio/webm'});
+    try {
+      const result = await transcribeAudio(blob);
+      if (token === micRun && !stopping && state?.screen === 'talk' && result.text) {
+        transcript = result.text; send('partial', transcript);
+      }
+    } catch {
+      if (token === micRun) { cancelMic(); send('cancel', '로컬 다국어 STT를 사용할 수 없습니다. 서버와 모델 설정을 확인해 주세요.'); }
+    } finally { transcribeBusy = false; }
+  }
+  async function finishRecording(token, mimeType) {
+    if (token !== micRun || state?.screen !== 'talk') return;
+    micStream?.getTracks().forEach(track => track.stop()); micStream = null;
+    const blob = new Blob(audioChunks, {type:mimeType || 'audio/webm'});
+    try {
+      const result = await transcribeAudio(blob);
+      if (token !== micRun || state?.screen !== 'talk') return;
+      transcript = result.text || ''; send('partial', transcript);
+      await finishUtterance(transcript, token);
+    } catch {
+      if (token === micRun) send('cancel', '음성 인식에 실패했습니다. 다시 말하거나 텍스트 입력을 사용해 주세요.');
+    } finally { if (token === micRun) { pendingMic = false; recorder = null; audioChunks = []; stopping = false; } }
+  }
+  async function startMic() {
+    if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) { notice('이 브라우저는 마이크 녹음을 지원하지 않아요.'); send('mode', 'text'); return; }
+    if (sttAvailable === false) { notice('로컬 다국어 STT가 준비되지 않았어요. 실행 문서에서 모델 설치를 확인해 주세요.'); return; }
     if (!voiceAllowed) { $('voice-consent').showModal(); return; }
     if (state?.phase !== 'Ready' || pendingMic) return;
     stopAudio(); cancelMic(); const token = ++micRun; transcript = ''; stopping = false; pendingMic = true;
-    recognition = new SpeechRecognition(); recognition.lang = 'en-US'; recognition.interimResults = true; recognition.continuous = true;
-    send('listen');
-    recognition.onresult = event => {
-      if (token !== micRun) return;
-      transcript = Array.from(event.results).map(r => r[0].transcript).join(' ').trim(); send('partial', transcript);
-    };
-    recognition.onerror = event => {
-      if (token !== micRun) return;
-      cancelMic(); send('cancel', '마이크 인식 실패 (' + event.error + '). 권한을 확인하거나 텍스트 입력을 사용해 주세요.');
-    };
-    recognition.onend = () => {
-      if (token !== micRun) return;
-      if (stopping) { pendingMic = false; recognition = null; send('submit', transcript); stopping = false; }
-      else { pendingMic = false; recognition = null; notice('마이크 인식이 끝났어요. Space로 현재 문장을 제출하거나 대화를 마칠 수 있어요.'); }
-    };
-    try { recognition.start(); } catch { cancelMic(); send('cancel', '마이크를 시작하지 못했어요. 텍스트 입력을 사용해 주세요.'); }
+    text('translation', ''); primeTranslator('en'); primeTranslator('ko');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      if (token !== micRun || state?.screen !== 'talk') { stream.getTracks().forEach(track => track.stop()); return; }
+      micStream = stream; audioChunks = [];
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(type => window.MediaRecorder.isTypeSupported(type));
+      recorder = new window.MediaRecorder(stream, mimeType ? {mimeType} : undefined);
+      recorder.ondataavailable = event => {
+        if (token !== micRun || !event.data?.size) return;
+        audioChunks.push(event.data);
+        if (!stopping) void updatePartial(token);
+      };
+      recorder.onstop = () => { if (token === micRun && stopping) void finishRecording(token, recorder.mimeType); };
+      recorder.start(1500); send('listen');
+    } catch {
+      if (token === micRun) { cancelMic(); send('cancel', '마이크를 시작하지 못했습니다. 권한과 로컬 STT 서버를 확인해 주세요.'); }
+    }
+  }
+  async function finishUtterance(value, token) {
+    const source = value.trim();
+    if (token !== micRun || state?.screen !== 'talk') return;
+    if (!source || sourceLanguageOf(source) === 'en') { send('submit', source); return; }
+    text('translation', '영어로 번역 중…');
+    try {
+      const translated = await translateText(source, 'ko');
+      if (token !== micRun || state?.screen !== 'talk') return;
+      submittedTranslation = {source, target:translated}; text('translation', translated); send('submit', translated);
+    } catch {
+      if (token === micRun) send('cancel', '한국어 발화를 영어로 번역하지 못했습니다. 로컬 번역 모델 설정을 확인해 주세요.');
+    }
   }
   function speechToggle() {
     if (!state || state.screen !== 'talk') return;
-    if (state.inputMode === 'mock') { send('mock'); return; }
+    if (state.inputMode === 'mock') { primeTranslator('en'); send('mock'); return; }
     if (state.inputMode !== 'voice') return;
     if (state.phase === 'Listening') {
-      stopping = true;
-      if (recognition) {
-        const token = micRun; recognition.stop();
-        setTimeout(() => { if (token === micRun && stopping) { const value = transcript; cancelMic(); send('submit', value); } }, 1800);
-      } else { send('submit', transcript); stopping = false; }
-    } else if (state.phase === 'Ready') startMic();
+      if (pendingMic && recorder?.state === 'recording' && !stopping) { stopping = true; recorder.stop(); }
+    } else if (state.phase === 'Ready') void startMic();
   }
   $('consent-yes').onclick = () => { voiceAllowed = true; $('voice-consent').close(); startMic(); };
   $('consent-cancel').onclick = () => { $('voice-consent').close(); send('mode', 'text'); };
-  document.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => { send('travel', b.dataset.travel); $('unity-canvas').focus(); });
+  document.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => { menuOpen = false; renderMenu(); send('travel', b.dataset.travel); $('unity-canvas').focus(); });
+  $('menu-button').onclick = () => { menuOpen = !menuOpen; renderMenu(); if (!menuOpen) $('unity-canvas').focus(); };
   $('talk-button').onclick = () => send('talk'); $('reports-button').onclick = () => send('reports');
-  $('close-reports').onclick = () => { send('close'); $('unity-canvas').focus(); }; $('brand').onclick = event => { event.preventDefault(); send('close'); };
+  $('close-reports').onclick = () => { send('close'); $('unity-canvas').focus(); }; $('brand').onclick = event => { event.preventDefault(); menuOpen = true; send('close'); renderMenu(); };
   $('difficulty').onchange = event => send('difficulty', event.target.value);
   $('api').onchange = event => send('api', event.target.checked);
   $('mode').onchange = event => { cancelMic(); send('mode', event.target.value); };
   $('speak').onclick = speechToggle;
   $('end').onclick = () => { cancelMic(); stopAudio(); send('end'); };
   $('skip-voice').onclick = () => { stopAudio(); send('npc-done', state.speechId); };
-  $('text-form').onsubmit = event => { event.preventDefault(); const value = $('utterance').value.trim(); if (value && state?.phase === 'Ready') { send('text', value); $('utterance').value = ''; } };
+  $('text-form').onsubmit = async event => {
+    event.preventDefault(); const value = $('utterance').value.trim();
+    if (!value || state?.phase !== 'Ready' || textPending) return;
+    const language = sourceLanguageOf(value);
+    if (language === 'en') { primeTranslator('en'); queueTranslation(value); send('text', value); $('utterance').value = ''; return; }
+    textPending = true; $('text-form').querySelector('button').disabled = true; text('translation', '영어로 번역 중…'); primeTranslator('ko');
+    try {
+      const translated = await translateText(value, 'ko');
+      if (state?.screen === 'talk' && state.phase === 'Ready') { submittedTranslation = {source:value, target:translated}; text('translation', translated); send('text', translated); $('utterance').value = ''; }
+    } catch { notice('한국어 입력을 번역하지 못했습니다. 로컬 번역 모델 설정을 확인해 주세요.'); }
+    finally { textPending = false; if (state?.phase === 'Ready') $('text-form').querySelector('button').disabled = false; }
+  };
   document.addEventListener('focusin', event => send('focus', ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)));
   document.addEventListener('keydown', event => {
     if (event.code === 'Space' && !event.repeat && state?.screen === 'talk' && !['INPUT','TEXTAREA','SELECT','BUTTON'].includes(event.target.tagName)) {
@@ -137,5 +263,8 @@
   $('unity-canvas').oncontextmenu = event => event.preventDefault();
   window.addEventListener('blur', () => { if (state?.phase === 'Listening') { cancelMic(); send('cancel', '화면을 벗어나 마이크 입력을 취소했어요.'); } });
   window.languageTown = {receive, attach(instance) { unity = instance; if (state) receive(state); }};
-  fetch('/api/health').then(r => r.json()).then(data => { text('api-status', data.llmConfigured ? 'AI 제공자 설정됨 · 연결을 켜서 사용하세요' : '기본: 로컬 시나리오 연습 · 외부 AI 미설정'); }).catch(() => {});
+  fetch('/api/health').then(r => r.json()).then(data => {
+    remoteTranslationReady = !!data.translationAvailable || !!data.llmConfigured; sttAvailable = !!data.sttAvailable;
+    text('api-status', (sttAvailable ? '다국어 음성 인식 준비됨' : '음성 인식 모델 미설정') + ' · ' + (data.translationAvailable ? '양방향 번역 준비됨' : '번역 모델 미설정') + ' · ' + (data.llmConfigured ? 'AI 대화 연결 가능' : '로컬 대화'));
+  }).catch(() => {});
 })();
