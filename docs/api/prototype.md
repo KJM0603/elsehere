@@ -5,7 +5,21 @@ WebGL과 동일 origin에서 `/api/`로 요청한다. 로컬 서버는 127.0.0.1
 
 ## GET /api/health
 
-`{"status":"ok","llmConfigured":false}`. 키와 모델명은 반환하지 않는다.
+`llmConfigured`, `sttAvailable`, `translationAvailable`, `sttModel`을 반환한다.
+키는 반환하지 않는다. 두 available 값은 서버에서 로컬 모델 로드에 성공했을 때만 참이다.
+
+## POST /api/transcribe
+
+`audio/webm`, `audio/ogg`, `audio/wav`, `audio/mp4` 바이너리, 최대 4 MiB.
+0.3~30초 음성을 언어 고정 없이 전사한다. `text`, 감지된 `language`,
+`durationSeconds`, `latencyMs`를 반환한다. 설치·모델 오류는 503이다.
+
+## POST /api/translate
+
+기존 JSON 요청에 `sourceLanguage: "en" | "ko"`, `partial`을 넣는다.
+로컬 NLLB가 준비되면 우선 사용하고, 없으면 설정된 LLM을 사용한다.
+응답은 `text`, `provider: "nllb" | "llm"`, `latencyMs` 등이다.
+번역은 의미 전달 보조이며 정확한 학습 정답으로 보장하지 않는다.
 
 ## POST /api/dialogue, POST /api/recommend
 
