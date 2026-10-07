@@ -150,7 +150,7 @@ namespace LanguageTown
 
         public Hint Recommend()
         {
-            if (Level == Difficulty.Immersion) return new Hint();
+            if (Level == Difficulty.Immersion || Success) return new Hint();
             var h = new Hint();
             if (Stage == "confirm") h = Make("correct,change,confirm", "Yes, that's correct. Thank you.", "네, 맞아요. 감사합니다.");
             else if (Stage == "payment") h = Location == "Airport" ? Make("gate,B12,flight", "My gate is B12. Thank you!", "제 탑승구는 B12입니다. 감사합니다!") :

@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   let unity, state, spoken = -1, recognition, transcript = '', stopping = false, voiceAllowed = false, micRun = 0, pendingMic = false;
-  let reportKey = '', lastTurns = '', speaking = false;
+  let reportKey = '', speaking = false;
   const send = (action, value = '') => unity?.SendMessage('Prototype', 'OnBrowserCommand', JSON.stringify({action, value: String(value)}));
   const text = (id, value) => { $(id).textContent = value || ''; };
   function node(tag, value, className) { const n = document.createElement(tag); if (value != null) n.textContent = value; if (className) n.className = className; return n; }
@@ -23,10 +23,12 @@
   }
   function renderReports(s) {
     const reports = s.archive?.reports || [];
-    const key = (s.report?.id || 'list') + ':' + reports.map(r => r.id).join(',');
+    // JsonUtility can emit an empty nested object for a null reference.
+    const selected = s.report?.id ? s.report : null;
+    const key = (selected?.id || 'list') + ':' + reports.map(r => r.id).join(',');
     if (key === reportKey) return; reportKey = key;
     const root = $('report-content'); root.replaceChildren();
-    if (!s.report) {
+    if (!selected) {
       if (!reports.length) { root.append(node('p', '아직 기록이 없어요. 첫 대화를 시작하면 이곳에 담아둘게요.', 'muted')); return; }
       const list = node('div', null, 'report-list');
       reports.forEach(r => { const button = node('button'); const title = node('span', r.location + ' · ' + (r.success ? '미션 완료' : '연습 기록'));
@@ -34,7 +36,7 @@
         button.append(title, node('span', '기록 보기 ↗')); button.onclick = () => send('report', r.id); list.append(button); });
       root.append(list); return;
     }
-    const r = s.report; root.append(node('h2', r.location + ' / ' + (r.success ? '잘 마쳤어요!' : '한 걸음 연습했어요.')));
+    const r = selected; root.append(node('h2', r.location + ' / ' + (r.success ? '잘 마쳤어요!' : '한 걸음 연습했어요.')));
     const metrics = node('div', null, 'metrics');
     [[r.userTurns, '내가 말한 횟수'], [Math.round(r.durationSeconds) + 's', '학습 시간'], [Math.round(r.averageLatencyMs) + 'ms', '평균 응답 처리 시간'], [r.difficulty, '도움의 정도']].forEach(([value, label]) => {
       const metric = node('div', null, 'metric'); metric.append(node('b', value), node('span', label)); metrics.append(metric);
@@ -74,7 +76,7 @@
     $('speak').hidden = s.inputMode === 'text'; $('utterance').disabled = !ready; $('text-form').querySelector('button').disabled = !ready;
     text('input-note', s.inputMode === 'mock' ? '샘플 발화는 마이크를 사용하지 않습니다. Space를 다시 누르면 현재 문장을 제출합니다.' : s.inputMode === 'voice' ? 'Space를 눌러 시작하고, 다시 눌러 최종 문장을 제출하세요. 실제 인식에는 네트워크가 필요할 수 있습니다.' : '영어 문장을 입력하고 보내기를 누르세요.');
     $('skip-voice').hidden = s.phase !== 'NpcSpeaking';
-    $('hint-card').hidden = s.difficulty === 'Immersion';
+    $('hint-card').hidden = s.difficulty === 'Immersion' || s.stage === 'complete';
     const hints = s.hint || {}; $('hint-words').replaceChildren(...(hints.words || []).map(w => node('span', w)));
     text('hint-sentence', hints.sentence); text('hint-meaning', hints.meaning);
     npcVoice(s);
@@ -116,9 +118,9 @@
   }
   $('consent-yes').onclick = () => { voiceAllowed = true; $('voice-consent').close(); startMic(); };
   $('consent-cancel').onclick = () => { $('voice-consent').close(); send('mode', 'text'); };
-  document.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => send('travel', b.dataset.travel));
+  document.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => { send('travel', b.dataset.travel); $('unity-canvas').focus(); });
   $('talk-button').onclick = () => send('talk'); $('reports-button').onclick = () => send('reports');
-  $('close-reports').onclick = () => send('close'); $('brand').onclick = event => { event.preventDefault(); send('close'); };
+  $('close-reports').onclick = () => { send('close'); $('unity-canvas').focus(); }; $('brand').onclick = event => { event.preventDefault(); send('close'); };
   $('difficulty').onchange = event => send('difficulty', event.target.value);
   $('api').onchange = event => send('api', event.target.checked);
   $('mode').onchange = event => { cancelMic(); send('mode', event.target.value); };

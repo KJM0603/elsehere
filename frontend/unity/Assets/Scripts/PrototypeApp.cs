@@ -34,7 +34,7 @@ namespace LanguageTown
         private Difficulty difficulty = Difficulty.Beginner;
         private bool useApi, browserFocused;
         private float nextPublish;
-        private int generation, hintGeneration, speechId;
+        private int generation, hintGeneration, speechId, utteranceId;
         private Hint hint;
         private SessionReport selectedReport;
         private string apiBase;
@@ -79,9 +79,9 @@ namespace LanguageTown
                 case "api": if (screen != "talk") useApi = command.value == "true"; break;
                 case "mode": if (conversation.Phase != TalkPhase.Listening && conversation.Phase != TalkPhase.Processing) inputMode = command.value; break;
                 case "mock": if (screen == "talk") ToggleMock(); break;
-                case "listen": if (screen == "talk" && !conversation.StartListening()) notice = "Wait for your turn."; break;
+                case "listen": if (screen == "talk") { if (conversation.StartListening()) utteranceId++; else notice = "Wait for your turn."; } break;
                 case "partial": if (screen == "talk" && conversation.Phase == TalkPhase.Listening) { conversation.SetPartial(command.value); RefreshHint(); } break;
-                case "cancel": conversation.CancelListening(); hintGeneration++; notice = command.value ?? ""; break;
+                case "cancel": conversation.CancelListening(); utteranceId++; hintGeneration++; notice = command.value ?? ""; break;
                 case "submit": if (screen == "talk") Submit(command.value, inputMode); break;
                 case "text": if (screen == "talk" && conversation.StartListening()) Submit(command.value, "text"); break;
                 case "npc-done": if (command.value == speechId.ToString()) NpcFinished(); break;
@@ -118,7 +118,7 @@ namespace LanguageTown
         {
             if (conversation.Phase == TalkPhase.Listening) { Submit(conversation.Partial, "mock"); return; }
             if (!conversation.StartListening()) return;
-            StartCoroutine(MockPartial(Sample(), generation));
+            StartCoroutine(MockPartial(Sample(), ++utteranceId));
         }
         private string Sample()
         {
@@ -134,14 +134,14 @@ namespace LanguageTown
             foreach (string word in sample.Split(' '))
             {
                 yield return new WaitForSecondsRealtime(.28f);
-                if (token != generation || conversation.Phase != TalkPhase.Listening) yield break;
+                if (token != utteranceId || conversation.Phase != TalkPhase.Listening) yield break;
                 partial = (partial + " " + word).Trim(); conversation.SetPartial(partial); RefreshHint();
             }
         }
         private void Submit(string text, string source)
         {
             if (!conversation.Submit(text, source)) return;
-            hintGeneration++; notice = ""; StartCoroutine(Respond(text, generation));
+            utteranceId++; hintGeneration++; notice = ""; StartCoroutine(Respond(text, generation));
         }
         private IEnumerator Respond(string text, int token)
         {
@@ -177,7 +177,7 @@ namespace LanguageTown
                 yield return request.SendWebRequest();
                 if (token != hintGeneration || conversation.Phase != TalkPhase.Listening) yield break;
                 var response = Parse(request);
-                if (response?.hint == null || response.hint.words == null) yield break;
+                if (response?.hint == null || response.provider != "llm" || response.hint.words == null) yield break;
                 hint = response.hint;
                 if (difficulty != Difficulty.Beginner) hint.meaning = "";
                 if (difficulty == Difficulty.Advanced) { hint.sentence = ""; if (hint.words.Length > 1) hint.words = new[] { hint.words[0] }; }
@@ -199,7 +199,7 @@ namespace LanguageTown
         }
         private void EndSession()
         {
-            generation++; hintGeneration++; speechId++; selectedReport = conversation.Finish();
+            generation++; utteranceId++; hintGeneration++; speechId++; selectedReport = conversation.Finish();
             if (!store.Save(selectedReport)) notice = store.Error;
             screen = "reports"; world.ConversationView(false);
         }

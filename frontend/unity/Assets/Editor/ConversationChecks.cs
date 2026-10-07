@@ -20,6 +20,7 @@ namespace LanguageTown.Editor
             Say(c, "No, change it"); Check(c.Item == "" && c.Stage == "order", "correction resets slots");
             Say(c, "Iced tea to go"); Say(c, "yes"); Check(!c.Success, "confirmation alone is not payment");
             Say(c, "card"); Check(c.Success, "cafe completes after payment");
+            Check(c.Recommend().words.Length == 0, "completed scenario hides stale hints");
             Check(!c.StartListening(), "finished session rejects speech");
             var r = c.Finish(); Check(r.success && r.userTurns == 8, "report counts only final turns");
             Check(ReferenceEquals(r, c.Finish()), "finish is idempotent");
