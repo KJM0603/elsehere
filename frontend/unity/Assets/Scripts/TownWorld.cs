@@ -238,7 +238,11 @@ namespace LanguageTown
             Box(name + " east wall", p + new Vector3(4.5f, 2.12f, 0), new Vector3(.32f, 4.2f, 8), wall);
             Box(name + " roof", p + new Vector3(0, 4.27f, 0), new Vector3(9.4f, .2f, 8.4f), trim);
             Box(name + " roof coping", p + new Vector3(0, 4.48f, -4.12f), new Vector3(9.5f, .25f, .35f), "F3EBDD");
-            Box(name + " facade base", p + new Vector3(0, .38f, -4), new Vector3(9, .63f, .3f), trim);
+            // Keep the raised facade below the windows, but leave the centre doorway clear.
+            // A continuous .63 m base was taller than the player's .3 m step offset.
+            foreach (float side in new[] { -1f, 1f })
+                Box(name + " facade base", p + new Vector3(side * 2.78f, .38f, -4), new Vector3(3.44f, .63f, .3f), trim);
+            Box(name + " door threshold", p + new Vector3(0, .055f, -4), new Vector3(2.12f, .025f, .34f), "F5EBDD", false);
             Box(name + " fascia", p + new Vector3(0, 3.53f, -4.03f), new Vector3(9.2f, 1.12f, .38f), trim);
             Box(name + " door header", p + new Vector3(0, 2.88f, -4.04f), new Vector3(2.2f, .2f, .24f), "F5EBDD");
             Box(name + " door left", p + new Vector3(-1.08f, 1.65f, -4.04f), new Vector3(.12f, 2.25f, .24f), "F5EBDD");
@@ -385,7 +389,12 @@ namespace LanguageTown
                 materials[color] = material;
             }
             renderer.sharedMaterial = material;
-            if (!collision) Object.Destroy(go.GetComponent<Collider>());
+            if (!collision)
+            {
+                var collider = go.GetComponent<Collider>();
+                collider.enabled = false;
+                Object.Destroy(collider);
+            }
             return go;
         }
         private static Color ColorOf(string value) { ColorUtility.TryParseHtmlString("#" + value, out var color); return color; }

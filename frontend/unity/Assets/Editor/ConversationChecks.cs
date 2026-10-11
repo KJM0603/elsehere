@@ -46,7 +46,27 @@ namespace LanguageTown.Editor
             Check(!c.Finish().success, "early exit is not success");
             c.Begin("Cafe", Difficulty.Immersion); Check(c.Recommend().words.Length == 0 && c.Recommend().sentence == "", "immersion hides hints");
             c.Begin("Cafe", Difficulty.Advanced); Check(c.Recommend().sentence == "" && c.Recommend().meaning == "", "advanced hides sentence and translation");
+            VerifyCafeDoorway(cafe);
             Debug.Log("PROTOTYPE_TESTS_OK checks=" + checks);
+        }
+        private static void VerifyCafeDoorway(Vector3 cafe)
+        {
+            var world = new TownWorld();
+            world.Create();
+            Physics.SyncTransforms();
+            foreach (float height in new[] { .45f, 1.45f })
+                Check(!Physics.Raycast(cafe + new Vector3(0, height, -5.3f), Vector3.forward, 1.8f),
+                    "cafe doorway has no collider at player height " + height);
+            Check(Physics.Raycast(cafe + new Vector3(2.3f, 1.45f, -5.3f), Vector3.forward, 1.8f),
+                "cafe window remains solid beside the doorway");
+            world.Player.enabled = false;
+            world.Player.transform.position = cafe + new Vector3(0, .3f, -5.3f);
+            world.Player.enabled = true;
+            for (int i = 0; i < 25; i++)
+                world.Player.Move(new Vector3(0, -.02f, .15f));
+            Check(world.Player.transform.position.z > cafe.z - 2f &&
+                  TownWorld.IsInsidePlace(world.Player.transform.position, cafe),
+                "character controller walks through cafe entrance into the room");
         }
         private static Conversation New(string location) { var c = new Conversation(); c.Begin(location, Difficulty.Beginner); c.NpcFinished(); return c; }
         private static void Say(Conversation c, string text)
