@@ -2,23 +2,57 @@
 (() => {
   const $ = id => document.getElementById(id);
   let unity, state, spoken = -1, recorder, micStream, audioChunks = [], transcript = '', stopping = false, voiceAllowed = false, micRun = 0, pendingMic = false, transcribeBusy = false;
-  let reportKey = '', speaking = false, menuOpen = false, remoteTranslationReady = false, sttAvailable = null;
+  let reportKey = '', speaking = false, menuOpen = false, remoteTranslationReady = false, localTranslationReady = false, sttAvailable = null;
   let translationRevision = 0, translationTimer, translationBusy = false, queuedTranslation, translatedSnapshot, textPending = false;
-  let npcTranslationRevision = 0, npcTranslationKey = '';
+  let npcTranslationRevision = 0, npcTranslationKey = '', npcTranslationBusy = false, npcSourceText = '', npcSourceLanguage = 'en';
+  let wordMeaningRevision = 0, wordMeaningTimer;
   let submittedTranslation = null;
+  const wordMeanings = new Map();
+  const DAILY_HINT_LIMIT = 5, HINT_STORAGE_KEY = 'language-town-daily-npc-hints-v1';
   const translators = {}, translatorFailed = new Set();
   const send = (action, value = '') => unity?.SendMessage('Prototype', 'OnBrowserCommand', JSON.stringify({action, value: String(value)}));
   const text = (id, value) => { $(id).textContent = value || ''; };
   function node(tag, value, className) { const n = document.createElement(tag); if (value != null) n.textContent = value; if (className) n.className = className; return n; }
   function notice(message) { text('notice', message); $('notice').hidden = !message; }
   const sourceLanguageOf = value => /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(value) ? 'ko' : 'en';
+  function localDay() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+  function storedHintUsage() {
+    try {
+      const saved = JSON.parse(window.localStorage?.getItem(HINT_STORAGE_KEY));
+      if (saved?.day === localDay() && Number.isInteger(saved.used) && saved.used >= 0) return saved;
+    } catch { /* Private browsing may block storage; keep the current tab's count. */ }
+    return null;
+  }
+  let hintUsage = storedHintUsage() || {day:localDay(), used:0};
+  function hintsRemaining() {
+    const day = localDay();
+    if (hintUsage.day !== day) hintUsage = {day, used:0};
+    const stored = storedHintUsage();
+    if (stored && stored.used > hintUsage.used) hintUsage.used = stored.used;
+    return Math.max(0, DAILY_HINT_LIMIT - hintUsage.used);
+  }
+  function spendHint() {
+    if (hintsRemaining() < 1) return false;
+    hintUsage.used++;
+    try { window.localStorage?.setItem(HINT_STORAGE_KEY, JSON.stringify(hintUsage)); }
+    catch { /* Still enforce the allowance in this tab. */ }
+    return true;
+  }
+  function refreshNpcHintButton() {
+    const remaining = hintsRemaining();
+    const button = $('reveal-npc-translation');
+    text('reveal-npc-translation', remaining ? `번역 힌트 보기 · 오늘 ${remaining}회 남음` : '오늘 번역 힌트 소진');
+    button.disabled = npcTranslationBusy || remaining === 0;
+  }
   function cancelTranslation() { translationRevision++; clearTimeout(translationTimer); queuedTranslation = null; translatedSnapshot = null; }
   function translatorFor(language) {
     if (!window.Translator?.create || translatorFailed.has(language)) return Promise.reject(new Error('browser_translator_unavailable'));
     if (!translators[language]) {
       translators[language] = window.Translator.create({
-        sourceLanguage: language, targetLanguage: language === 'ko' ? 'en' : 'ko',
-        monitor(m) { m.addEventListener('downloadprogress', e => { if (state?.screen === 'talk') text('translation', '번역 언어팩 준비 중 · ' + Math.round(e.loaded * 100) + '%'); }); }
+        sourceLanguage: language, targetLanguage: language === 'ko' ? 'en' : 'ko'
       }).catch(error => { translatorFailed.add(language); delete translators[language]; throw error; });
     }
     return translators[language];
@@ -43,6 +77,12 @@
     translatedSnapshot = {source, language, result};
     return result;
   }
+  async function translateWord(word, language) {
+    // A hover should never trigger a potentially billable LLM request.
+    if (localTranslationReady) return translateText(word, language);
+    const translator = await translatorFor(language);
+    return translator.translate(word);
+  }
   function queueTranslation(value) {
     const language = sourceLanguageOf(value);
     const revision = ++translationRevision;
@@ -66,23 +106,80 @@
     }
     translationBusy = false;
   }
+  function clearWordMeaning() {
+    wordMeaningRevision++; clearTimeout(wordMeaningTimer);
+    $('word-meaning').className = 'word-guide';
+    text('word-meaning', state?.screen === 'talk' ? '단어에 올리면 뜻 보기 · 무료' : '');
+  }
+  function showWordMeaning(word, language) {
+    clearWordMeaning();
+    $('word-meaning').className = '';
+    const revision = wordMeaningRevision;
+    const normalized = word.toLocaleLowerCase();
+    const key = `${language}:${npcTranslationKey}:${normalized}`;
+    const contextMeaning = normalized === 'excuse' && /\bexcuse me\b/i.test(npcSourceText) ? '실례합니다' :
+      normalized === 'get' && /\bwhat can i get for you\b/i.test(npcSourceText) ? '드리다' :
+      normalized === 'get' && /\bhow to get there\b/i.test(npcSourceText) ? '가다' : null;
+    if (contextMeaning) { text('word-meaning', `${word} · ${contextMeaning}`); return; }
+    if (wordMeanings.has(key)) { text('word-meaning', `${word} · ${wordMeanings.get(key)}`); return; }
+    wordMeaningTimer = setTimeout(() => {
+      if (revision !== wordMeaningRevision) return;
+      text('word-meaning', `${word} · 뜻 찾는 중…`);
+      void translateWord(word, language).then(meaning => {
+        wordMeanings.set(key, meaning);
+        if (wordMeanings.size > 200) wordMeanings.delete(wordMeanings.keys().next().value);
+        if (revision === wordMeaningRevision && state?.screen === 'talk') text('word-meaning', `${word} · ${meaning}`);
+      }).catch(() => {
+        if (revision === wordMeaningRevision && state?.screen === 'talk') text('word-meaning', `${word} · 뜻을 찾을 수 없어요.`);
+      });
+    }, 180);
+  }
+  function renderNpcWords(value, language) {
+    const parts = value.split(/([\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*)/u);
+    $('npc-text').replaceChildren(...parts.filter(Boolean).map(part => {
+      const piece = node('span', part);
+      if (/^[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*$/u.test(part)) {
+        piece.className = 'npc-word'; piece.tabIndex = 0;
+        piece.setAttribute('role', 'button'); piece.setAttribute('aria-label', `${part} 뜻 보기`);
+        piece.onmouseenter = piece.onfocus = () => showWordMeaning(part, language);
+        piece.onmouseleave = piece.onblur = clearWordMeaning;
+      }
+      return piece;
+    }));
+  }
   function renderNpcTranslation(s, latest) {
     const key = latest?.text ? `${s.location}:${s.speechId}:${latest.text}` : '';
     if (key === npcTranslationKey) return;
-    npcTranslationKey = key;
-    const revision = ++npcTranslationRevision;
-    if (!key) { text('npc-translation', ''); return; }
-    const language = sourceLanguageOf(latest.text);
-    const target = language === 'en' ? '한국어' : 'English';
-    $('npc-translation').lang = language === 'en' ? 'ko' : 'en';
+    npcTranslationKey = key; npcTranslationRevision++; npcTranslationBusy = false;
+    clearWordMeaning(); text('npc-translation', '');
+    const button = $('reveal-npc-translation'); button.hidden = !key;
+    if (!key) { $('npc-text').replaceChildren(); return; }
+    npcSourceText = latest.text; npcSourceLanguage = sourceLanguageOf(latest.text);
+    $('npc-translation').lang = npcSourceLanguage === 'en' ? 'ko' : 'en';
+    renderNpcWords(latest.text, npcSourceLanguage);
+    refreshNpcHintButton();
+  }
+  async function revealNpcTranslation() {
+    if (state?.screen !== 'talk' || !npcTranslationKey || npcTranslationBusy || $('reveal-npc-translation').hidden) return;
+    if (hintsRemaining() < 1) { refreshNpcHintButton(); return; }
+    const revision = npcTranslationRevision;
+    const target = npcSourceLanguage === 'en' ? '한국어' : 'English';
+    npcTranslationBusy = true; $('reveal-npc-translation').disabled = true;
     text('npc-translation', `${target} · 번역 중…`);
-    void translateText(latest.text, language).then(result => {
+    try {
+      const result = await translateText(npcSourceText, npcSourceLanguage);
+      if (revision !== npcTranslationRevision || state?.screen !== 'talk') return;
+      if (!spendHint()) { text('npc-translation', '오늘 번역 힌트를 모두 사용했어요. 내일 다시 사용할 수 있어요.'); refreshNpcHintButton(); return; }
+      text('npc-translation', `${target} · ${result}`);
+      $('reveal-npc-translation').hidden = true;
+    } catch {
       if (revision === npcTranslationRevision && state?.screen === 'talk')
-        text('npc-translation', `${target} · ${result}`);
-    }).catch(() => {
-      if (revision === npcTranslationRevision && state?.screen === 'talk')
-        text('npc-translation', 'NPC 번역 사용 불가 · 로컬 번역 모델을 확인해 주세요.');
-    });
+        text('npc-translation', '번역 힌트를 사용할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      if (revision === npcTranslationRevision) {
+        npcTranslationBusy = false; refreshNpcHintButton();
+      }
+    }
   }
   function renderMenu() {
     const visible = state?.screen === 'explore' && menuOpen;
@@ -156,7 +253,8 @@
     }
     if (old?.screen === 'talk' && s.screen !== 'talk') {
       cancelMic(); stopAudio(); submittedTranslation = null; text('translation', '');
-      npcTranslationRevision++; npcTranslationKey = ''; text('npc-translation', '');
+      npcTranslationRevision++; npcTranslationKey = ''; npcTranslationBusy = false;
+      clearWordMeaning(); text('npc-translation', ''); $('reveal-npc-translation').hidden = true;
     }
     if (s.notice !== old?.notice) notice(s.notice);
     if (s.screen === 'reports') renderReports(s);
@@ -170,7 +268,7 @@
     const labels = {NpcSpeaking:'NPC가 말하고 있어요',Ready:'지금 말할 수 있어요',Listening:'듣고 있어요',Processing:'답변을 준비하고 있어요',Finished:'대화 완료'};
     text('phase', labels[s.phase]); $('phase').className = 'status' + (ready || listening ? ' ready' : '');
     text('speech-label', listening ? 'LISTENING TO YOU' : ready ? 'YOUR TURN' : 'ONE MOMENT');
-    const latest = [...s.turns].reverse().find(t => t.role === 'assistant'); text('npc-text', latest?.text);
+    const latest = [...s.turns].reverse().find(t => t.role === 'assistant');
     renderNpcTranslation(s, latest);
     text('transcript', (submittedTranslation && s.partial === submittedTranslation.target ? submittedTranslation.source : s.partial) || '마음속 문장을 천천히 꺼내 보세요.');
     $('mode').value = s.inputMode; $('mode').disabled = listening || s.phase === 'Processing';
@@ -275,6 +373,7 @@
   $('invite-accept').onclick = () => send('invite-accept');
   $('invite-decline').onclick = () => { send('invite-decline'); $('unity-canvas').focus(); };
   $('mode').onchange = event => { cancelMic(); send('mode', event.target.value); };
+  $('reveal-npc-translation').onclick = revealNpcTranslation;
   $('speak').onclick = speechToggle;
   $('end').onclick = () => { cancelMic(); stopAudio(); send('end'); };
   $('skip-voice').onclick = () => { stopAudio(); send('npc-done', state.speechId); };
@@ -308,7 +407,8 @@
     if (state) receive(state);
   }};
   fetch('/api/health').then(r => r.json()).then(data => {
-    remoteTranslationReady = !!data.translationAvailable || !!data.llmConfigured; sttAvailable = !!data.sttAvailable;
+    localTranslationReady = !!data.translationAvailable;
+    remoteTranslationReady = localTranslationReady || !!data.llmConfigured; sttAvailable = !!data.sttAvailable;
     text('api-status', (sttAvailable ? '실제 음성 인식 준비됨' : '음성 인식 모델 미설정') + ' · ' + (data.translationAvailable ? '실제 양방향 번역 준비됨' : '번역 모델 미설정') + ' · ' + (data.llmConfigured ? 'AI 대화 연결 가능 (체크 후 사용)' : 'NPC 대화·힌트는 규칙 기반'));
   }).catch(() => {});
 })();

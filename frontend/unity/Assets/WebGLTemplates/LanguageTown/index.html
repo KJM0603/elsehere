@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Language Town · 말하며 만나는 작은 여행</title><link rel="stylesheet" href="town.css"><link rel="stylesheet" href="compact.css?v=20261011-npc-translation"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Language Town · 말하며 만나는 작은 여행</title><link rel="stylesheet" href="town.css"><link rel="stylesheet" href="compact.css?v=20261011-npc-hints"></head>
 <body>
   <canvas id="unity-canvas" tabindex="0" aria-label="3D 마을. WASD 이동, 마우스 오른쪽 버튼 시점, V 카메라, E 상호작용"></canvas>
   <header class="topbar"><a class="brand" href="#" id="brand"><span class="brand-mark">lt.</span><span>language town<small>말하며 만나는 작은 여행</small></span></a><div class="top-right"><span class="badge">PROTOTYPE / 01</span><button id="menu-button" aria-controls="explore" aria-expanded="false">장소 선택</button><button id="reports-button">학습 기록 ↗</button></div></header>
@@ -24,7 +24,7 @@
       <small>거절하면 5분 동안 다시 요청하지 않습니다. 장소 선택에서 요청을 끌 수도 있어요.</small>
     </section>
     <section id="conversation" class="conversation" hidden aria-label="NPC 대화">
-      <div class="npc-card panel"><div><p class="eyebrow" id="location">CAFE</p><h2 id="npc"></h2></div><span id="phase" class="status">응답 중</span><p id="npc-text" aria-live="polite"></p><p id="npc-translation" lang="ko" aria-live="polite"></p><button id="skip-voice" class="text-button">음성 건너뛰기 →</button><div class="npc-footer"><span id="provider" class="muted"></span><button id="end" class="text-button">대화 마치기</button></div></div>
+      <div class="npc-card panel"><div><p class="eyebrow" id="location">CAFE</p><h2 id="npc"></h2></div><span id="phase" class="status">응답 중</span><p id="npc-text" aria-live="polite"></p><p id="word-meaning" aria-live="polite"></p><p id="npc-translation" lang="ko" aria-live="polite"></p><button id="reveal-npc-translation" class="text-button" hidden>번역 힌트 보기</button><button id="skip-voice" class="text-button">음성 건너뛰기 →</button><div class="npc-footer"><span id="provider" class="muted"></span><button id="end" class="text-button">대화 마치기</button></div></div>
       <aside id="hint-card" class="hint-card panel"><p class="eyebrow">A LITTLE HELP</p><h3>이렇게 말해 볼까요?</h3><div id="hint-words" class="chips"></div><p id="hint-sentence"></p><p id="hint-meaning" class="muted"></p><small>정답이 아니라, 말을 이어가는 작은 힌트예요.</small></aside>
       <div class="speech-panel panel"><div class="speech-heading"><span id="speech-label" class="eyebrow">YOUR TURN</span><label>입력<select id="mode"><option value="voice">마이크 (한국어·English 자동 인식)</option><option value="text">직접 입력</option><option value="mock">개발용 샘플 발화</option></select></label></div><p id="transcript" aria-live="polite">마음속 문장을 천천히 꺼내 보세요.</p><p id="translation" class="translation" aria-live="polite"></p><div class="speech-controls"><button id="speak" class="primary">Space · 발화 시작</button><form id="text-form"><input id="utterance" maxlength="1000" placeholder="영어 또는 한국어로 입력" aria-label="발화 입력" autocomplete="off"><button type="submit">보내기 ↗</button></form></div><small id="input-note" class="muted">Space로 녹음을 시작·종료하세요. 한국어와 영어를 자동 인식합니다.</small></div>
     </section>
@@ -34,7 +34,7 @@
   <div id="notice" role="status" hidden></div>
   <section id="loading" class="loading"><div class="brand-mark">lt.</div><h1>작은 여행을 준비하고 있어요.</h1><progress id="progress" max="1" value="0"></progress><p id="load-status">3D 마을 불러오는 중…</p><p>PC 브라우저에 맞춘 프로토타입입니다.</p></section>
   <dialog id="voice-consent"><h2>마이크로 연습할까요?</h2><p>음성은 이 컴퓨터의 로컬 STT 서버로 전송해 한국어와 영어를 함께 인식합니다. 번역은 로컬 언어팩을 우선 사용합니다.</p><p>대화 기록은 이 브라우저에 저장됩니다. AI 서버 연결을 켠 경우 전사와 대화 맥락을 설정된 AI 제공자에게 전달합니다.</p><div class="dialog-actions"><button id="consent-cancel">텍스트로 연습</button><button id="consent-yes" class="primary">마이크 사용</button></div></dialog>
-  <script src="town.js?v=20261011-npc-translation"></script>
+  <script src="town.js?v=20261011-npc-hints"></script>
   <script>
     const script = document.createElement('script');
     script.src = 'Build/{{{ LOADER_FILENAME }}}';

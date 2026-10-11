@@ -60,7 +60,7 @@
 
 #conversation .npc-card {
   top: auto; bottom: 168px; left: 50%; transform: translateX(-50%);
-  width: min(720px, calc(100vw - 380px)); min-height: 0; max-height: 160px; overflow: auto;
+  width: min(720px, calc(100vw - 380px)); min-height: 0; max-height: 190px; overflow: auto;
   padding: 13px 19px; border-radius: 16px; border-color: #d7e2d541;
   background: #203930d9; color: #fff9eb; box-shadow: 0 12px 34px #10251e4d;
   backdrop-filter: blur(14px);
@@ -72,8 +72,14 @@
 #conversation .npc-card h2 { font-size: 16px; letter-spacing: 0; }
 #conversation .npc-card .status { position: absolute; right: 16px; top: 8px; margin: 0; background: #d3e4d0; color: #264b36; }
 #conversation #npc-text { margin: 7px 0 4px; font-size: 17px; line-height: 1.45; }
+#conversation .npc-word { cursor: help; border-bottom: 1px dotted #d5ebd7a8; border-radius: 2px; }
+#conversation .npc-word:hover, #conversation .npc-word:focus-visible { color: #ffe4a8; background: #ffffff24; outline: none; }
+#conversation #word-meaning { min-height: 17px; margin: 1px 0 4px; color: #ffe4a8; font-size: 12px; line-height: 1.35; }
+#conversation #word-meaning.word-guide { color: #c9d9cb; font-size: 11px; }
+#conversation #word-meaning:empty { display: none; }
 #conversation #npc-translation { margin: 0 0 6px; color: #d5ebd7; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 #conversation #npc-translation:empty { display: none; }
+#conversation #reveal-npc-translation { margin-right: 12px; color: #ffe4a8; }
 #conversation .npc-footer { margin-top: 4px; padding-top: 5px; border-color: #dce9df3b; }
 #conversation .npc-footer .muted { color: #d3e3d5; }
 #conversation .text-button { color: #e6f3df; font-size: 11px; }
@@ -109,7 +115,7 @@
   #conversation .npc-card { left: 20px; transform: none; width: calc(100vw - 320px); }
 }
 @media (max-width: 760px) {
-  #conversation .npc-card { bottom: 161px; left: 12px; width: calc(100vw - 24px); max-height: 115px; padding: 10px 13px; }
+  #conversation .npc-card { bottom: 161px; left: 12px; width: calc(100vw - 24px); max-height: 160px; padding: 10px 13px; }
   #conversation .npc-card .status { display: none; }
   #conversation #npc-text { font-size: 14px; }
   #conversation .hint-card { right: 12px; bottom: 284px; width: min(210px, 52vw); max-height: 135px; }
@@ -119,7 +125,7 @@
   #conversation .speech-heading select { max-width: 142px; }
 }
 @media (max-height: 600px) {
-  #conversation .npc-card { bottom: 148px; max-height: 124px; }
+  #conversation .npc-card { bottom: 148px; max-height: 160px; }
   #conversation .hint-card { bottom: 148px; max-height: 170px; }
   #conversation .speech-panel { max-height: 135px; }
   #conversation .speech-panel small, #conversation .hint-card small { display: none; }
