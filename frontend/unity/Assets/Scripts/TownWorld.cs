@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LanguageTown
@@ -14,42 +15,41 @@ namespace LanguageTown
         private float yaw, pitch = 12, fall;
         private bool previousView;
         private float previousYaw, previousPitch;
+        private static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         private readonly Transform[] pedestrians = new Transform[6];
         private bool streetEncounterActive;
         private bool streetEncounterArmed = true;
         private float nextStreetEncounterAt;
         private readonly Transform[] hosts = new Transform[3];
-        private readonly Vector3[] stops = { new Vector3(-10, 0, 8), new Vector3(10, 0, 8), new Vector3(0, 0, 25), new Vector3(-15, 0, -7) };
+        private Transform conversationTarget;
+        // The northern block contains Home and Cafe side by side; the southern blocks frame the crossing.
+        private readonly Vector3[] stops = { new Vector3(-10.5f, 0, 9), new Vector3(10.5f, 0, 9), new Vector3(10.5f, 0, 25), new Vector3(-20.5f, 0, 9) };
         private readonly string[] names = { "Cafe", "Restaurant", "Airport", "Home" };
 
         public void Create()
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.52f, .57f, .60f);
-            RenderSettings.fog = true; RenderSettings.fogColor = new Color(.80f, .87f, .90f);
-            RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 45; RenderSettings.fogEndDistance = 100;
+            RenderSettings.ambientLight = new Color(.67f, .64f, .59f);
+            RenderSettings.fog = true; RenderSettings.fogColor = ColorOf("DDE8DF");
+            RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 105;
             var sun = new GameObject("Afternoon sun").AddComponent<Light>(); sun.type = LightType.Directional;
-            sun.intensity = .85f; sun.transform.rotation = Quaternion.Euler(48, -32, 0); sun.shadows = LightShadows.None;
-            Box("Ground", new Vector3(0, -.3f, 8), new Vector3(70, .5f, 70), "D8DDCE");
-            Box("Promenade", new Vector3(0, -.015f, 4), new Vector3(7, .12f, 48), "E8DCC4");
-            Box("Crosswalk", new Vector3(0, .03f, 3), new Vector3(36, .12f, 5), "E8DCC4");
-            for (int i = -3; i <= 5; i++)
-            {
-                Box("Path tile", new Vector3(0, .065f, i * 4), new Vector3(6.8f, .03f, .08f), "C7BFAE", false);
-                if (i % 2 == 0) { Tree(new Vector3(-4.7f, 0, i * 4)); Tree(new Vector3(4.7f, 0, i * 4)); }
-            }
-            Building(stops[0], "WILLOW CAFE", "8BAF9C");
-            Building(stops[1], "OLIVE KITCHEN", "CB957B");
-            Building(stops[2], "DEPARTURES", "8DAEC2");
-            Building(stops[3], "YOUR HOME", "AAA0BB");
-            Building(new Vector3(15, 0, -9), "BANK · SOON", "BCC3BE");
-            Building(new Vector3(16, 0, 24), "HOSPITAL · SOON", "C7C5BA");
+            sun.intensity = 1.05f; sun.transform.rotation = Quaternion.Euler(50, -35, 0); sun.shadows = LightShadows.None;
+            CreateStreets();
+            Building(stops[3], "MY HOME", "DBB9A6", "946D63");
+            Building(stops[0], "WILLOW CAFE", "A8BFA6", "476956");
+            Building(stops[1], "OLIVE KITCHEN", "D7AF92", "805E4F");
+            Building(stops[2], "DEPARTURES", "A6BBC6", "557489");
+            Building(new Vector3(20.5f, 0, 9), "BOOK & MARKET", "D9C6A6", "786B5A");
+            Building(new Vector3(-17, 0, -12), "CORNER STORE", "C9B7AD", "7B665E");
+            Building(new Vector3(15, 0, -12), "HOSPITAL · SOON", "CED4CA", "658277");
+            CafeInterior(stops[0]);
+            StreetFurniture();
             for (int i = 0; i < 3; i++)
             {
                 var p = stops[i];
-                Box("Service counter", p + new Vector3(0, .65f, 1.5f), new Vector3(4, 1.3f, .8f), "B28D68");
+                if (i != 0) Box("Service counter", p + new Vector3(0, .65f, 1.5f), new Vector3(4, 1.3f, .8f), "9F806A");
                 hosts[i] = Npc(p + new Vector3(0, 0, 2.5f), i == 0 ? "MIA" : i == 1 ? "LEO" : "SAM", i == 0 ? "537965" : i == 1 ? "BF795E" : "53778D");
-                for (int j = -1; j <= 1; j += 2)
+                if (i != 0) for (int j = -1; j <= 1; j += 2)
                 {
                     Cylinder("Table", p + new Vector3(j * 3, .75f, -1), new Vector3(1.1f, .08f, 1.1f), "B9956B");
                     Box("Table leg", p + new Vector3(j * 3, .35f, -1), new Vector3(.12f, .7f, .12f), "6E746C");
@@ -59,16 +59,15 @@ namespace LanguageTown
             string[] coats = { "8A8DAF", "B9816E", "668B79", "CFAB62", "85799A", "6F9CA9" };
             for (int i = 0; i < pedestrians.Length; i++)
                 pedestrians[i] = Npc(new Vector3(0, 0, -12), i == 0 ? "Alex" : "Walker " + (i + 1), coats[i], false);
-            Label("ALEX", pedestrians[0].position + Vector3.up * 2.55f, .04f, "344D42").transform.SetParent(pedestrians[0], true);
             nextStreetEncounterAt = Time.time + 4f;
-            var player = new GameObject("Player"); player.transform.position = new Vector3(0, .3f, -10);
+            var player = new GameObject("Player"); player.transform.position = new Vector3(-4.15f, .3f, -10);
             Player = player.AddComponent<CharacterController>(); Player.height = 1.8f; Player.radius = .32f; Player.center = new Vector3(0, .9f, 0); Player.stepOffset = .3f;
             avatar = Npc(player.transform.position, "Player avatar", "D1885D", false);
             avatar.SetParent(player.transform, true);
             avatar.localRotation = Quaternion.Euler(0, 180, 0);
             Camera = new GameObject("Player Camera").AddComponent<Camera>(); Camera.tag = "MainCamera";
             Camera.nearClipPlane = .08f; Camera.farClipPlane = 110; Camera.fieldOfView = 62;
-            Camera.clearFlags = CameraClearFlags.SolidColor; Camera.backgroundColor = new Color(.8f, .87f, .9f);
+            Camera.clearFlags = CameraClearFlags.SolidColor; Camera.backgroundColor = ColorOf("DDE8DF");
             Camera.gameObject.AddComponent<AudioListener>();
             UpdateCamera();
         }
@@ -91,7 +90,7 @@ namespace LanguageTown
             AnimateSteps(avatar, stride);
             Nearby = "";
             for (int i = 0; i < stops.Length; i++)
-                if (Vector3.Distance(Player.transform.position, stops[i]) < 5) Nearby = names[i];
+                if (IsInsidePlace(Player.transform.position, stops[i])) Nearby = names[i];
             if (!streetEncounterActive && pedestrians[0] != null &&
                 !WithinStreetEncounterRange(Player.transform.position, pedestrians[0].position, 3.6f))
                 streetEncounterArmed = true;
@@ -126,6 +125,10 @@ namespace LanguageTown
             player.y = walker.y = 0;
             return (player - walker).sqrMagnitude <= radius * radius;
         }
+        public static bool IsInsidePlace(Vector3 player, Vector3 stop)
+        {
+            return Mathf.Abs(player.x - stop.x) < 4.1f && player.z > stop.z - 3.4f && player.z < stop.z + 3.6f;
+        }
         private void FacePlayer(Transform walker)
         {
             Vector3 direction = Player.transform.position - walker.position;
@@ -136,6 +139,8 @@ namespace LanguageTown
         {
             for (int i = 0; i < hosts.Length; i++)
             {
+                if (Locked && conversationTarget == hosts[i])
+                { AnimateSteps(hosts[i], 0); continue; }
                 var origin = stops[i] + new Vector3(0, 0, 2.5f);
                 hosts[i].position = origin + new Vector3(Mathf.Sin(Time.time * .65f + i * 2.1f) * 1.15f, 0, 0);
                 hosts[i].rotation = Quaternion.Euler(0, Mathf.Cos(Time.time * .65f + i * 2.1f) * 28f, 0);
@@ -149,7 +154,7 @@ namespace LanguageTown
                 }
                 float distance = Mathf.PingPong(Time.time * (1.0f + i * .11f) + i * 7.1f, 40f);
                 bool northbound = Mathf.Repeat(Time.time * (1.0f + i * .11f) + i * 7.1f, 80f) < 40f;
-                float lane = i % 2 == 0 ? -2.35f : 2.35f;
+                float lane = i == 0 ? -5.45f : i % 2 == 0 ? -4.7f : 4.7f;
                 pedestrians[i].position = new Vector3(lane + Mathf.Sin(Time.time * .6f + i) * .22f,
                     Mathf.Sin(Time.time * 9f + i) * .025f, -13f + distance);
                 pedestrians[i].rotation = Quaternion.Euler(0, northbound ? 180f : 0f, 0);
@@ -175,14 +180,14 @@ namespace LanguageTown
             {
                 previousView = FirstPerson; previousYaw = yaw; previousPitch = pitch;
                 FirstPerson = true; pitch = faceStreetSpeaker ? 0 : 3;
-                if (faceStreetSpeaker)
-                {
-                    Vector3 direction = pedestrians[0].position - Player.transform.position;
-                    yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
-                }
-                else yaw = 0;
+                int hostIndex = System.Array.IndexOf(names, Nearby);
+                conversationTarget = faceStreetSpeaker ? pedestrians[0] :
+                    hostIndex >= 0 && hostIndex < hosts.Length ? hosts[hostIndex] : null;
+                if (conversationTarget != null)
+                { Vector3 direction = conversationTarget.position - Player.transform.position; yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg; }
             }
-            else { FirstPerson = previousView; yaw = previousYaw; pitch = previousPitch; }
+            else { FirstPerson = previousView; yaw = previousYaw; pitch = previousPitch; conversationTarget = null; }
+            Camera.fieldOfView = active ? (faceStreetSpeaker ? 55 : 46) : 62;
             Locked = active; UpdateCamera();
         }
         private void UpdateCamera()
@@ -191,20 +196,135 @@ namespace LanguageTown
             Vector3 head = Player.transform.position + Vector3.up * 1.65f;
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);
             Vector3 target = FirstPerson ? head : head - rotation * Vector3.forward * 4.2f + Vector3.up * .35f;
+            if (Locked && conversationTarget == pedestrians[0]) target -= rotation * Vector3.forward * .65f;
             if (!FirstPerson && Physics.Linecast(head, target, out var hit)) target = hit.point + hit.normal * .2f;
             Camera.transform.SetPositionAndRotation(target, rotation);
         }
-        private static void Building(Vector3 p, string name, string color)
+        private static void CreateStreets()
         {
-            Box(name + " floor", p, new Vector3(9, .15f, 8), "F5EBD9");
-            Box(name + " rear", p + new Vector3(0, 2, 4), new Vector3(9, 4, .3f), color);
-            Box(name + " side", p + new Vector3(-4.5f, 2, 0), new Vector3(.3f, 4, 8), color);
-            Box(name + " side", p + new Vector3(4.5f, 2, 0), new Vector3(.3f, 4, 8), color);
-            Box(name + " lintel", p + new Vector3(0, 3.4f, -4), new Vector3(9.5f, .95f, .5f), color);
-            Box(name + " awning", p + new Vector3(0, 2.85f, -4.4f), new Vector3(9.5f, .12f, 1.4f), "E8D6B3");
-            Label(name, p + new Vector3(0, 3.4f, -4.28f), .055f, "FFFFFF");
-            Box("Window", p + new Vector3(-2.8f, 2, 3.8f), new Vector3(2, 1.5f, .1f), "BAD4D4", false);
-            Box("Window", p + new Vector3(2.8f, 2, 3.8f), new Vector3(2, 1.5f, .1f), "BAD4D4", false);
+            Box("Grass ground", new Vector3(0, -.32f, 6), new Vector3(74, .5f, 76), "AEBE9D");
+            Box("North south asphalt", new Vector3(0, -.045f, 6), new Vector3(7.2f, .1f, 73), "626F70");
+            Box("East west asphalt", new Vector3(0, -.04f, 0), new Vector3(70, .1f, 7.2f), "626F70");
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Box("Long sidewalk", new Vector3(side * 4.8f, .045f, 6), new Vector3(2.2f, .16f, 73), "DED5BF");
+                Box("Cross street sidewalk", new Vector3(0, .045f, side * 4.3f), new Vector3(70, .16f, 1.3f), "DED5BF");
+                Box("Long curb", new Vector3(side * 3.67f, .09f, 6), new Vector3(.13f, .22f, 73), "F1E8D4");
+                Box("Cross street curb", new Vector3(0, .09f, side * 3.67f), new Vector3(70, .22f, .13f), "F1E8D4");
+            }
+            // Restore the open crossing where the two sidewalks intersect.
+            Box("Crossing junction", new Vector3(0, .015f, 0), new Vector3(7.7f, .035f, 7.7f), "626F70", false);
+            for (int z = -28; z <= 37; z += 5)
+                if (Mathf.Abs(z) > 7) Box("North south lane dash", new Vector3(0, .019f, z), new Vector3(.1f, .015f, 2.2f), "F5D78B", false);
+            for (int x = -31; x <= 31; x += 5)
+                if (Mathf.Abs(x) > 7) Box("East west lane dash", new Vector3(x, .02f, 0), new Vector3(2.2f, .015f, .1f), "F5D78B", false);
+            for (int i = 0; i < 8; i++)
+            {
+                float stripe = -3.15f + i * .9f;
+                Box("North crossing zebra", new Vector3(-4.8f, .027f, stripe), new Vector3(2.7f, .018f, .44f), "F5F1E5", false);
+                Box("South crossing zebra", new Vector3(4.8f, .027f, stripe), new Vector3(2.7f, .018f, .44f), "F5F1E5", false);
+            }
+            for (int x = -29; x <= 29; x += 2)
+            {
+                Box("Sidewalk seam north", new Vector3(x, .133f, 4.3f), new Vector3(.035f, .012f, 1.2f), "C9BEAB", false);
+                Box("Sidewalk seam south", new Vector3(x, .133f, -4.3f), new Vector3(.035f, .012f, 1.2f), "C9BEAB", false);
+            }
+        }
+        private static void Building(Vector3 p, string name, string wall, string trim)
+        {
+            Box(name + " floor", p, new Vector3(9, .17f, 8), "E9DFCB");
+            Box(name + " rear wall", p + new Vector3(0, 2.12f, 4), new Vector3(9, 4.2f, .32f), wall);
+            Box(name + " west wall", p + new Vector3(-4.5f, 2.12f, 0), new Vector3(.32f, 4.2f, 8), wall);
+            Box(name + " east wall", p + new Vector3(4.5f, 2.12f, 0), new Vector3(.32f, 4.2f, 8), wall);
+            Box(name + " roof", p + new Vector3(0, 4.27f, 0), new Vector3(9.4f, .2f, 8.4f), trim);
+            Box(name + " roof coping", p + new Vector3(0, 4.48f, -4.12f), new Vector3(9.5f, .25f, .35f), "F3EBDD");
+            Box(name + " facade base", p + new Vector3(0, .38f, -4), new Vector3(9, .63f, .3f), trim);
+            Box(name + " fascia", p + new Vector3(0, 3.53f, -4.03f), new Vector3(9.2f, 1.12f, .38f), trim);
+            Box(name + " door header", p + new Vector3(0, 2.88f, -4.04f), new Vector3(2.2f, .2f, .24f), "F5EBDD");
+            Box(name + " door left", p + new Vector3(-1.08f, 1.65f, -4.04f), new Vector3(.12f, 2.25f, .24f), "F5EBDD");
+            Box(name + " door right", p + new Vector3(1.08f, 1.65f, -4.04f), new Vector3(.12f, 2.25f, .24f), "F5EBDD");
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Box(name + " window pier", p + new Vector3(side * 4.37f, 1.7f, -4.04f), new Vector3(.26f, 2.5f, .25f), "F5EBDD");
+                Box(name + " window mullion", p + new Vector3(side * 2.75f, 1.7f, -4.08f), new Vector3(.09f, 2.45f, .16f), trim);
+                Glass(name + " view-through window", p + new Vector3(side * 2.72f, 1.7f, -4.02f), new Vector3(3.18f, 2.45f, .06f), true);
+                Box(name + " window sill", p + new Vector3(side * 2.75f, .5f, -4.13f), new Vector3(3.3f, .13f, .3f), "F5EBDD");
+            }
+            // The clear door pane has no collider, so the character can enter the furnished room.
+            Glass(name + " walk-through glass door", p + new Vector3(0, 1.65f, -4.01f), new Vector3(2.04f, 2.28f, .045f), false);
+            Box(name + " door handle", p + new Vector3(.72f, 1.35f, -4.14f), new Vector3(.08f, .27f, .08f), "E8D1A2", false);
+            Box(name + " awning", p + new Vector3(0, 3.03f, -4.52f), new Vector3(9.45f, .13f, 1.15f), "EFE5CD", false);
+            Box(name + " awning edge", p + new Vector3(0, 2.96f, -5.07f), new Vector3(9.45f, .16f, .09f), trim, false);
+            Label(name, p + new Vector3(0, 3.51f, -4.31f), .034f, "FFF8E9");
+            if (name == "WILLOW CAFE")
+            {
+                Planter(p + new Vector3(-3.6f, 0, -5.15f));
+                Planter(p + new Vector3(3.6f, 0, -5.15f));
+            }
+        }
+        private static void CafeInterior(Vector3 p)
+        {
+            Box("Cafe warm floor", p + new Vector3(0, .095f, 0), new Vector3(8.65f, .025f, 7.7f), "C9AA86", false);
+            for (int x = -3; x <= 3; x += 2)
+                Box("Cafe floor seam", p + new Vector3(x, .112f, 0), new Vector3(.025f, .008f, 7.4f), "A9896D", false);
+            for (int z = -3; z <= 3; z += 2)
+                Box("Cafe floor seam", p + new Vector3(0, .113f, z), new Vector3(8.3f, .008f, .025f), "A9896D", false);
+            Box("Cafe entrance rug", p + new Vector3(0, .13f, -2.55f), new Vector3(1.7f, .035f, 1.15f), "7B9B86", false);
+            Box("Cafe counter base", p + new Vector3(0, .56f, 1.55f), new Vector3(4.15f, 1.08f, .95f), "8B694F");
+            Box("Cafe counter top", p + new Vector3(0, 1.14f, 1.55f), new Vector3(4.42f, .14f, 1.16f), "E8D8B8");
+            for (int i = -1; i <= 1; i++)
+                Box("Cafe counter slat", p + new Vector3(i * 1.15f, .57f, 1.055f), new Vector3(.07f, .85f, .055f), "C8A37E", false);
+            Box("Cafe menu board", p + new Vector3(0, 2.45f, 3.75f), new Vector3(3.55f, 1.25f, .16f), "385146", false);
+            Label("COFFEE  ·  TEA", p + new Vector3(0, 2.49f, 3.63f), .027f, "F7EBD3");
+            Box("Cafe coffee machine", p + new Vector3(-1.28f, 1.5f, 1.76f), new Vector3(.62f, .58f, .42f), "B7C4B8");
+            Cylinder("Cafe cup", p + new Vector3(.7f, 1.33f, 1.45f), new Vector3(.11f, .16f, .11f), "F9F3E7");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 t = p + new Vector3(side * 2.8f, 0, -.85f);
+                Cylinder("Cafe table top", t + Vector3.up * .76f, new Vector3(.88f, .08f, .88f), "EAD8B5");
+                Box("Cafe table pedestal", t + Vector3.up * .38f, new Vector3(.14f, .72f, .14f), "6A7568");
+                Box("Cafe chair seat", t + new Vector3(0, .47f, -1.18f), new Vector3(.8f, .13f, .7f), "8AAB93");
+                Box("Cafe chair back", t + new Vector3(0, .82f, -1.5f), new Vector3(.8f, .68f, .12f), "8AAB93");
+                Box("Cafe pendant cord", p + new Vector3(side * 2.45f, 3.55f, -.5f), new Vector3(.035f, .7f, .035f), "6C6558", false);
+                Shape(PrimitiveType.Sphere, "Cafe pendant shade", p + new Vector3(side * 2.45f, 3.12f, -.5f), new Vector3(.55f, .28f, .55f), "F3D9A8", false);
+            }
+            Box("Cafe rear shelf", p + new Vector3(3.15f, 2.15f, 3.72f), new Vector3(1.8f, .13f, .42f), "AD8867");
+            for (int i = 0; i < 3; i++)
+                Cylinder("Cafe shelf jar", p + new Vector3(2.65f + i * .48f, 2.38f, 3.62f), new Vector3(.15f, .2f, .15f), i == 1 ? "B8C7A9" : "E3C6A1");
+        }
+        private static void StreetFurniture()
+        {
+            foreach (float z in new[] { -28f, -20f, 19f, 34f })
+            {
+                Tree(new Vector3(-7.1f, 0, z)); Tree(new Vector3(7.1f, 0, z));
+            }
+            Lamp(new Vector3(-6.8f, 0, -5.2f)); Lamp(new Vector3(6.8f, 0, 5.2f));
+            Planter(new Vector3(-6.4f, 0, 17)); Planter(new Vector3(6.4f, 0, -14));
+            Box("Bus stop bench", new Vector3(-11.8f, .48f, -5.2f), new Vector3(2.3f, .16f, .57f), "B98765");
+            Box("Bus stop back", new Vector3(-11.8f, 1.05f, -5.43f), new Vector3(2.3f, .95f, .13f), "B98765");
+            Box("Bus stop roof", new Vector3(-11.8f, 2.62f, -5.2f), new Vector3(3.6f, .14f, 1.45f), "66877E");
+            Box("Bus stop post", new Vector3(-13.45f, 1.31f, -5.2f), new Vector3(.12f, 2.5f, .12f), "526B66");
+            Box("Bus stop post", new Vector3(-10.15f, 1.31f, -5.2f), new Vector3(.12f, 2.5f, .12f), "526B66");
+            Label("BUS STOP", new Vector3(-11.8f, 2.82f, -5.94f), .028f, "385247");
+            Box("Parked bus body", new Vector3(-15.5f, 1.08f, -1.5f), new Vector3(5.9f, 1.75f, 2.1f), "E7E1D2");
+            Box("Parked bus stripe", new Vector3(-15.5f, .85f, -2.57f), new Vector3(5.95f, .26f, .05f), "668C85", false);
+            Glass("Parked bus windows", new Vector3(-15.5f, 1.5f, -2.575f), new Vector3(5.35f, .62f, .055f), false);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var wheel = Cylinder("Bus wheel", new Vector3(-15.5f + side * 2f, .38f, -2.61f), new Vector3(.38f, .09f, .38f), "414946");
+                wheel.transform.rotation = Quaternion.Euler(90, 0, 0);
+            }
+        }
+        private static void Lamp(Vector3 p)
+        {
+            Cylinder("Street lamp post", p + Vector3.up * 1.72f, new Vector3(.08f, 1.7f, .08f), "52635C");
+            Shape(PrimitiveType.Sphere, "Street lamp globe", p + Vector3.up * 3.5f, new Vector3(.46f, .46f, .46f), "F5DFB0", false);
+        }
+        private static void Planter(Vector3 p)
+        {
+            Box("Terracotta planter", p + Vector3.up * .3f, new Vector3(1.05f, .5f, .6f), "B48168");
+            for (int i = -1; i <= 1; i++)
+                Shape(PrimitiveType.Sphere, "Planter shrub", p + new Vector3(i * .3f, .7f, 0), new Vector3(.55f, .53f, .5f), "718D70", false);
         }
         private static Transform Npc(Vector3 p, string name, string color, bool nameplate = true)
         {
@@ -218,8 +338,7 @@ namespace LanguageTown
             Limb(root, "Right arm", new Vector3(.43f, 1.55f, 0), new Vector3(0, -.29f, 0), new Vector3(.18f, .35f, .18f), color);
             Limb(root, "Left leg", new Vector3(-.19f, .82f, 0), new Vector3(0, -.35f, 0), new Vector3(.22f, .4f, .23f), "596B70");
             Limb(root, "Right leg", new Vector3(.19f, .82f, 0), new Vector3(0, -.35f, 0), new Vector3(.22f, .4f, .23f), "596B70");
-            if (nameplate) { Box(name + " apron", p + new Vector3(0, .95f, -.26f), new Vector3(.4f, .65f, .06f), "EBD7B7", false).transform.SetParent(root, true);
-                Label(name, p + Vector3.up * 2.5f, .04f, "344D42").transform.SetParent(root, true); }
+            if (nameplate) Box(name + " apron", p + new Vector3(0, .95f, -.26f), new Vector3(.4f, .65f, .06f), "EBD7B7", false).transform.SetParent(root, true);
             return root;
         }
         private static void Limb(Transform root, string name, Vector3 pivot, Vector3 offset, Vector3 scale, string color)
@@ -241,11 +360,31 @@ namespace LanguageTown
         }
         private static GameObject Box(string name, Vector3 p, Vector3 scale, string color, bool collision = true) { return Shape(PrimitiveType.Cube, name, p, scale, color, collision); }
         private static GameObject Cylinder(string name, Vector3 p, Vector3 scale, string color) { return Shape(PrimitiveType.Cylinder, name, p, scale, color, true); }
+        private static GameObject Glass(string name, Vector3 p, Vector3 scale, bool collision)
+        {
+            var go = Box(name, p, scale, "C9E1DE", collision);
+            if (!materials.TryGetValue("glass", out var glass))
+            {
+                var shader = Resources.Load<Shader>("TownGlass");
+                if (shader == null) shader = Shader.Find("Legacy Shaders/Transparent/Diffuse");
+                glass = new Material(shader);
+                glass.color = new Color(.78f, .91f, .88f, .22f);
+                materials["glass"] = glass;
+            }
+            go.GetComponent<Renderer>().sharedMaterial = glass;
+            return go;
+        }
         private static GameObject Shape(PrimitiveType type, string name, Vector3 p, Vector3 scale, string color, bool collision)
         {
             var go = Object.Instantiate(Resources.Load<GameObject>("Primitives/" + type)); go.name = name; go.transform.position = p; go.transform.localScale = scale;
-            var material = new Material(go.GetComponent<Renderer>().sharedMaterial); material.color = ColorOf(color); material.SetFloat("_Glossiness", .05f);
-            go.GetComponent<Renderer>().sharedMaterial = material;
+            var renderer = go.GetComponent<Renderer>();
+            if (!materials.TryGetValue(color, out var material))
+            {
+                material = new Material(renderer.sharedMaterial); material.color = ColorOf(color);
+                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .08f);
+                materials[color] = material;
+            }
+            renderer.sharedMaterial = material;
             if (!collision) Object.Destroy(go.GetComponent<Collider>());
             return go;
         }
