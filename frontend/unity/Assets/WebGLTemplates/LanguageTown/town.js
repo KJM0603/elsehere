@@ -4,6 +4,7 @@
   let unity, state, spoken = -1, recorder, micStream, audioChunks = [], transcript = '', stopping = false, voiceAllowed = false, micRun = 0, pendingMic = false, transcribeBusy = false;
   let reportKey = '', speaking = false, menuOpen = false, remoteTranslationReady = false, sttAvailable = null;
   let translationRevision = 0, translationTimer, translationBusy = false, queuedTranslation, translatedSnapshot, textPending = false;
+  let npcTranslationRevision = 0, npcTranslationKey = '';
   let submittedTranslation = null;
   const translators = {}, translatorFailed = new Set();
   const send = (action, value = '') => unity?.SendMessage('Prototype', 'OnBrowserCommand', JSON.stringify({action, value: String(value)}));
@@ -64,6 +65,24 @@
       }
     }
     translationBusy = false;
+  }
+  function renderNpcTranslation(s, latest) {
+    const key = latest?.text ? `${s.location}:${s.speechId}:${latest.text}` : '';
+    if (key === npcTranslationKey) return;
+    npcTranslationKey = key;
+    const revision = ++npcTranslationRevision;
+    if (!key) { text('npc-translation', ''); return; }
+    const language = sourceLanguageOf(latest.text);
+    const target = language === 'en' ? '한국어' : 'English';
+    $('npc-translation').lang = language === 'en' ? 'ko' : 'en';
+    text('npc-translation', `${target} · 번역 중…`);
+    void translateText(latest.text, language).then(result => {
+      if (revision === npcTranslationRevision && state?.screen === 'talk')
+        text('npc-translation', `${target} · ${result}`);
+    }).catch(() => {
+      if (revision === npcTranslationRevision && state?.screen === 'talk')
+        text('npc-translation', 'NPC 번역 사용 불가 · 로컬 번역 모델을 확인해 주세요.');
+    });
   }
   function renderMenu() {
     const visible = state?.screen === 'explore' && menuOpen;
@@ -135,7 +154,10 @@
       text('invitation-npc', s.invitationNpc || 'NPC'); text('invitation-reason', s.invitationReason);
       if (old?.screen !== 'invite') $('invite-accept').focus();
     }
-    if (old?.screen === 'talk' && s.screen !== 'talk') { cancelMic(); stopAudio(); submittedTranslation = null; text('translation', ''); }
+    if (old?.screen === 'talk' && s.screen !== 'talk') {
+      cancelMic(); stopAudio(); submittedTranslation = null; text('translation', '');
+      npcTranslationRevision++; npcTranslationKey = ''; text('npc-translation', '');
+    }
     if (s.notice !== old?.notice) notice(s.notice);
     if (s.screen === 'reports') renderReports(s);
     if (s.screen !== 'talk') return;
@@ -149,6 +171,7 @@
     text('phase', labels[s.phase]); $('phase').className = 'status' + (ready || listening ? ' ready' : '');
     text('speech-label', listening ? 'LISTENING TO YOU' : ready ? 'YOUR TURN' : 'ONE MOMENT');
     const latest = [...s.turns].reverse().find(t => t.role === 'assistant'); text('npc-text', latest?.text);
+    renderNpcTranslation(s, latest);
     text('transcript', (submittedTranslation && s.partial === submittedTranslation.target ? submittedTranslation.source : s.partial) || '마음속 문장을 천천히 꺼내 보세요.');
     $('mode').value = s.inputMode; $('mode').disabled = listening || s.phase === 'Processing';
     $('speak').disabled = !(ready || listening); text('speak', listening ? 'Space · 발화 마치기' : 'Space · 발화 시작');

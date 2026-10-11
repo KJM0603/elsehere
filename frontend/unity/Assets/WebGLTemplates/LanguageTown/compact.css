@@ -72,6 +72,8 @@
 #conversation .npc-card h2 { font-size: 16px; letter-spacing: 0; }
 #conversation .npc-card .status { position: absolute; right: 16px; top: 8px; margin: 0; background: #d3e4d0; color: #264b36; }
 #conversation #npc-text { margin: 7px 0 4px; font-size: 17px; line-height: 1.45; }
+#conversation #npc-translation { margin: 0 0 6px; color: #d5ebd7; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+#conversation #npc-translation:empty { display: none; }
 #conversation .npc-footer { margin-top: 4px; padding-top: 5px; border-color: #dce9df3b; }
 #conversation .npc-footer .muted { color: #d3e3d5; }
 #conversation .text-button { color: #e6f3df; font-size: 11px; }

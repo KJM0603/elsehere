@@ -30,10 +30,13 @@ function fixture(options = {}) {
     localStorage:{getItem:key => storage.get(key) ?? null, setItem:(key,value) => storage.set(key,value)}};
   const navigator = {mediaDevices:{getUserMedia: options.getUserMedia || (async () => ({getTracks:() => [{stop(){}}]}))}};
   const document = {getElementById: get, createElement: tag => new Element(tag), querySelectorAll: () => [], addEventListener() {}};
-  const fetch = async url => {
-    if (url === '/api/health') return {json:async () => ({sttAvailable:true,translationAvailable:!!options.localTranslation,llmConfigured:false})};
+  const fetch = async (url, init) => {
+    if (url === '/api/health') return {json:async () => ({sttAvailable:true,translationAvailable:!!(options.localTranslation || options.translate),llmConfigured:false})};
     if (url === '/api/transcribe') return {ok:true,json:async () => ({text:options.transcript || 'a latte'})};
-    if (url === '/api/translate' && options.localTranslation) return {ok:true,json:async () => ({text:options.localTranslation,provider:'nllb'})};
+    if (url === '/api/translate' && (options.localTranslation || options.translate)) {
+      const translated = options.translate ? await options.translate(JSON.parse(init.body)) : options.localTranslation;
+      return {ok:true,json:async () => ({text:translated,provider:'nllb'})};
+    }
     throw new Error('offline');
   };
   vm.runInNewContext(source, {window, navigator, document, setTimeout() {}, clearTimeout() {}, fetch, URL, Blob});
@@ -168,4 +171,37 @@ test('ready local translation does not download a browser language pack', async 
   f.receive({inputMode:'text', phase:'Processing', partial:'Give me a latte.'});
   assert.equal(f.get('transcript').textContent, '라테 한 잔 주세요.');
   assert.equal(f.get('translation').textContent, 'Give me a latte.');
+});
+
+test('NPC dialogue shows its original English and a Korean translation through the local service', async () => {
+  const requests = [];
+  const f = fixture({localTranslation:'윌로 카페에 오신 것을 환영합니다!',
+    translate:async payload => { requests.push(payload); return '윌로 카페에 오신 것을 환영합니다!'; }});
+  await flush();
+  const turns = [{role:'assistant',text:'Welcome to Willow Cafe!'}];
+  f.receive({phase:'NpcSpeaking',turns});
+  assert.equal(f.get('npc-text').textContent, 'Welcome to Willow Cafe!');
+  assert.match(f.get('npc-translation').textContent, /번역 중/);
+  await flush();
+  assert.equal(f.get('npc-translation').textContent, '한국어 · 윌로 카페에 오신 것을 환영합니다!');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].sourceLanguage, 'en');
+  f.receive({phase:'Ready',turns});
+  assert.equal(requests.length, 1);
+  assert.equal(f.get('npc-translation').textContent, '한국어 · 윌로 카페에 오신 것을 환영합니다!');
+});
+
+test('a late NPC translation cannot overwrite the next line or remain after dialogue closes', async () => {
+  const pending = [];
+  const f = fixture({translate:payload => new Promise(resolve => pending.push({payload,resolve}))});
+  await flush();
+  f.receive({phase:'NpcSpeaking',speechId:1,turns:[{role:'assistant',text:'First line.'}]});
+  f.receive({phase:'NpcSpeaking',speechId:2,turns:[{role:'assistant',text:'Second line.'}]});
+  assert.equal(pending.length, 2);
+  pending[1].resolve('두 번째 문장'); await flush(); await flush();
+  assert.equal(f.get('npc-translation').textContent, '한국어 · 두 번째 문장');
+  pending[0].resolve('첫 번째 문장'); await flush(); await flush();
+  assert.equal(f.get('npc-translation').textContent, '한국어 · 두 번째 문장');
+  f.receive({screen:'explore'});
+  assert.equal(f.get('npc-translation').textContent, '');
 });
