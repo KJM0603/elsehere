@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Language Town · 말하며 만나는 작은 여행</title><link rel="stylesheet" href="town.css"><link rel="stylesheet" href="compact.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Language Town · 말하며 만나는 작은 여행</title><link rel="stylesheet" href="town.css"><link rel="stylesheet" href="compact.css?v=20261011-invite"></head>
 <body>
   <canvas id="unity-canvas" tabindex="0" aria-label="3D 마을. WASD 이동, 마우스 오른쪽 버튼 시점, V 카메라, E 상호작용"></canvas>
   <header class="topbar"><a class="brand" href="#" id="brand"><span class="brand-mark">lt.</span><span>language town<small>말하며 만나는 작은 여행</small></span></a><div class="top-right"><span class="badge">PROTOTYPE / 01</span><button id="menu-button" aria-controls="explore" aria-expanded="false">장소 선택</button><button id="reports-button">학습 기록 ↗</button></div></header>
@@ -13,10 +13,16 @@
         <button data-travel="Airport"><span class="place-icon sky">✈</span><span><b>Departures</b><small>체크인하고 탑승구 찾기</small></span><span>↗</span></button>
         <button data-travel="Home"><span class="place-icon lavender">⌂</span><span><b>My Home</b><small>지난 대화를 돌아보는 공간</small></span><span>↗</span></button>
       </nav>
-      <div class="settings"><label>도움의 정도<select id="difficulty"><option value="Beginner">Beginner · 단어, 문장, 뜻</option><option value="Intermediate">Intermediate · 영어 힌트</option><option value="Advanced">Advanced · 핵심 단어만</option><option value="Immersion">Immersion · 도움 없이</option></select></label><label class="check"><input type="checkbox" id="api"> 설정된 AI 서버 연결</label><small id="api-status" class="muted">NPC 대화·힌트는 현재 규칙 기반입니다.</small></div>
+      <div class="settings"><label>도움의 정도<select id="difficulty"><option value="Beginner">Beginner · 단어, 문장, 뜻</option><option value="Intermediate">Intermediate · 영어 힌트</option><option value="Advanced">Advanced · 핵심 단어만</option><option value="Immersion">Immersion · 도움 없이</option></select></label><label class="check"><input type="checkbox" id="api"> 설정된 AI 서버 연결</label><label class="check"><input type="checkbox" id="invitations" checked> 길거리 NPC의 대화 요청 받기</label><small id="api-status" class="muted">NPC 대화·힌트는 현재 규칙 기반입니다.</small></div>
       <p class="coming">다음 여행지 &nbsp; Bank · Hospital <span>COMING SOON</span></p>
     </section>
     <div id="interact" class="interact" hidden><span id="nearby"></span><button id="talk-button" class="primary">E · 대화 시작</button></div>
+    <section id="invitation" class="invitation panel" role="dialog" aria-labelledby="invitation-title" hidden>
+      <p class="eyebrow">CONVERSATION REQUEST</p><h2 id="invitation-title"><span id="invitation-npc">Alex</span>님의 대화 요청</h2>
+      <p><span id="invitation-reason"></span> 대화를 수락하시겠습니까?</p>
+      <div class="invitation-actions"><button id="invite-decline">거절</button><button id="invite-accept" class="primary">수락하고 대화하기</button></div>
+      <small>거절하면 5분 동안 다시 요청하지 않습니다. 장소 선택에서 요청을 끌 수도 있어요.</small>
+    </section>
     <section id="conversation" class="conversation" hidden aria-label="NPC 대화">
       <div class="npc-card panel"><div><p class="eyebrow" id="location">CAFE</p><h2 id="npc"></h2></div><span id="phase" class="status">응답 중</span><p id="npc-text" aria-live="polite"></p><button id="skip-voice" class="text-button">음성 건너뛰기 →</button><div class="npc-footer"><span id="provider" class="muted"></span><button id="end" class="text-button">대화 마치기</button></div></div>
       <aside id="hint-card" class="hint-card panel"><p class="eyebrow">A LITTLE HELP</p><h3>이렇게 말해 볼까요?</h3><div id="hint-words" class="chips"></div><p id="hint-sentence"></p><p id="hint-meaning" class="muted"></p><small>정답이 아니라, 말을 이어가는 작은 힌트예요.</small></aside>

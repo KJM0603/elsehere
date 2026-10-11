@@ -124,11 +124,17 @@
   function receive(s) {
     const old = state; state = s;
     renderMenu(); $('conversation').hidden = s.screen !== 'talk'; $('reports').hidden = s.screen !== 'reports';
+    $('invitation').hidden = s.screen !== 'invite';
     $('controls').hidden = s.screen !== 'explore'; $('interact').hidden = s.screen !== 'explore' || !s.nearby;
-    $('reports-button').disabled = s.screen === 'talk';
+    $('reports-button').disabled = s.screen === 'talk' || s.screen === 'invite';
     text('nearby', s.nearby); text('talk-button', s.nearby === 'Home' ? 'E · 학습 기록 보기' : 'E · 대화 시작');
     text('view-label', s.firstPerson ? '1인칭' : '3인칭');
     $('difficulty').value = s.difficulty; $('api').checked = s.useApi;
+    $('invitations').checked = s.streetInvitationsEnabled !== false;
+    if (s.screen === 'invite') {
+      text('invitation-npc', s.invitationNpc || 'NPC'); text('invitation-reason', s.invitationReason);
+      if (old?.screen !== 'invite') $('invite-accept').focus();
+    }
     if (old?.screen === 'talk' && s.screen !== 'talk') { cancelMic(); stopAudio(); submittedTranslation = null; text('translation', ''); }
     if (s.notice !== old?.notice) notice(s.notice);
     if (s.screen === 'reports') renderReports(s);
@@ -238,6 +244,13 @@
   $('close-reports').onclick = () => { send('close'); $('unity-canvas').focus(); }; $('brand').onclick = event => { event.preventDefault(); menuOpen = true; send('close'); renderMenu(); };
   $('difficulty').onchange = event => send('difficulty', event.target.value);
   $('api').onchange = event => send('api', event.target.checked);
+  $('invitations').onchange = event => {
+    const enabled = event.target.checked;
+    try { window.localStorage?.setItem('language-town-street-invitations', String(enabled)); } catch { /* Storage can be unavailable. */ }
+    send('invitations', enabled);
+  };
+  $('invite-accept').onclick = () => send('invite-accept');
+  $('invite-decline').onclick = () => { send('invite-decline'); $('unity-canvas').focus(); };
   $('mode').onchange = event => { cancelMic(); send('mode', event.target.value); };
   $('speak').onclick = speechToggle;
   $('end').onclick = () => { cancelMic(); stopAudio(); send('end'); };
@@ -256,13 +269,21 @@
   };
   document.addEventListener('focusin', event => send('focus', ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)));
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && state?.screen === 'invite') {
+      event.preventDefault(); send('invite-decline'); $('unity-canvas').focus(); return;
+    }
     if (event.code === 'Space' && !event.repeat && state?.screen === 'talk' && !['INPUT','TEXTAREA','SELECT','BUTTON'].includes(event.target.tagName)) {
       event.preventDefault(); event.stopImmediatePropagation(); speechToggle();
     }
   }, true);
   $('unity-canvas').oncontextmenu = event => event.preventDefault();
   window.addEventListener('blur', () => { if (state?.phase === 'Listening') { cancelMic(); send('cancel', '화면을 벗어나 마이크 입력을 취소했어요.'); } });
-  window.languageTown = {receive, attach(instance) { unity = instance; if (state) receive(state); }};
+  window.languageTown = {receive, attach(instance) {
+    unity = instance;
+    try { if (window.localStorage?.getItem('language-town-street-invitations') === 'false') send('invitations', false); }
+    catch { /* Keep the default when storage is unavailable. */ }
+    if (state) receive(state);
+  }};
   fetch('/api/health').then(r => r.json()).then(data => {
     remoteTranslationReady = !!data.translationAvailable || !!data.llmConfigured; sttAvailable = !!data.sttAvailable;
     text('api-status', (sttAvailable ? '실제 음성 인식 준비됨' : '음성 인식 모델 미설정') + ' · ' + (data.translationAvailable ? '실제 양방향 번역 준비됨' : '번역 모델 미설정') + ' · ' + (data.llmConfigured ? 'AI 대화 연결 가능 (체크 후 사용)' : 'NPC 대화·힌트는 규칙 기반'));

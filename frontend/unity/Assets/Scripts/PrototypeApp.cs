@@ -15,7 +15,8 @@ namespace LanguageTown
         public Turn[] turns;
         public SessionReport report;
         public ReportArchive archive;
-        public bool firstPerson, useApi;
+        public bool firstPerson, useApi, streetInvitationsEnabled;
+        public string invitationNpc, invitationReason;
         public int speechId;
     }
     [Serializable] public class CoachRequest
@@ -59,12 +60,13 @@ namespace LanguageTown
         private void Update()
         {
             world.Tick(screen == "explore" && !browserFocused);
-            if (screen == "explore" && world.TryStartStreetEncounter(!browserFocused)) BeginConversation("Street");
+            if (screen == "explore" && world.TryStartStreetEncounter(!browserFocused)) { screen = "invite"; notice = ""; }
             if (!browserFocused)
             {
                 if (screen == "explore" && Input.GetKeyDown(KeyCode.E)) Interact();
                 if (screen == "talk" && Input.GetKeyDown(KeyCode.Space) && inputMode == "mock") ToggleMock();
-                if (Input.GetKeyDown(KeyCode.Escape)) { if (screen == "talk") EndSession(); else screen = "explore"; }
+                if (Input.GetKeyDown(KeyCode.Escape))
+                { if (screen == "talk") EndSession(); else if (screen == "invite") DeclineInvitation(); else screen = "explore"; }
             }
             if (Time.unscaledTime >= nextPublish) { nextPublish = Time.unscaledTime + .1f; Publish(); }
         }
@@ -76,10 +78,13 @@ namespace LanguageTown
             switch (command.action)
             {
                 case "focus": browserFocused = command.value == "true"; break;
-                case "travel": if (screen != "talk") { screen = "explore"; world.Travel(command.value); } break;
+                case "travel": if (screen == "explore") world.Travel(command.value); break;
                 case "talk": if (screen == "explore") Interact(); break;
-                case "difficulty": if (screen != "talk" && Enum.TryParse(command.value, out Difficulty level)) difficulty = level; break;
-                case "api": if (screen != "talk") useApi = command.value == "true"; break;
+                case "difficulty": if (screen == "explore" && Enum.TryParse(command.value, out Difficulty level)) difficulty = level; break;
+                case "api": if (screen == "explore") useApi = command.value == "true"; break;
+                case "invitations": if (screen == "explore") world.SetStreetInvitationsEnabled(command.value == "true"); break;
+                case "invite-accept": if (screen == "invite") BeginConversation("Street"); break;
+                case "invite-decline": if (screen == "invite") DeclineInvitation(); break;
                 case "mode": if (conversation.Phase != TalkPhase.Listening && conversation.Phase != TalkPhase.Processing) inputMode = command.value; break;
                 case "mock": if (screen == "talk") ToggleMock(); break;
                 case "listen": if (screen == "talk") { if (conversation.StartListening()) utteranceId++; else notice = "Wait for your turn."; } break;
@@ -89,9 +94,9 @@ namespace LanguageTown
                 case "text": if (screen == "talk" && conversation.StartListening()) Submit(command.value, "text"); break;
                 case "npc-done": if (command.value == speechId.ToString()) NpcFinished(); break;
                 case "end": if (screen == "talk") EndSession(); break;
-                case "reports": if (screen != "talk") { screen = "reports"; selectedReport = null; } break;
-                case "report": if (screen != "talk") { selectedReport = store.Archive.reports.Find(r => r.id == command.value); screen = "reports"; } break;
-                case "close": if (screen != "talk") { screen = "explore"; selectedReport = null; } break;
+                case "reports": if (screen == "explore") { screen = "reports"; selectedReport = null; } break;
+                case "report": if (screen == "reports") selectedReport = store.Archive.reports.Find(r => r.id == command.value); break;
+                case "close": if (screen == "reports") { screen = "explore"; selectedReport = null; } break;
             }
             Publish();
         }
@@ -105,6 +110,11 @@ namespace LanguageTown
         {
             conversation.Begin(location, difficulty); screen = "talk"; generation++; notice = "";
             world.ConversationView(true, location == "Street"); hint = conversation.Recommend(); NewSpeech();
+        }
+        private void DeclineInvitation()
+        {
+            world.EndStreetEncounter(300f);
+            screen = "explore";
         }
         private void NewSpeech() { speechId++; StartCoroutine(SpeechFallback(speechId)); }
         private IEnumerator SpeechFallback(int token)
@@ -218,7 +228,10 @@ namespace LanguageTown
                 phase = conversation.Phase.ToString(), partial = conversation.Partial, stage = conversation.Stage, summary = conversation.Summary(),
                 difficulty = difficulty.ToString(), nearby = world.Nearby, notice = notice, provider = provider, inputMode = inputMode,
                 hint = hint ?? new Hint(), turns = conversation.Turns.ToArray(), report = selectedReport, archive = store.Archive,
-                firstPerson = world.FirstPerson, useApi = useApi, speechId = speechId };
+                firstPerson = world.FirstPerson, useApi = useApi, speechId = speechId,
+                streetInvitationsEnabled = world.StreetInvitationsEnabled,
+                invitationNpc = screen == "invite" ? "Alex" : "",
+                invitationReason = screen == "invite" ? "Willow Cafe로 가는 길을 찾고 있어요." : "" };
             string json = JsonUtility.ToJson(state); if (json == lastJson) return; lastJson = json; TownPublish(json);
         }
         #if !UNITY_WEBGL || UNITY_EDITOR
@@ -237,6 +250,12 @@ namespace LanguageTown
                 GUILayout.Label("Nearby: " + world.Nearby);
                 if (GUILayout.Button("Interact")) Interact();
                 if (GUILayout.Button("Reports")) screen = "reports";
+            }
+            else if (screen == "invite")
+            {
+                GUILayout.Label("Alex is looking for Willow Cafe. Accept this conversation request?");
+                if (GUILayout.Button("Accept")) BeginConversation("Street");
+                if (GUILayout.Button("Decline (5-minute pause)")) DeclineInvitation();
             }
             else if (screen == "talk")
             {

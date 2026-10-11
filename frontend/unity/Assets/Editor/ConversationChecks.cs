@@ -33,6 +33,11 @@ namespace LanguageTown.Editor
             Check(c.Finish().location == "Street", "street encounter is reported");
             Check(TownWorld.WithinStreetEncounterRange(Vector3.zero, new Vector3(2, 4, 0), 2.6f), "street encounter uses horizontal proximity");
             Check(!TownWorld.WithinStreetEncounterRange(Vector3.zero, new Vector3(3, 0, 0), 2.6f), "distant walker does not interrupt");
+            Check(TownWorld.CanOfferStreetEncounter(true, true, false, 10, 9, Vector3.zero, new Vector3(2, 0, 0)), "nearby walker may invite");
+            Check(!TownWorld.CanOfferStreetEncounter(false, true, false, 10, 9, Vector3.zero, new Vector3(2, 0, 0)), "muted invitations stay off");
+            Check(!TownWorld.CanOfferStreetEncounter(true, false, false, 10, 9, Vector3.zero, new Vector3(2, 0, 0)), "walker must leave and return before inviting again");
+            Check(!TownWorld.CanOfferStreetEncounter(true, true, true, 10, 9, Vector3.zero, new Vector3(2, 0, 0)), "active invitation does not repeat");
+            Check(!TownWorld.CanOfferStreetEncounter(true, true, false, 8, 9, Vector3.zero, new Vector3(2, 0, 0)), "cooldown blocks early invitation");
             c = New("Cafe"); Say(c, "nonsense repeated"); Check(!c.Success && c.Item == "", "unknown input does not advance");
             Check(!c.Finish().success, "early exit is not success");
             c.Begin("Cafe", Difficulty.Immersion); Check(c.Recommend().words.Length == 0 && c.Recommend().sentence == "", "immersion hides hints");

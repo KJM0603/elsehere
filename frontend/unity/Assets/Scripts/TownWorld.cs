@@ -7,6 +7,7 @@ namespace LanguageTown
         public Camera Camera { get; private set; }
         public CharacterController Player { get; private set; }
         public bool FirstPerson { get; private set; }
+        public bool StreetInvitationsEnabled { get; private set; } = true;
         public bool Locked { get; set; }
         public string Nearby { get; private set; } = "";
         private Transform avatar;
@@ -15,6 +16,7 @@ namespace LanguageTown
         private float previousYaw, previousPitch;
         private readonly Transform[] pedestrians = new Transform[6];
         private bool streetEncounterActive;
+        private bool streetEncounterArmed = true;
         private float nextStreetEncounterAt;
         private readonly Transform[] hosts = new Transform[3];
         private readonly Vector3[] stops = { new Vector3(-10, 0, 8), new Vector3(10, 0, 8), new Vector3(0, 0, 25), new Vector3(-15, 0, -7) };
@@ -90,22 +92,34 @@ namespace LanguageTown
             Nearby = "";
             for (int i = 0; i < stops.Length; i++)
                 if (Vector3.Distance(Player.transform.position, stops[i]) < 5) Nearby = names[i];
+            if (!streetEncounterActive && pedestrians[0] != null &&
+                !WithinStreetEncounterRange(Player.transform.position, pedestrians[0].position, 3.6f))
+                streetEncounterArmed = true;
             UpdateCamera();
         }
         public bool TryStartStreetEncounter(bool inputEnabled)
         {
-            if (!inputEnabled || Locked || streetEncounterActive || Time.time < nextStreetEncounterAt || pedestrians[0] == null)
+            if (!inputEnabled || Locked || pedestrians[0] == null ||
+                !CanOfferStreetEncounter(StreetInvitationsEnabled, streetEncounterArmed, streetEncounterActive,
+                    Time.time, nextStreetEncounterAt, Player.transform.position, pedestrians[0].position))
                 return false;
-            if (!WithinStreetEncounterRange(Player.transform.position, pedestrians[0].position, 2.6f)) return false;
             streetEncounterActive = true;
+            streetEncounterArmed = false;
             FacePlayer(pedestrians[0]);
             return true;
         }
-        public void EndStreetEncounter()
+        public void SetStreetInvitationsEnabled(bool enabled) { StreetInvitationsEnabled = enabled; }
+        public void EndStreetEncounter(float cooldownSeconds = 600f)
         {
             if (!streetEncounterActive) return;
             streetEncounterActive = false;
-            nextStreetEncounterAt = Time.time + 45f;
+            nextStreetEncounterAt = Time.time + Mathf.Max(0, cooldownSeconds);
+        }
+        public static bool CanOfferStreetEncounter(bool enabled, bool armed, bool active, float now, float nextAllowed,
+            Vector3 player, Vector3 walker)
+        {
+            return enabled && armed && !active && now >= nextAllowed &&
+                WithinStreetEncounterRange(player, walker, 2.6f);
         }
         public static bool WithinStreetEncounterRange(Vector3 player, Vector3 walker, float radius)
         {

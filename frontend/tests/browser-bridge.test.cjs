@@ -7,6 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../unity/Assets/WebGLTempla
 
 function fixture(options = {}) {
   const nodes = new Map(), sent = [], recorders = [];
+  const storage = new Map(options.storage || []);
   class Element {
     constructor(tagName = 'DIV') { this.tagName = tagName; this.children = []; this.textContent = ''; this.value = ''; this.hidden = false; }
     append(...items) { this.children.push(...items); }
@@ -25,7 +26,8 @@ function fixture(options = {}) {
     emit() { this.ondataavailable?.({data:new Blob(['audio'], {type:this.mimeType})}); }
     stop() { this.state = 'inactive'; this.emit(); this.onstop?.(); }
   }
-  const window = {MediaRecorder: Recorder, Translator: options.Translator, addEventListener() {}};
+  const window = {MediaRecorder: Recorder, Translator: options.Translator, addEventListener() {},
+    localStorage:{getItem:key => storage.get(key) ?? null, setItem:(key,value) => storage.set(key,value)}};
   const navigator = {mediaDevices:{getUserMedia: options.getUserMedia || (async () => ({getTracks:() => [{stop(){}}]}))}};
   const document = {getElementById: get, createElement: tag => new Element(tag), querySelectorAll: () => [], addEventListener() {}};
   const fetch = async url => {
@@ -38,7 +40,7 @@ function fixture(options = {}) {
   window.languageTown.attach({SendMessage: (_object, _method, json) => sent.push(JSON.parse(json))});
   const receive = overrides => window.languageTown.receive({screen:'talk',phase:'Ready',location:'Cafe',npc:'Mia',provider:'local',difficulty:'Beginner',
     inputMode:'voice',stage:'order',partial:'',nearby:'Cafe',hint:{words:[],sentence:'',meaning:''},turns:[],archive:{reports:[]},report:{id:''},speechId:1,...overrides});
-  return {get, sent, recorders, receive};
+  return {get, sent, recorders, receive, storage};
 }
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -58,6 +60,30 @@ test('street report suggests direction phrases rather than ordering phrases', ()
   const content = f.get('report-content').children.map(child => child.textContent).join(' ');
   assert.match(content, /across the square/);
   assert.doesNotMatch(content, /Could I have/);
+});
+
+test('street invitation asks before starting, allows decline, and can be disabled persistently', () => {
+  const f = fixture();
+  f.receive({screen:'invite',invitationNpc:'Alex',invitationReason:'Willow Cafe로 가는 길을 찾고 있어요.',streetInvitationsEnabled:true});
+  assert.equal(f.get('invitation').hidden, false);
+  assert.equal(f.get('conversation').hidden, true);
+  assert.equal(f.get('reports-button').disabled, true);
+  assert.equal(f.get('invitation-reason').textContent, 'Willow Cafe로 가는 길을 찾고 있어요.');
+  f.get('invite-decline').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'invite-decline',value:''});
+  f.receive({screen:'explore',streetInvitationsEnabled:true});
+  f.get('invitations').checked = false;
+  f.get('invitations').onchange({target:f.get('invitations')});
+  assert.deepEqual(f.sent.at(-1), {action:'invitations',value:'false'});
+  assert.equal(f.storage.get('language-town-street-invitations'), 'false');
+  f.receive({screen:'invite',invitationNpc:'Alex',streetInvitationsEnabled:true});
+  f.get('invite-accept').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'invite-accept',value:''});
+});
+
+test('saved invitation opt-out is applied when Unity attaches', () => {
+  const f = fixture({storage:[['language-town-street-invitations','false']]});
+  assert.deepEqual(f.sent.at(-1), {action:'invitations',value:'false'});
 });
 
 test('microphone needs consent and live transcript never submits by itself', async () => {
