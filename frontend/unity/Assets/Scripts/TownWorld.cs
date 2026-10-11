@@ -12,7 +12,10 @@ namespace LanguageTown
         private Transform avatar;
         private float yaw, pitch = 12, fall;
         private bool previousView;
+        private float previousYaw, previousPitch;
         private readonly Transform[] pedestrians = new Transform[6];
+        private bool streetEncounterActive;
+        private float nextStreetEncounterAt;
         private readonly Transform[] hosts = new Transform[3];
         private readonly Vector3[] stops = { new Vector3(-10, 0, 8), new Vector3(10, 0, 8), new Vector3(0, 0, 25), new Vector3(-15, 0, -7) };
         private readonly string[] names = { "Cafe", "Restaurant", "Airport", "Home" };
@@ -53,7 +56,9 @@ namespace LanguageTown
             }
             string[] coats = { "8A8DAF", "B9816E", "668B79", "CFAB62", "85799A", "6F9CA9" };
             for (int i = 0; i < pedestrians.Length; i++)
-                pedestrians[i] = Npc(new Vector3(0, 0, -12), "Walker " + (i + 1), coats[i], false);
+                pedestrians[i] = Npc(new Vector3(0, 0, -12), i == 0 ? "Alex" : "Walker " + (i + 1), coats[i], false);
+            Label("ALEX", pedestrians[0].position + Vector3.up * 2.55f, .04f, "344D42").transform.SetParent(pedestrians[0], true);
+            nextStreetEncounterAt = Time.time + 4f;
             var player = new GameObject("Player"); player.transform.position = new Vector3(0, .3f, -10);
             Player = player.AddComponent<CharacterController>(); Player.height = 1.8f; Player.radius = .32f; Player.center = new Vector3(0, .9f, 0); Player.stepOffset = .3f;
             avatar = Npc(player.transform.position, "Player avatar", "D1885D", false);
@@ -87,6 +92,32 @@ namespace LanguageTown
                 if (Vector3.Distance(Player.transform.position, stops[i]) < 5) Nearby = names[i];
             UpdateCamera();
         }
+        public bool TryStartStreetEncounter(bool inputEnabled)
+        {
+            if (!inputEnabled || Locked || streetEncounterActive || Time.time < nextStreetEncounterAt || pedestrians[0] == null)
+                return false;
+            if (!WithinStreetEncounterRange(Player.transform.position, pedestrians[0].position, 2.6f)) return false;
+            streetEncounterActive = true;
+            FacePlayer(pedestrians[0]);
+            return true;
+        }
+        public void EndStreetEncounter()
+        {
+            if (!streetEncounterActive) return;
+            streetEncounterActive = false;
+            nextStreetEncounterAt = Time.time + 45f;
+        }
+        public static bool WithinStreetEncounterRange(Vector3 player, Vector3 walker, float radius)
+        {
+            player.y = walker.y = 0;
+            return (player - walker).sqrMagnitude <= radius * radius;
+        }
+        private void FacePlayer(Transform walker)
+        {
+            Vector3 direction = Player.transform.position - walker.position;
+            direction.y = 0;
+            if (direction.sqrMagnitude > .01f) walker.rotation = Quaternion.LookRotation(-direction);
+        }
         private void MovePedestrians()
         {
             for (int i = 0; i < hosts.Length; i++)
@@ -98,6 +129,10 @@ namespace LanguageTown
             }
             for (int i = 0; i < pedestrians.Length; i++)
             {
+                if (i == 0 && streetEncounterActive)
+                {
+                    FacePlayer(pedestrians[i]); AnimateSteps(pedestrians[i], 0); continue;
+                }
                 float distance = Mathf.PingPong(Time.time * (1.0f + i * .11f) + i * 7.1f, 40f);
                 bool northbound = Mathf.Repeat(Time.time * (1.0f + i * .11f) + i * 7.1f, 80f) < 40f;
                 float lane = i % 2 == 0 ? -2.35f : 2.35f;
@@ -120,10 +155,20 @@ namespace LanguageTown
             Player.enabled = false; Player.transform.position = stops[i] + new Vector3(0, .25f, -2);
             Player.enabled = true; yaw = 0; pitch = 10; fall = 0;
         }
-        public void ConversationView(bool active)
+        public void ConversationView(bool active, bool faceStreetSpeaker = false)
         {
-            if (active) { previousView = FirstPerson; FirstPerson = true; yaw = 0; pitch = 3; }
-            else FirstPerson = previousView;
+            if (active)
+            {
+                previousView = FirstPerson; previousYaw = yaw; previousPitch = pitch;
+                FirstPerson = true; pitch = faceStreetSpeaker ? 0 : 3;
+                if (faceStreetSpeaker)
+                {
+                    Vector3 direction = pedestrians[0].position - Player.transform.position;
+                    yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+                }
+                else yaw = 0;
+            }
+            else { FirstPerson = previousView; yaw = previousYaw; pitch = previousPitch; }
             Locked = active; UpdateCamera();
         }
         private void UpdateCamera()

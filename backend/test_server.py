@@ -43,6 +43,12 @@ class ProviderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 coach.validate(data)
 
+    def test_street_encounter_is_valid_for_dialogue_and_hints(self):
+        data = request_data(location="Street", stage="directions", summary="Help Alex find Willow Cafe.",
+                            fallback="Where is Willow Cafe?")
+        self.assertEqual(coach.complete("dialogue", data)["text"], "Where is Willow Cafe?")
+        self.assertEqual(coach.complete("recommend", data)["provider"], "local")
+
     def response(self, content, usage=None):
         os.environ["LLM_MODEL"] = "test-model"
         return patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(content)}}], "usage": usage}).encode()))

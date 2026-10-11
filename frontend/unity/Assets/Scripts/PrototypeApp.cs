@@ -30,7 +30,7 @@ namespace LanguageTown
         private readonly Conversation conversation = new Conversation();
         private readonly TownWorld world = new TownWorld();
         private ReportStore store;
-        private string screen = "explore", inputMode = "mock", notice = "", provider = "Local practice", editorText = "", lastJson = "";
+        private string screen = "explore", inputMode = "voice", notice = "", provider = "규칙 기반 NPC 대화", editorText = "", lastJson = "";
         private Difficulty difficulty = Difficulty.Beginner;
         private bool useApi, browserFocused;
         private float nextPublish;
@@ -57,6 +57,7 @@ namespace LanguageTown
         private void Update()
         {
             world.Tick(screen == "explore" && !browserFocused);
+            if (screen == "explore" && world.TryStartStreetEncounter(!browserFocused)) BeginConversation("Street");
             if (!browserFocused)
             {
                 if (screen == "explore" && Input.GetKeyDown(KeyCode.E)) Interact();
@@ -96,8 +97,12 @@ namespace LanguageTown
         {
             if (world.Nearby == "Home") { screen = "reports"; selectedReport = null; return; }
             if (world.Nearby == "") { notice = "Walk into a place, or use the travel buttons."; return; }
-            conversation.Begin(world.Nearby, difficulty); screen = "talk"; generation++; notice = "";
-            world.ConversationView(true); hint = conversation.Recommend(); NewSpeech();
+            BeginConversation(world.Nearby);
+        }
+        private void BeginConversation(string location)
+        {
+            conversation.Begin(location, difficulty); screen = "talk"; generation++; notice = "";
+            world.ConversationView(true, location == "Street"); hint = conversation.Recommend(); NewSpeech();
         }
         private void NewSpeech() { speechId++; StartCoroutine(SpeechFallback(speechId)); }
         private IEnumerator SpeechFallback(int token)
@@ -122,6 +127,7 @@ namespace LanguageTown
         }
         private string Sample()
         {
+            if (conversation.Location == "Street") return "The cafe is across the square on your left.";
             if (conversation.Stage == "confirm") return "Yes, that's correct. Thank you.";
             if (conversation.Stage == "payment") return conversation.Location == "Airport" ? "My gate is B12." : "By card, please.";
             if (conversation.Location == "Cafe") return conversation.Item == "" ? "I'd like a hot latte for here, please." : conversation.Option == "" ? "Hot, please." : "For here, please.";
@@ -159,7 +165,7 @@ namespace LanguageTown
                 }
             }
             if (generation != token || screen != "talk") yield break;
-            provider = source == "llm" ? "Connected AI" : "Local practice";
+            provider = source == "llm" ? "연결된 AI 대화" : "규칙 기반 NPC 대화";
             conversation.Speak(reply, source, (Time.realtimeSinceStartupAsDouble - start) * 1000);
             hint = conversation.Recommend(); NewSpeech(); Publish();
         }
@@ -201,7 +207,7 @@ namespace LanguageTown
         {
             generation++; utteranceId++; hintGeneration++; speechId++; selectedReport = conversation.Finish();
             if (!store.Save(selectedReport)) notice = store.Error;
-            screen = "reports"; world.ConversationView(false);
+            screen = "reports"; world.ConversationView(false); world.EndStreetEncounter();
         }
         private void Publish()
         {

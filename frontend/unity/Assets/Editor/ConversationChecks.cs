@@ -26,6 +26,13 @@ namespace LanguageTown.Editor
             Check(ReferenceEquals(r, c.Finish()), "finish is idempotent");
             c = New("Restaurant"); Say(c, "vegetarian pasta and water"); Say(c, "yes"); Say(c, "cash"); Check(c.Success, "restaurant scenario");
             c = New("Airport"); Say(c, "London, one bag, window seat"); Say(c, "yes"); Say(c, "B12"); Check(c.Success, "airport scenario");
+            c = New("Street"); Check(c.Stage == "directions" && c.Npc.Contains("Alex"), "street encounter starts with a passerby");
+            Check(c.Recommend().sentence.Contains("cafe"), "street directions hint");
+            Say(c, "I am not sure"); Check(!c.Success && c.Stage == "directions", "unclear directions do not complete");
+            Say(c, "The cafe is across the square on your left."); Check(c.Success && c.Stage == "complete", "street directions complete");
+            Check(c.Finish().location == "Street", "street encounter is reported");
+            Check(TownWorld.WithinStreetEncounterRange(Vector3.zero, new Vector3(2, 4, 0), 2.6f), "street encounter uses horizontal proximity");
+            Check(!TownWorld.WithinStreetEncounterRange(Vector3.zero, new Vector3(3, 0, 0), 2.6f), "distant walker does not interrupt");
             c = New("Cafe"); Say(c, "nonsense repeated"); Check(!c.Success && c.Item == "", "unknown input does not advance");
             Check(!c.Finish().success, "early exit is not success");
             c.Begin("Cafe", Difficulty.Immersion); Check(c.Recommend().words.Length == 0 && c.Recommend().sentence == "", "immersion hides hints");

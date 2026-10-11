@@ -12,7 +12,7 @@ def configured():
 def validate(data):
     if not isinstance(data, dict):
         raise ValueError("Expected an object")
-    if data.get("location") not in ("Cafe", "Restaurant", "Airport"):
+    if data.get("location") not in ("Cafe", "Restaurant", "Airport", "Street"):
         raise ValueError("Unknown location")
     if data.get("difficulty") not in ("Beginner", "Intermediate", "Advanced", "Immersion"):
         raise ValueError("Unknown difficulty")
