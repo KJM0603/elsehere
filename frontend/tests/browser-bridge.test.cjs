@@ -51,6 +51,15 @@ test('empty serialized report object renders archive, not a fabricated report', 
   assert.deepEqual(f.sent.at(-1), {action:'report',value:'saved'});
 });
 
+test('street report suggests direction phrases rather than ordering phrases', () => {
+  const f = fixture();
+  f.receive({screen:'reports',report:{id:'street',location:'Street',success:true,userTurns:1,durationSeconds:8,
+    averageLatencyMs:1,difficulty:'Beginner',feedback:'Goal completed.',practicedExpressions:[],turns:[]}});
+  const content = f.get('report-content').children.map(child => child.textContent).join(' ');
+  assert.match(content, /across the square/);
+  assert.doesNotMatch(content, /Could I have/);
+});
+
 test('microphone needs consent and live transcript never submits by itself', async () => {
   const f = fixture(); f.receive(); f.get('speak').onclick();
   assert.equal(f.get('voice-consent').open, true);

@@ -110,7 +110,7 @@
     [[r.userTurns, '내가 말한 횟수'], [Math.round(r.durationSeconds) + 's', '학습 시간'], [Math.round(r.averageLatencyMs) + 'ms', '평균 응답 처리 시간'], [r.difficulty, '도움의 정도']].forEach(([value, label]) => {
       const metric = node('div', null, 'metric'); metric.append(node('b', value), node('span', label)); metrics.append(metric);
     }); root.append(metrics, node('p', r.feedback, 'feedback'));
-    root.append(node('p', '연습한 표현: ' + (r.practicedExpressions?.join(' · ') || '다음에는 please, Could I have…를 사용해 보세요.'), 'muted'));
+    root.append(node('p', '연습한 표현: ' + (r.practicedExpressions?.join(' · ') || (r.location === 'Street' ? '다음에는 across the square, on your left처럼 명확히 길을 알려 주세요.' : '다음에는 please, Could I have…를 사용해 보세요.')), 'muted'));
     root.append(node('p', '발음 점수는 평가하지 않았습니다. 로컬 응답 시간은 실제 AI 성능 지표가 아닙니다. 기록은 이 브라우저에 최대 20개 저장됩니다.', 'muted'));
     const exportButton = node('button', '리포트 JSON 내려받기 ↓'); exportButton.onclick = () => {
       const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], {type: 'application/json'}));
@@ -265,6 +265,6 @@
   window.languageTown = {receive, attach(instance) { unity = instance; if (state) receive(state); }};
   fetch('/api/health').then(r => r.json()).then(data => {
     remoteTranslationReady = !!data.translationAvailable || !!data.llmConfigured; sttAvailable = !!data.sttAvailable;
-    text('api-status', (sttAvailable ? '다국어 음성 인식 준비됨' : '음성 인식 모델 미설정') + ' · ' + (data.translationAvailable ? '양방향 번역 준비됨' : '번역 모델 미설정') + ' · ' + (data.llmConfigured ? 'AI 대화 연결 가능' : '로컬 대화'));
+    text('api-status', (sttAvailable ? '실제 음성 인식 준비됨' : '음성 인식 모델 미설정') + ' · ' + (data.translationAvailable ? '실제 양방향 번역 준비됨' : '번역 모델 미설정') + ' · ' + (data.llmConfigured ? 'AI 대화 연결 가능 (체크 후 사용)' : 'NPC 대화·힌트는 규칙 기반'));
   }).catch(() => {});
 })();

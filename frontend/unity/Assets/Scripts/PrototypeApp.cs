@@ -50,6 +50,8 @@ namespace LanguageTown
             Application.targetFrameRate = 60; gameObject.name = "Prototype";
             #if UNITY_WEBGL && !UNITY_EDITOR
             WebGLInput.captureAllKeyboardInput = false;
+            #else
+            inputMode = "mock"; // The Editor debug UI has no browser microphone bridge.
             #endif
             apiBase = Application.absoluteURL.StartsWith("http") ? new Uri(new Uri(Application.absoluteURL), "/api/").ToString() : "http://127.0.0.1:8765/api/";
             store = new ReportStore(); notice = store.Error; world.Create(); Publish();
