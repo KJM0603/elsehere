@@ -95,6 +95,8 @@
 #conversation .hint-card .eyebrow { margin: 0; }
 #conversation #hint-sentence { font-size: 14px; line-height: 1.45; margin: 8px 0; }
 #conversation #hint-meaning { margin: 6px 0; }
+#conversation #hint-sentence:empty, #conversation #hint-meaning:empty { display: none; }
+#conversation #reveal-sentence-hint { padding: 7px 0 2px; color: #315e42; font-size: 11px; }
 #conversation .hint-card small { padding-top: 7px; font-size: 9px; }
 #conversation .chips span { font-size: 10px; padding: 5px 8px; }
 

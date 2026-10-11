@@ -6,6 +6,7 @@
   let translationRevision = 0, translationTimer, translationBusy = false, queuedTranslation, translatedSnapshot, textPending = false;
   let npcTranslationRevision = 0, npcTranslationKey = '', npcTranslationBusy = false, npcSourceText = '', npcSourceLanguage = 'en';
   let wordMeaningRevision = 0, wordMeaningTimer;
+  let hintTurnKey = '', hintWordTimer, hintWordRevision = 0, hintSourceKey = '', shownHintWords = '', sentenceHintShown = false;
   let submittedTranslation = null;
   const wordMeanings = new Map();
   const DAILY_HINT_LIMIT = 5, HINT_STORAGE_KEY = 'language-town-daily-npc-hints-v1';
@@ -181,6 +182,63 @@
       }
     }
   }
+  const wordsOf = value => (value || '').match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) || [];
+  const normalizedWords = value => wordsOf(value).map(word => word.toLocaleLowerCase().replace('’', "'"));
+  function nextHintWords(hint, partial) {
+    const spoken = normalizedWords(partial);
+    const example = wordsOf(hint.sentence);
+    const exampleNormalized = example.map(word => word.toLocaleLowerCase().replace('’', "'"));
+    if (spoken.length >= 2 && example.length) {
+      for (let length = Math.min(5, spoken.length, example.length); length > 0; length--) {
+        const tail = spoken.slice(-length);
+        for (let index = 0; index <= example.length - length; index++) {
+          if (tail.every((word, offset) => word === exampleNormalized[index + offset]))
+            return example.slice(index + length, index + length + 2);
+        }
+      }
+    }
+    const spokenText = ` ${spoken.join(' ')} `;
+    return (hint.words || []).filter(word => !spokenText.includes(` ${normalizedWords(word).join(' ')} `)).slice(0, 2);
+  }
+  function showHintWords(words) {
+    const visible = words.filter(Boolean).slice(0, 2);
+    const key = visible.join('\u001f');
+    if (key === shownHintWords) return;
+    shownHintWords = key;
+    $('hint-words').replaceChildren(...visible.map(word => node('span', word)));
+  }
+  function cancelHintWordUpdate() { hintWordRevision++; clearTimeout(hintWordTimer); }
+  function renderSpeakingHints(s) {
+    const hint = s.hint || {};
+    const turnKey = `${s.location}:${s.speechId}`;
+    if (turnKey !== hintTurnKey) {
+      cancelHintWordUpdate(); hintTurnKey = turnKey; hintSourceKey = ''; shownHintWords = '\u0000'; sentenceHintShown = false;
+      text('hint-sentence', ''); text('hint-meaning', '');
+      showHintWords((hint.words || []).slice(0, 2));
+    }
+    const sentenceButton = $('reveal-sentence-hint');
+    sentenceButton.hidden = sentenceHintShown || !hint.sentence;
+    if (s.phase !== 'Listening' || !s.partial?.trim()) {
+      cancelHintWordUpdate(); hintSourceKey = '';
+      if (s.phase === 'Ready' && !s.partial) showHintWords((hint.words || []).slice(0, 2));
+      return;
+    }
+    const sourceKey = `${s.partial}\u001f${hint.sentence || ''}\u001f${(hint.words || []).join('\u001f')}`;
+    if (sourceKey === hintSourceKey) return;
+    hintSourceKey = sourceKey; cancelHintWordUpdate();
+    const revision = hintWordRevision, speechId = s.speechId;
+    hintWordTimer = setTimeout(() => {
+      if (revision !== hintWordRevision || state?.screen !== 'talk' || state.phase !== 'Listening' || state.speechId !== speechId) return;
+      showHintWords(nextHintWords(state.hint || {}, state.partial));
+    }, s.inputMode === 'mock' ? 180 : 750);
+  }
+  function revealSentenceHint() {
+    if (state?.screen !== 'talk' || sentenceHintShown || !state.hint?.sentence) return;
+    sentenceHintShown = true;
+    text('hint-sentence', state.hint.sentence);
+    text('hint-meaning', state.hint.meaning);
+    $('reveal-sentence-hint').hidden = true;
+  }
   function renderMenu() {
     const visible = state?.screen === 'explore' && menuOpen;
     $('explore').hidden = !visible;
@@ -255,6 +313,7 @@
       cancelMic(); stopAudio(); submittedTranslation = null; text('translation', '');
       npcTranslationRevision++; npcTranslationKey = ''; npcTranslationBusy = false;
       clearWordMeaning(); text('npc-translation', ''); $('reveal-npc-translation').hidden = true;
+      cancelHintWordUpdate(); hintTurnKey = ''; hintSourceKey = ''; sentenceHintShown = false;
     }
     if (s.notice !== old?.notice) notice(s.notice);
     if (s.screen === 'reports') renderReports(s);
@@ -277,8 +336,7 @@
     text('input-note', s.inputMode === 'mock' ? '샘플 발화는 마이크를 사용하지 않습니다. Space를 다시 누르면 현재 문장을 제출합니다.' : s.inputMode === 'voice' ? 'Space로 녹음을 시작·종료하세요. 한국어와 영어를 자동 인식하며 한국어는 영어로 바꿔 NPC에게 전달합니다.' : '영어·한국어를 구분해 번역합니다. 한국어 입력은 영어로 바꿔 NPC에게 전달합니다.');
     $('skip-voice').hidden = s.phase !== 'NpcSpeaking';
     $('hint-card').hidden = s.difficulty === 'Immersion' || s.stage === 'complete';
-    const hints = s.hint || {}; $('hint-words').replaceChildren(...(hints.words || []).map(w => node('span', w)));
-    text('hint-sentence', hints.sentence); text('hint-meaning', hints.meaning);
+    renderSpeakingHints(s);
     npcVoice(s);
   }
   async function transcribeAudio(blob) {
@@ -374,6 +432,7 @@
   $('invite-decline').onclick = () => { send('invite-decline'); $('unity-canvas').focus(); };
   $('mode').onchange = event => { cancelMic(); send('mode', event.target.value); };
   $('reveal-npc-translation').onclick = revealNpcTranslation;
+  $('reveal-sentence-hint').onclick = revealSentenceHint;
   $('speak').onclick = speechToggle;
   $('end').onclick = () => { cancelMic(); stopAudio(); send('end'); };
   $('skip-voice').onclick = () => { stopAudio(); send('npc-done', state.speechId); };

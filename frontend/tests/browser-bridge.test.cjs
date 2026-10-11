@@ -126,6 +126,44 @@ test('processing locks input and immersion removes hint panel', () => {
   assert.equal(f.get('hint-card').hidden, true);
 });
 
+test('speaking changes only next-word hints after a stable partial, while the sentence remains on request', () => {
+  const f = fixture();
+  const hint = {words:['latte','coffee','recommend'],sentence:"I'd like a latte, please.",meaning:'라테 한 잔 주세요.'};
+  f.receive({hint});
+  assert.equal(f.get('hint-words').textContent, 'lattecoffee');
+  assert.equal(f.get('hint-sentence').textContent, '');
+  assert.equal(f.get('reveal-sentence-hint').hidden, false);
+  f.receive({phase:'Listening',partial:"I'd like a",hint});
+  assert.equal(f.get('hint-words').textContent, 'lattecoffee');
+  f.runTimers();
+  assert.equal(f.get('hint-words').textContent, 'latteplease');
+  f.get('reveal-sentence-hint').onclick();
+  assert.equal(f.get('hint-sentence').textContent, "I'd like a latte, please.");
+  assert.equal(f.get('hint-meaning').textContent, '라테 한 잔 주세요.');
+  assert.equal(f.storage.size, 0, 'sentence guidance does not consume NPC translation hints');
+  f.receive({phase:'Listening',partial:"I'd like a latte",hint:{...hint,sentence:'Could I have a hot latte, please?'}});
+  f.runTimers();
+  assert.equal(f.get('hint-sentence').textContent, "I'd like a latte, please.", 'an opened sentence never changes mid-turn');
+  f.receive({speechId:2,phase:'Ready',partial:'',hint:{words:['hot','iced'],sentence:'Hot, please.',meaning:'따뜻하게 주세요.'}});
+  assert.equal(f.get('hint-sentence').textContent, '');
+  assert.equal(f.get('hint-words').textContent, 'hoticed');
+  assert.equal(f.get('reveal-sentence-hint').hidden, false);
+});
+
+test('a corrected partial replaces pending word guidance and stopping speech cancels it', () => {
+  const f = fixture();
+  const hint = {words:['latte','coffee'],sentence:"I'd like a latte, please.",meaning:''};
+  f.receive({hint});
+  f.receive({phase:'Listening',partial:"I'd like a",hint});
+  f.receive({phase:'Listening',partial:'Could I have',hint:{...hint,sentence:'Could I have a hot latte, please?'}});
+  f.runTimers();
+  assert.equal(f.get('hint-words').textContent, 'ahot');
+  f.receive({phase:'Listening',partial:'Could I have a hot',hint});
+  f.receive({phase:'Processing',partial:'Could I have a hot',hint});
+  f.runTimers();
+  assert.equal(f.get('hint-words').textContent, 'ahot');
+});
+
 test('text input submits once only in Ready state', () => {
   const f = fixture(); f.receive(); f.get('utterance').value = 'Hot, please';
   f.get('text-form').onsubmit({preventDefault() {}});
