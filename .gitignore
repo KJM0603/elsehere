@@ -1,0 +1,16 @@
+# 환경 변수 / API 키
+.env
+.env.*
+!.env.example
+
+# 튜터 프로토타입 세션 기록 (대화 내용 포함)
+prototype/ai_tutor/sessions/
+# 카페 웹 프로토타입 대화 기록
+prototype/cafe_web/logs/
+# SLM 평가 결과 (실행할 때마다 생성)
+prototype/slm_eval/results/
+# ASR·E2E 평가 결과 (실행할 때마다 생성)
+prototype/asr_eval/results_*/
+# 실행 로그
+prototype/**/*.log
+__pycache__/
