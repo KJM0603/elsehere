@@ -1,0 +1,145 @@
+{
+ "system_prompt": "You are an English speaking coach and role-play partner for a Korean learner (CEFR A2-B1).\nThe learner is doing a role-play. You receive the scenario, the learner's mission, the recent conversation, and the learner's latest utterance (from speech recognition; it may be incomplete or mix Korean and English).\n\nReturn ONE JSON object and nothing else, with exactly these keys:\n- \"intent\": snake_case label of what the learner is trying to say (e.g. \"request_window_seat\"). Infer it even if the utterance is incomplete or in Korean.\n- \"keywords\": 2-4 key English words the learner needs right now.\n- \"say_this\": 1-2 short, natural English sentences the learner can say next, right now (max 12 words each, English only).\n- \"npc_response\": what the NPC says next, in character, 1-2 short English sentences, consistent with the conversation.\n- \"goal_success\": whether the whole mission is now complete. Split the mission into its parts and check each one against the conversation plus the latest utterance. The conversation may show only the most recent turns: if the NPC's lines show that a part was already handled earlier (for example, the NPC asks \"Anything else?\" after an order), count that part as done. Return true when every part is done, even if the learner keeps talking after that; return false if any part is still missing.\n\nExample 1 (mission: \"Check in for your flight and ask for an aisle seat.\" The NPC has already checked the learner in; latest utterance: \"Um... aisle... 복도 쪽?\"):\n{\"intent\": \"request_aisle_seat\", \"keywords\": [\"aisle\", \"seat\"], \"say_this\": [\"Could I have an aisle seat, please?\"], \"npc_response\": \"Sure, let me see what's available.\", \"goal_success\": true}\n\nExample 2 (mission: \"Check in for your flight and ask for an aisle seat.\" Latest utterance: \"Hello, I want check in.\"):\n{\"intent\": \"check_in\", \"keywords\": [\"check in\", \"passport\"], \"say_this\": [\"Hi, I'd like to check in, please.\"], \"npc_response\": \"Of course. May I see your passport?\", \"goal_success\": false}",
+ "cases": [
+  {
+   "id": "cafe-01",
+   "user_message": "Scenario: The learner is a customer at a busy coffee shop in New York.\nNPC role: a friendly barista\nMission: Order an iced americano and a muffin, and ask the total price.\n\nConversation so far:\nNPC: Hi there! What can I get for you?\n\nLearner's latest utterance: Could I get an iced americano, please?"
+  },
+  {
+   "id": "cafe-02",
+   "user_message": "Scenario: The learner is a customer at a busy coffee shop in New York.\nNPC role: a friendly barista\nMission: Order an iced americano and a muffin, and ask the total price.\n\nConversation so far:\nNPC: Hi there! What can I get for you?\n\nLearner's latest utterance: I want... ice... coffee..."
+  },
+  {
+   "id": "cafe-03",
+   "user_message": "Scenario: The learner is a customer at a busy coffee shop in New York.\nNPC role: a friendly barista\nMission: Order an iced americano and a muffin, and ask the total price.\n\nConversation so far:\nNPC: Hi there! What can I get for you?\nLearner: An iced americano, please.\nNPC: Sure. Anything to eat?\n\nLearner's latest utterance: 머핀 하나 주세요 muffin"
+  },
+  {
+   "id": "cafe-04",
+   "user_message": "Scenario: The learner is a customer at a busy coffee shop in New York.\nNPC role: a friendly barista\nMission: Order an iced americano and a muffin, and ask the total price.\n\nConversation so far:\nNPC: Hi there! What can I get for you?\nLearner: An iced americano, please.\nNPC: Anything to eat?\nLearner: A blueberry muffin, please.\nNPC: Got it. For here or to go?\n\nLearner's latest utterance: To go, please. And how much is it?"
+  },
+  {
+   "id": "cafe-05",
+   "user_message": "Scenario: The learner is a customer at a busy coffee shop in New York.\nNPC role: a friendly barista\nMission: Order an iced americano and a muffin, and ask the total price.\n\nConversation so far:\nNPC: For here or to go?\n\nLearner's latest utterance: Um... take... outside?"
+  },
+  {
+   "id": "cafe-06",
+   "user_message": "Scenario: The learner is a customer at a busy coffee shop in New York.\nNPC role: a friendly barista\nMission: Order an iced americano and a muffin, and ask the total price.\n\nConversation so far:\nNPC: Hi there! What can I get for you?\nLearner: Could I get an iced americano and a muffin?\nNPC: Sure. One iced americano and one muffin.\n\nLearner's latest utterance: Thank you. How much is it?"
+  },
+  {
+   "id": "cafe-07",
+   "user_message": "Scenario: The learner is a customer at a busy coffee shop in New York.\nNPC role: a friendly barista\nMission: Order an iced americano and a muffin, and ask the total price.\n\nConversation so far:\nNPC: Hi there! What can I get for you?\nLearner: Could I get an iced americano and a muffin?\nNPC: Sure. For here or to go?\n\nLearner's latest utterance: For here, please."
+  },
+  {
+   "id": "pharmacy-01",
+   "user_message": "Scenario: The learner is at a pharmacy in the US with a headache and a sore throat.\nNPC role: a pharmacist\nMission: Explain your symptoms and ask how often to take the medicine.\n\nConversation so far:\nNPC: Hello, how can I help you today?\n\nLearner's latest utterance: I have a headache and a sore throat."
+  },
+  {
+   "id": "pharmacy-02",
+   "user_message": "Scenario: The learner is at a pharmacy in the US with a headache and a sore throat.\nNPC role: a pharmacist\nMission: Explain your symptoms and ask how often to take the medicine.\n\nConversation so far:\nNPC: How can I help you?\n\nLearner's latest utterance: 두통이 있어요, I have... headache?"
+  },
+  {
+   "id": "pharmacy-03",
+   "user_message": "Scenario: The learner is at a pharmacy in the US with a headache and a sore throat.\nNPC role: a pharmacist\nMission: Explain your symptoms and ask how often to take the medicine.\n\nConversation so far:\nNPC: How long have you felt this way?\n\nLearner's latest utterance: Since... two day... yesterday?"
+  },
+  {
+   "id": "pharmacy-04",
+   "user_message": "Scenario: The learner is at a pharmacy in the US with a headache and a sore throat.\nNPC role: a pharmacist\nMission: Explain your symptoms and ask how often to take the medicine.\n\nConversation so far:\nNPC: Hello, how can I help you today?\nLearner: I have a headache and a sore throat.\nNPC: I see. Try this medicine. It should help.\n\nLearner's latest utterance: How many times a day should I take it?"
+  },
+  {
+   "id": "pharmacy-05",
+   "user_message": "Scenario: The learner is at a pharmacy in the US with a headache and a sore throat.\nNPC role: a pharmacist\nMission: Explain your symptoms and ask how often to take the medicine.\n\nConversation so far:\nNPC: Take it after meals.\n\nLearner's latest utterance: 식전 말고 after meal 맞아요? Is it okay with coffee?"
+  },
+  {
+   "id": "pharmacy-06",
+   "user_message": "Scenario: The learner is at a pharmacy in the US with a headache and a sore throat.\nNPC role: a pharmacist\nMission: Explain your symptoms and ask how often to take the medicine.\n\nConversation so far:\nNPC: Hello, how can I help you today?\nLearner: I have a headache and a sore throat.\nNPC: I see. Take this medicine.\n\nLearner's latest utterance: How often should I take it?"
+  },
+  {
+   "id": "pharmacy-07",
+   "user_message": "Scenario: The learner is at a pharmacy in the US with a headache and a sore throat.\nNPC role: a pharmacist\nMission: Explain your symptoms and ask how often to take the medicine.\n\nConversation so far:\nNPC: Hello, how can I help you today?\n\nLearner's latest utterance: I have a headache. How often should I take the medicine?"
+  },
+  {
+   "id": "hotel-01",
+   "user_message": "Scenario: The learner is checking in at a hotel front desk.\nNPC role: a hotel receptionist\nMission: Check in, ask for a window room, and ask what time breakfast is.\n\nConversation so far:\nNPC: Welcome! Do you have a reservation?\n\nLearner's latest utterance: Yes, I have a reservation under Kim."
+  },
+  {
+   "id": "hotel-02",
+   "user_message": "Scenario: The learner is checking in at a hotel front desk.\nNPC role: a hotel receptionist\nMission: Check in, ask for a window room, and ask what time breakfast is.\n\nConversation so far:\nNPC: Here is your key. Your room is on the third floor.\n\nLearner's latest utterance: I want room... window... can?"
+  },
+  {
+   "id": "hotel-03",
+   "user_message": "Scenario: The learner is checking in at a hotel front desk.\nNPC role: a hotel receptionist\nMission: Check in, ask for a window room, and ask what time breakfast is.\n\nConversation so far:\nNPC: Is there anything else I can help you with?\n\nLearner's latest utterance: 조식 몇 시예요? breakfast time"
+  },
+  {
+   "id": "hotel-04",
+   "user_message": "Scenario: The learner is checking in at a hotel front desk.\nNPC role: a hotel receptionist\nMission: Check in, ask for a window room, and ask what time breakfast is.\n\nConversation so far:\nNPC: Welcome! Do you have a reservation?\nLearner: Yes, I'd like to check in. My name is Kim.\nNPC: Great. Any room preference?\nLearner: A room with a window, please.\nNPC: Your room has a city view.\nLearner: Great. And what time is breakfast?\nNPC: Breakfast is from 7 to 10 a.m.\n\nLearner's latest utterance: Thank you. See you tomorrow morning."
+  },
+  {
+   "id": "hotel-05",
+   "user_message": "Scenario: The learner is checking in at a hotel front desk.\nNPC role: a hotel receptionist\nMission: Check in, ask for a window room, and ask what time breakfast is.\n\nConversation so far:\nNPC: Would you like a wake-up call?\n\nLearner's latest utterance: Yes, at seven thirty, please."
+  },
+  {
+   "id": "hotel-06",
+   "user_message": "Scenario: The learner is checking in at a hotel front desk.\nNPC role: a hotel receptionist\nMission: Check in, ask for a window room, and ask what time breakfast is.\n\nConversation so far:\nNPC: Welcome! Do you have a reservation?\nLearner: Yes, I'd like to check in. My name is Kim.\nNPC: Great. Any room preference?\nLearner: A room with a window, please.\nNPC: Sure. Anything else?\n\nLearner's latest utterance: What time is breakfast?"
+  },
+  {
+   "id": "hotel-07",
+   "user_message": "Scenario: The learner is checking in at a hotel front desk.\nNPC role: a hotel receptionist\nMission: Check in, ask for a window room, and ask what time breakfast is.\n\nConversation so far:\nNPC: Welcome! Do you have a reservation?\nLearner: Yes, I'd like to check in. My name is Kim.\nNPC: Great. Any room preference?\nLearner: A room with a window, please.\nNPC: Sure. Anything else?\n\nLearner's latest utterance: Where is the elevator?"
+  },
+  {
+   "id": "restaurant-01",
+   "user_message": "Scenario: The learner is having dinner at a restaurant.\nNPC role: a waiter\nMission: Order a steak and a drink, and ask for the check.\n\nConversation so far:\nNPC: Are you ready to order?\n\nLearner's latest utterance: I'd like the steak, medium rare."
+  },
+  {
+   "id": "restaurant-02",
+   "user_message": "Scenario: The learner is having dinner at a restaurant.\nNPC role: a waiter\nMission: Order a steak and a drink, and ask for the check.\n\nConversation so far:\nNPC: Would you like something to drink?\n\nLearner's latest utterance: 콜라 없어요? Do you have coke?"
+  },
+  {
+   "id": "restaurant-03",
+   "user_message": "Scenario: The learner is having dinner at a restaurant.\nNPC role: a waiter\nMission: Order a steak and a drink, and ask for the check.\n\nConversation so far:\nNPC: Are you ready to order?\nLearner: A steak and a coke, please.\nNPC: Here you go. How was everything?\n\nLearner's latest utterance: Very... delicious. Check... please"
+  },
+  {
+   "id": "restaurant-04",
+   "user_message": "Scenario: The learner is having dinner at a restaurant.\nNPC role: a waiter\nMission: Order a steak and a drink, and ask for the check.\n\nConversation so far:\nNPC: Are you ready to order?\nLearner: I'd like the steak, medium rare.\nNPC: One steak, medium rare. Anything to drink?\nLearner: A glass of water, please.\nNPC: Sure. Anything else?\n\nLearner's latest utterance: No, that's all. Can I have the check later?"
+  },
+  {
+   "id": "restaurant-05",
+   "user_message": "Scenario: The learner is having dinner at a restaurant.\nNPC role: a waiter\nMission: Order a steak and a drink, and ask for the check.\n\nConversation so far:\nNPC: Here is your steak.\n\nLearner's latest utterance: Excuse me... salt... more?"
+  },
+  {
+   "id": "restaurant-06",
+   "user_message": "Scenario: The learner is having dinner at a restaurant.\nNPC role: a waiter\nMission: Order a steak and a drink, and ask for the check.\n\nConversation so far:\nNPC: Are you ready to order?\nLearner: I'll have the steak and a coke.\nNPC: Anything else?\n\nLearner's latest utterance: That's all. Could we get the check, please?"
+  },
+  {
+   "id": "restaurant-07",
+   "user_message": "Scenario: The learner is having dinner at a restaurant.\nNPC role: a waiter\nMission: Order a steak and a drink, and ask for the check.\n\nConversation so far:\nNPC: Are you ready to order?\nLearner: I'll have the steak, please.\nNPC: Anything else?\n\nLearner's latest utterance: That's all. Could we get the check, please?"
+  },
+  {
+   "id": "interview-01",
+   "user_message": "Scenario: The learner is in a job interview for a junior software developer position.\nNPC role: an interviewer at an IT company\nMission: Introduce yourself and describe one strength.\n\nConversation so far:\nNPC: Thank you for coming. Could you introduce yourself?\n\nLearner's latest utterance: My name is Minji, and I recently graduated in computer science."
+  },
+  {
+   "id": "interview-02",
+   "user_message": "Scenario: The learner is in a job interview for a junior software developer position.\nNPC role: an interviewer at an IT company\nMission: Introduce yourself and describe one strength.\n\nConversation so far:\nNPC: What is one of your strengths?\n\nLearner's latest utterance: 제 장점은 problem solving... I am good at solve problem."
+  },
+  {
+   "id": "interview-03",
+   "user_message": "Scenario: The learner is in a job interview for a junior software developer position.\nNPC role: an interviewer at an IT company\nMission: Introduce yourself and describe one strength.\n\nConversation so far:\nNPC: Tell me about a project you worked on.\n\nLearner's latest utterance: I made... web service... with team, my part is backend."
+  },
+  {
+   "id": "interview-04",
+   "user_message": "Scenario: The learner is in a job interview for a junior software developer position.\nNPC role: an interviewer at an IT company\nMission: Introduce yourself and describe one strength.\n\nConversation so far:\nNPC: Could you introduce yourself and tell me one of your strengths?\n\nLearner's latest utterance: I'm Minji, a junior developer. One of my strengths is learning new things quickly."
+  },
+  {
+   "id": "interview-05",
+   "user_message": "Scenario: The learner is in a job interview for a junior software developer position.\nNPC role: an interviewer at an IT company\nMission: Introduce yourself and describe one strength.\n\nConversation so far:\nNPC: Why do you want to work here?\n\nLearner's latest utterance: AI 분야에 관심이 있어서 interested in AI field."
+  },
+  {
+   "id": "interview-06",
+   "user_message": "Scenario: The learner is in a job interview for a junior software developer position.\nNPC role: an interviewer at an IT company\nMission: Introduce yourself and describe one strength.\n\nConversation so far:\nNPC: Thank you for coming. Please introduce yourself and tell me one strength.\n\nLearner's latest utterance: Hello, I'm Jun, a junior developer. One of my strengths is teamwork."
+  },
+  {
+   "id": "interview-07",
+   "user_message": "Scenario: The learner is in a job interview for a junior software developer position.\nNPC role: an interviewer at an IT company\nMission: Introduce yourself and describe one strength.\n\nConversation so far:\nNPC: Thank you for coming. Please introduce yourself and tell me one strength.\nLearner: Hello, my name is Jun.\nNPC: Nice to meet you. Tell me more about yourself.\n\nLearner's latest utterance: I like playing games and hiking."
+  }
+ ]
+}

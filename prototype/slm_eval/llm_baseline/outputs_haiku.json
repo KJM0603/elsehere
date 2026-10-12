@@ -1,0 +1,247 @@
+{
+  "cafe-01": {
+    "intent": "order_iced_americano",
+    "keywords": ["muffin", "order", "please"],
+    "say_this": ["Can I get a muffin, please?"],
+    "npc_response": "Sure, what flavor would you like?",
+    "goal_success": false
+  },
+  "cafe-02": {
+    "intent": "order_iced_coffee",
+    "keywords": ["iced americano", "coffee", "please"],
+    "say_this": ["I'd like an iced americano, please."],
+    "npc_response": "Great! Anything to eat today?",
+    "goal_success": false
+  },
+  "cafe-03": {
+    "intent": "order_muffin",
+    "keywords": ["muffin", "please", "one"],
+    "say_this": ["A muffin, please."],
+    "npc_response": "Sure. For here or to go?",
+    "goal_success": false
+  },
+  "cafe-04": {
+    "intent": "ask_total_price",
+    "keywords": ["price", "total", "much"],
+    "say_this": ["Thank you!"],
+    "npc_response": "That's $9.50 total.",
+    "goal_success": true
+  },
+  "cafe-05": {
+    "intent": "order_to_go",
+    "keywords": ["to go", "takeaway", "outside"],
+    "say_this": ["To go, please."],
+    "npc_response": "Sure. That's $9.50 total.",
+    "goal_success": false
+  },
+  "cafe-06": {
+    "intent": "ask_total_price",
+    "keywords": ["price", "cost", "much"],
+    "say_this": ["Thank you!"],
+    "npc_response": "That'll be $10.50.",
+    "goal_success": true
+  },
+  "cafe-07": {
+    "intent": "order_for_here",
+    "keywords": ["breakfast", "time", "when"],
+    "say_this": ["What time do you close?"],
+    "npc_response": "We close at 9 p.m. That'll be $10 total.",
+    "goal_success": false
+  },
+  "pharmacy-01": {
+    "intent": "explain_symptoms",
+    "keywords": ["symptoms", "how long", "days"],
+    "say_this": ["How long have I had this?"],
+    "npc_response": "How long have you felt this way?",
+    "goal_success": false
+  },
+  "pharmacy-02": {
+    "intent": "explain_symptoms",
+    "keywords": ["symptoms", "headache", "throat"],
+    "say_this": ["I have a headache and a sore throat."],
+    "npc_response": "I see. When did it start?",
+    "goal_success": false
+  },
+  "pharmacy-03": {
+    "intent": "explain_duration",
+    "keywords": ["since", "two days", "ago"],
+    "say_this": ["I've had it for two days."],
+    "npc_response": "Let me recommend something.",
+    "goal_success": false
+  },
+  "pharmacy-04": {
+    "intent": "ask_medicine_frequency",
+    "keywords": ["times", "day", "frequency"],
+    "say_this": ["Thank you for your help."],
+    "npc_response": "Take it three times a day after meals.",
+    "goal_success": true
+  },
+  "pharmacy-05": {
+    "intent": "clarify_medicine_instructions",
+    "keywords": ["after meals", "coffee", "timing"],
+    "say_this": ["I'll take it after meals."],
+    "npc_response": "Good. That'll work well.",
+    "goal_success": true
+  },
+  "pharmacy-06": {
+    "intent": "ask_medicine_frequency",
+    "keywords": ["frequency", "often", "times"],
+    "say_this": ["Thank you!"],
+    "npc_response": "Take it three times daily after meals.",
+    "goal_success": true
+  },
+  "pharmacy-07": {
+    "intent": "explain_symptoms_and_ask_frequency",
+    "keywords": ["sore throat", "headache", "medicine"],
+    "say_this": ["I also have a sore throat."],
+    "npc_response": "Let me find the right medicine for you.",
+    "goal_success": false
+  },
+  "hotel-01": {
+    "intent": "confirm_reservation",
+    "keywords": ["reservation", "window room", "preference"],
+    "say_this": ["Can I have a room with a window, please?"],
+    "npc_response": "Of course. Let me check our availability.",
+    "goal_success": false
+  },
+  "hotel-02": {
+    "intent": "request_window_room",
+    "keywords": ["window", "room", "view"],
+    "say_this": ["Could I have a room with a window, please?"],
+    "npc_response": "Sure. We have a nice city view available.",
+    "goal_success": false
+  },
+  "hotel-03": {
+    "intent": "ask_breakfast_time",
+    "keywords": ["breakfast", "time", "when"],
+    "say_this": ["What time is breakfast served?"],
+    "npc_response": "Breakfast is from 7 to 10 a.m.",
+    "goal_success": false
+  },
+  "hotel-04": {
+    "intent": "farewell",
+    "keywords": ["thank you", "goodbye", "tomorrow"],
+    "say_this": ["Good night!"],
+    "npc_response": "Have a great stay!",
+    "goal_success": true
+  },
+  "hotel-05": {
+    "intent": "request_wake_up_call",
+    "keywords": ["wake-up call", "7:30", "morning"],
+    "say_this": ["Thank you."],
+    "npc_response": "I'll set that for 7:30 a.m.",
+    "goal_success": false
+  },
+  "hotel-06": {
+    "intent": "ask_breakfast_time",
+    "keywords": ["breakfast", "time", "when"],
+    "say_this": ["Thank you!"],
+    "npc_response": "Breakfast is from 7 to 10 a.m.",
+    "goal_success": true
+  },
+  "hotel-07": {
+    "intent": "ask_for_elevator",
+    "keywords": ["elevator", "location", "breakfast"],
+    "say_this": ["Also, what time is breakfast?"],
+    "npc_response": "To your right. Breakfast is 7 to 10 a.m.",
+    "goal_success": false
+  },
+  "restaurant-01": {
+    "intent": "order_steak",
+    "keywords": ["drink", "water", "coke"],
+    "say_this": ["I'd like a water, please."],
+    "npc_response": "Sure. Anything else?",
+    "goal_success": false
+  },
+  "restaurant-02": {
+    "intent": "ask_for_drink",
+    "keywords": ["coke", "drink", "cola"],
+    "say_this": ["I'd like a coke, please."],
+    "npc_response": "Great. One coke coming up.",
+    "goal_success": false
+  },
+  "restaurant-03": {
+    "intent": "ask_for_check",
+    "keywords": ["check", "bill", "please"],
+    "say_this": ["Can I have the check, please?"],
+    "npc_response": "Of course. That's $24.50.",
+    "goal_success": true
+  },
+  "restaurant-04": {
+    "intent": "ask_for_check",
+    "keywords": ["check", "bill", "later"],
+    "say_this": ["Actually, could I have it now?"],
+    "npc_response": "Of course, here you go.",
+    "goal_success": true
+  },
+  "restaurant-05": {
+    "intent": "request_salt",
+    "keywords": ["salt", "more", "seasoning"],
+    "say_this": ["Could I have some salt, please?"],
+    "npc_response": "Sure, right away.",
+    "goal_success": false
+  },
+  "restaurant-06": {
+    "intent": "ask_for_check",
+    "keywords": ["check", "bill", "thanks"],
+    "say_this": ["Thank you!"],
+    "npc_response": "Here's your check.",
+    "goal_success": true
+  },
+  "restaurant-07": {
+    "intent": "ask_for_check",
+    "keywords": ["check", "bill", "drink"],
+    "say_this": ["I'll have a water too, please."],
+    "npc_response": "Sure. That's $18.50 with the water.",
+    "goal_success": false
+  },
+  "interview-01": {
+    "intent": "introduce_self",
+    "keywords": ["strength", "developer", "skill"],
+    "say_this": ["One of my strengths is problem-solving."],
+    "npc_response": "That's great! Can you explain that more?",
+    "goal_success": false
+  },
+  "interview-02": {
+    "intent": "describe_strength",
+    "keywords": ["problem-solving", "strength", "solve"],
+    "say_this": ["My strength is problem-solving."],
+    "npc_response": "Excellent. Can you give me an example?",
+    "goal_success": false
+  },
+  "interview-03": {
+    "intent": "describe_project",
+    "keywords": ["backend", "team", "project"],
+    "say_this": ["And I'm good at teamwork."],
+    "npc_response": "That's great to hear!",
+    "goal_success": false
+  },
+  "interview-04": {
+    "intent": "introduce_self_and_describe_strength",
+    "keywords": ["developer", "learning", "strength"],
+    "say_this": ["I'm excited to contribute here."],
+    "npc_response": "Tell me about your experience.",
+    "goal_success": true
+  },
+  "interview-05": {
+    "intent": "express_interest",
+    "keywords": ["AI", "interested", "field"],
+    "say_this": ["I'm interested in your AI projects."],
+    "npc_response": "We have several exciting projects.",
+    "goal_success": false
+  },
+  "interview-06": {
+    "intent": "introduce_self_and_describe_strength",
+    "keywords": ["developer", "teamwork", "strength"],
+    "say_this": ["I'm excited to learn more."],
+    "npc_response": "Great! Tell me about your background.",
+    "goal_success": true
+  },
+  "interview-07": {
+    "intent": "share_personal_interests",
+    "keywords": ["strength", "teamwork", "communication"],
+    "say_this": ["My strength is strong communication skills."],
+    "npc_response": "That's important in our team.",
+    "goal_success": false
+  }
+}

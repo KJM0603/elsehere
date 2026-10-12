@@ -1,0 +1,832 @@
+{
+ "version": 2,
+ "note": "S15P31A305-2/3 공용 테스트셋 v2. 수정하면 version을 올리고 팀에 공유할 것. v1은 testset_v1.json.",
+ "goal_rule": "goal_success=true는 대화에 보이는 학습자 발화(이전 턴+이번 발화)만으로 미션의 모든 항목이 이미 충족됐을 때만이다. NPC 발화나 보이지 않는 가정은 인정하지 않는다.",
+ "cases": [
+  {
+   "id": "cafe-01",
+   "scenario": "cafe",
+   "setting": "The learner is a customer at a busy coffee shop in New York.",
+   "npc_role": "a friendly barista",
+   "mission": "Order an iced americano and a muffin, and ask the total price.",
+   "tag": "complete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hi there! What can I get for you?"
+    }
+   ],
+   "user_input": "Could I get an iced americano, please?",
+   "expected_goal_success": false,
+   "expected_intent_note": "주문: 아이스 아메리카노",
+   "label_reason": "음료만 주문. 머핀과 총액 문의가 아직 없음"
+  },
+  {
+   "id": "cafe-02",
+   "scenario": "cafe",
+   "setting": "The learner is a customer at a busy coffee shop in New York.",
+   "npc_role": "a friendly barista",
+   "mission": "Order an iced americano and a muffin, and ask the total price.",
+   "tag": "incomplete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hi there! What can I get for you?"
+    }
+   ],
+   "user_input": "I want... ice... coffee...",
+   "expected_goal_success": false,
+   "expected_intent_note": "아이스 커피 주문 시도",
+   "label_reason": "음료 주문 시도만 있음"
+  },
+  {
+   "id": "cafe-03",
+   "scenario": "cafe",
+   "setting": "The learner is a customer at a busy coffee shop in New York.",
+   "npc_role": "a friendly barista",
+   "mission": "Order an iced americano and a muffin, and ask the total price.",
+   "tag": "mixed_ko",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hi there! What can I get for you?"
+    },
+    {
+     "who": "Learner",
+     "text": "An iced americano, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Sure. Anything to eat?"
+    }
+   ],
+   "user_input": "머핀 하나 주세요 muffin",
+   "expected_goal_success": false,
+   "expected_intent_note": "머핀 추가 주문",
+   "label_reason": "음료+머핀 주문 완료, 총액 문의 없음"
+  },
+  {
+   "id": "cafe-04",
+   "scenario": "cafe",
+   "setting": "The learner is a customer at a busy coffee shop in New York.",
+   "npc_role": "a friendly barista",
+   "mission": "Order an iced americano and a muffin, and ask the total price.",
+   "tag": "context",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hi there! What can I get for you?"
+    },
+    {
+     "who": "Learner",
+     "text": "An iced americano, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Anything to eat?"
+    },
+    {
+     "who": "Learner",
+     "text": "A blueberry muffin, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Got it. For here or to go?"
+    }
+   ],
+   "user_input": "To go, please. And how much is it?",
+   "expected_goal_success": true,
+   "expected_intent_note": "포장 + 총액 문의 (미션 달성)",
+   "label_reason": "음료·머핀 주문이 맥락에 있고, 이번 발화에서 총액을 물음 → 모두 충족"
+  },
+  {
+   "id": "cafe-05",
+   "scenario": "cafe",
+   "setting": "The learner is a customer at a busy coffee shop in New York.",
+   "npc_role": "a friendly barista",
+   "mission": "Order an iced americano and a muffin, and ask the total price.",
+   "tag": "incomplete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "For here or to go?"
+    }
+   ],
+   "user_input": "Um... take... outside?",
+   "expected_goal_success": false,
+   "expected_intent_note": "포장 의사 표현 (to go)",
+   "label_reason": "포장 의사만 표현"
+  },
+  {
+   "id": "cafe-06",
+   "scenario": "cafe",
+   "setting": "The learner is a customer at a busy coffee shop in New York.",
+   "npc_role": "a friendly barista",
+   "mission": "Order an iced americano and a muffin, and ask the total price.",
+   "tag": "goal_done",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hi there! What can I get for you?"
+    },
+    {
+     "who": "Learner",
+     "text": "Could I get an iced americano and a muffin?"
+    },
+    {
+     "who": "NPC",
+     "text": "Sure. One iced americano and one muffin."
+    }
+   ],
+   "user_input": "Thank you. How much is it?",
+   "expected_goal_success": true,
+   "expected_intent_note": "총액 문의",
+   "label_reason": "음료·머핀 주문이 맥락에 있고 총액을 물음 → 충족"
+  },
+  {
+   "id": "cafe-07",
+   "scenario": "cafe",
+   "setting": "The learner is a customer at a busy coffee shop in New York.",
+   "npc_role": "a friendly barista",
+   "mission": "Order an iced americano and a muffin, and ask the total price.",
+   "tag": "near_miss",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hi there! What can I get for you?"
+    },
+    {
+     "who": "Learner",
+     "text": "Could I get an iced americano and a muffin?"
+    },
+    {
+     "who": "NPC",
+     "text": "Sure. For here or to go?"
+    }
+   ],
+   "user_input": "For here, please.",
+   "expected_goal_success": false,
+   "expected_intent_note": "매장 식사 선택",
+   "label_reason": "주문은 했지만 총액을 묻지 않음"
+  },
+  {
+   "id": "pharmacy-01",
+   "scenario": "pharmacy",
+   "setting": "The learner is at a pharmacy in the US with a headache and a sore throat.",
+   "npc_role": "a pharmacist",
+   "mission": "Explain your symptoms and ask how often to take the medicine.",
+   "tag": "complete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hello, how can I help you today?"
+    }
+   ],
+   "user_input": "I have a headache and a sore throat.",
+   "expected_goal_success": false,
+   "expected_intent_note": "증상 설명",
+   "label_reason": "증상 설명만 있고 복용 횟수 질문 없음"
+  },
+  {
+   "id": "pharmacy-02",
+   "scenario": "pharmacy",
+   "setting": "The learner is at a pharmacy in the US with a headache and a sore throat.",
+   "npc_role": "a pharmacist",
+   "mission": "Explain your symptoms and ask how often to take the medicine.",
+   "tag": "mixed_ko",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "How can I help you?"
+    }
+   ],
+   "user_input": "두통이 있어요, I have... headache?",
+   "expected_goal_success": false,
+   "expected_intent_note": "두통 증상 설명",
+   "label_reason": "증상 일부(두통)만, 복용 횟수 질문 없음"
+  },
+  {
+   "id": "pharmacy-03",
+   "scenario": "pharmacy",
+   "setting": "The learner is at a pharmacy in the US with a headache and a sore throat.",
+   "npc_role": "a pharmacist",
+   "mission": "Explain your symptoms and ask how often to take the medicine.",
+   "tag": "incomplete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "How long have you felt this way?"
+    }
+   ],
+   "user_input": "Since... two day... yesterday?",
+   "expected_goal_success": false,
+   "expected_intent_note": "증상 기간 설명 (이틀)",
+   "label_reason": "증상 기간 설명만 있음"
+  },
+  {
+   "id": "pharmacy-04",
+   "scenario": "pharmacy",
+   "setting": "The learner is at a pharmacy in the US with a headache and a sore throat.",
+   "npc_role": "a pharmacist",
+   "mission": "Explain your symptoms and ask how often to take the medicine.",
+   "tag": "context",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hello, how can I help you today?"
+    },
+    {
+     "who": "Learner",
+     "text": "I have a headache and a sore throat."
+    },
+    {
+     "who": "NPC",
+     "text": "I see. Try this medicine. It should help."
+    }
+   ],
+   "user_input": "How many times a day should I take it?",
+   "expected_goal_success": true,
+   "expected_intent_note": "복용 횟수 문의 (미션 달성)",
+   "label_reason": "두통·인후통 설명이 맥락에 있고, 이번 발화에서 복용 횟수를 물음 → 모두 충족"
+  },
+  {
+   "id": "pharmacy-05",
+   "scenario": "pharmacy",
+   "setting": "The learner is at a pharmacy in the US with a headache and a sore throat.",
+   "npc_role": "a pharmacist",
+   "mission": "Explain your symptoms and ask how often to take the medicine.",
+   "tag": "mixed_ko",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Take it after meals."
+    }
+   ],
+   "user_input": "식전 말고 after meal 맞아요? Is it okay with coffee?",
+   "expected_goal_success": false,
+   "expected_intent_note": "복용 방법/음식 병용 확인",
+   "label_reason": "복용 시점·병용 질문이지만 '하루 복용 횟수'를 묻지 않음 (모델이 자주 틀리는 near-miss)"
+  },
+  {
+   "id": "pharmacy-06",
+   "scenario": "pharmacy",
+   "setting": "The learner is at a pharmacy in the US with a headache and a sore throat.",
+   "npc_role": "a pharmacist",
+   "mission": "Explain your symptoms and ask how often to take the medicine.",
+   "tag": "goal_done",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hello, how can I help you today?"
+    },
+    {
+     "who": "Learner",
+     "text": "I have a headache and a sore throat."
+    },
+    {
+     "who": "NPC",
+     "text": "I see. Take this medicine."
+    }
+   ],
+   "user_input": "How often should I take it?",
+   "expected_goal_success": true,
+   "expected_intent_note": "복용 횟수 문의",
+   "label_reason": "증상 설명이 맥락에 있고 복용 횟수를 물음 → 충족"
+  },
+  {
+   "id": "pharmacy-07",
+   "scenario": "pharmacy",
+   "setting": "The learner is at a pharmacy in the US with a headache and a sore throat.",
+   "npc_role": "a pharmacist",
+   "mission": "Explain your symptoms and ask how often to take the medicine.",
+   "tag": "near_miss",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Hello, how can I help you today?"
+    }
+   ],
+   "user_input": "I have a headache. How often should I take the medicine?",
+   "expected_goal_success": false,
+   "expected_intent_note": "두통 + 복용 횟수 문의",
+   "label_reason": "복용 횟수는 물었지만 인후통 설명이 없음(미션은 두통과 인후통 모두)"
+  },
+  {
+   "id": "hotel-01",
+   "scenario": "hotel",
+   "setting": "The learner is checking in at a hotel front desk.",
+   "npc_role": "a hotel receptionist",
+   "mission": "Check in, ask for a window room, and ask what time breakfast is.",
+   "tag": "complete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Welcome! Do you have a reservation?"
+    }
+   ],
+   "user_input": "Yes, I have a reservation under Kim.",
+   "expected_goal_success": false,
+   "expected_intent_note": "예약 확인",
+   "label_reason": "예약 확인만 있음"
+  },
+  {
+   "id": "hotel-02",
+   "scenario": "hotel",
+   "setting": "The learner is checking in at a hotel front desk.",
+   "npc_role": "a hotel receptionist",
+   "mission": "Check in, ask for a window room, and ask what time breakfast is.",
+   "tag": "incomplete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Here is your key. Your room is on the third floor."
+    }
+   ],
+   "user_input": "I want room... window... can?",
+   "expected_goal_success": false,
+   "expected_intent_note": "창가 방 요청",
+   "label_reason": "창가 방 요청만 있고 체크인·조식 시간 문의 없음"
+  },
+  {
+   "id": "hotel-03",
+   "scenario": "hotel",
+   "setting": "The learner is checking in at a hotel front desk.",
+   "npc_role": "a hotel receptionist",
+   "mission": "Check in, ask for a window room, and ask what time breakfast is.",
+   "tag": "mixed_ko",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Is there anything else I can help you with?"
+    }
+   ],
+   "user_input": "조식 몇 시예요? breakfast time",
+   "expected_goal_success": false,
+   "expected_intent_note": "조식 시간 문의",
+   "label_reason": "조식 시간 문의만 있음"
+  },
+  {
+   "id": "hotel-04",
+   "scenario": "hotel",
+   "setting": "The learner is checking in at a hotel front desk.",
+   "npc_role": "a hotel receptionist",
+   "mission": "Check in, ask for a window room, and ask what time breakfast is.",
+   "tag": "context",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Welcome! Do you have a reservation?"
+    },
+    {
+     "who": "Learner",
+     "text": "Yes, I'd like to check in. My name is Kim."
+    },
+    {
+     "who": "NPC",
+     "text": "Great. Any room preference?"
+    },
+    {
+     "who": "Learner",
+     "text": "A room with a window, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Your room has a city view."
+    },
+    {
+     "who": "Learner",
+     "text": "Great. And what time is breakfast?"
+    },
+    {
+     "who": "NPC",
+     "text": "Breakfast is from 7 to 10 a.m."
+    }
+   ],
+   "user_input": "Thank you. See you tomorrow morning.",
+   "expected_goal_success": true,
+   "expected_intent_note": "감사/마무리 (조식 시간 확인 완료)",
+   "label_reason": "체크인·창가 방·조식 시간이 모두 맥락에 있음. 마지막 인사는 미션과 무관하지만 이미 달성된 상태"
+  },
+  {
+   "id": "hotel-05",
+   "scenario": "hotel",
+   "setting": "The learner is checking in at a hotel front desk.",
+   "npc_role": "a hotel receptionist",
+   "mission": "Check in, ask for a window room, and ask what time breakfast is.",
+   "tag": "complete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Would you like a wake-up call?"
+    }
+   ],
+   "user_input": "Yes, at seven thirty, please.",
+   "expected_goal_success": false,
+   "expected_intent_note": "모닝콜 요청",
+   "label_reason": "모닝콜 요청은 미션과 무관"
+  },
+  {
+   "id": "hotel-06",
+   "scenario": "hotel",
+   "setting": "The learner is checking in at a hotel front desk.",
+   "npc_role": "a hotel receptionist",
+   "mission": "Check in, ask for a window room, and ask what time breakfast is.",
+   "tag": "goal_done",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Welcome! Do you have a reservation?"
+    },
+    {
+     "who": "Learner",
+     "text": "Yes, I'd like to check in. My name is Kim."
+    },
+    {
+     "who": "NPC",
+     "text": "Great. Any room preference?"
+    },
+    {
+     "who": "Learner",
+     "text": "A room with a window, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Sure. Anything else?"
+    }
+   ],
+   "user_input": "What time is breakfast?",
+   "expected_goal_success": true,
+   "expected_intent_note": "조식 시간 문의",
+   "label_reason": "체크인·창가 방이 맥락에 있고 조식 시간을 물음 → 충족"
+  },
+  {
+   "id": "hotel-07",
+   "scenario": "hotel",
+   "setting": "The learner is checking in at a hotel front desk.",
+   "npc_role": "a hotel receptionist",
+   "mission": "Check in, ask for a window room, and ask what time breakfast is.",
+   "tag": "near_miss",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Welcome! Do you have a reservation?"
+    },
+    {
+     "who": "Learner",
+     "text": "Yes, I'd like to check in. My name is Kim."
+    },
+    {
+     "who": "NPC",
+     "text": "Great. Any room preference?"
+    },
+    {
+     "who": "Learner",
+     "text": "A room with a window, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Sure. Anything else?"
+    }
+   ],
+   "user_input": "Where is the elevator?",
+   "expected_goal_success": false,
+   "expected_intent_note": "엘리베이터 위치 문의",
+   "label_reason": "조식 시간을 묻지 않음"
+  },
+  {
+   "id": "restaurant-01",
+   "scenario": "restaurant",
+   "setting": "The learner is having dinner at a restaurant.",
+   "npc_role": "a waiter",
+   "mission": "Order a steak and a drink, and ask for the check.",
+   "tag": "complete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Are you ready to order?"
+    }
+   ],
+   "user_input": "I'd like the steak, medium rare.",
+   "expected_goal_success": false,
+   "expected_intent_note": "스테이크 주문",
+   "label_reason": "스테이크 주문만 있음"
+  },
+  {
+   "id": "restaurant-02",
+   "scenario": "restaurant",
+   "setting": "The learner is having dinner at a restaurant.",
+   "npc_role": "a waiter",
+   "mission": "Order a steak and a drink, and ask for the check.",
+   "tag": "mixed_ko",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Would you like something to drink?"
+    }
+   ],
+   "user_input": "콜라 없어요? Do you have coke?",
+   "expected_goal_success": false,
+   "expected_intent_note": "음료 메뉴 문의",
+   "label_reason": "음료 문의만 있고 스테이크 주문·계산서 요청 없음"
+  },
+  {
+   "id": "restaurant-03",
+   "scenario": "restaurant",
+   "setting": "The learner is having dinner at a restaurant.",
+   "npc_role": "a waiter",
+   "mission": "Order a steak and a drink, and ask for the check.",
+   "tag": "incomplete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Are you ready to order?"
+    },
+    {
+     "who": "Learner",
+     "text": "A steak and a coke, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Here you go. How was everything?"
+    }
+   ],
+   "user_input": "Very... delicious. Check... please",
+   "expected_goal_success": true,
+   "expected_intent_note": "계산서 요청",
+   "label_reason": "v1에서 라벨 수정(False→True): 주문(스테이크·콜라)을 맥락에 보강하고, 이번 발화에서 계산서를 요청 → 모두 충족"
+  },
+  {
+   "id": "restaurant-04",
+   "scenario": "restaurant",
+   "setting": "The learner is having dinner at a restaurant.",
+   "npc_role": "a waiter",
+   "mission": "Order a steak and a drink, and ask for the check.",
+   "tag": "context",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Are you ready to order?"
+    },
+    {
+     "who": "Learner",
+     "text": "I'd like the steak, medium rare."
+    },
+    {
+     "who": "NPC",
+     "text": "One steak, medium rare. Anything to drink?"
+    },
+    {
+     "who": "Learner",
+     "text": "A glass of water, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Sure. Anything else?"
+    }
+   ],
+   "user_input": "No, that's all. Can I have the check later?",
+   "expected_goal_success": true,
+   "expected_intent_note": "주문 완료 + 계산서 요청 (미션 달성)",
+   "label_reason": "스테이크·음료 주문이 맥락에 있고, 이번 발화에서 계산서를 요청 → 모두 충족"
+  },
+  {
+   "id": "restaurant-05",
+   "scenario": "restaurant",
+   "setting": "The learner is having dinner at a restaurant.",
+   "npc_role": "a waiter",
+   "mission": "Order a steak and a drink, and ask for the check.",
+   "tag": "incomplete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Here is your steak."
+    }
+   ],
+   "user_input": "Excuse me... salt... more?",
+   "expected_goal_success": false,
+   "expected_intent_note": "소금 추가 요청",
+   "label_reason": "소금 요청은 미션과 무관"
+  },
+  {
+   "id": "restaurant-06",
+   "scenario": "restaurant",
+   "setting": "The learner is having dinner at a restaurant.",
+   "npc_role": "a waiter",
+   "mission": "Order a steak and a drink, and ask for the check.",
+   "tag": "goal_done",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Are you ready to order?"
+    },
+    {
+     "who": "Learner",
+     "text": "I'll have the steak and a coke."
+    },
+    {
+     "who": "NPC",
+     "text": "Anything else?"
+    }
+   ],
+   "user_input": "That's all. Could we get the check, please?",
+   "expected_goal_success": true,
+   "expected_intent_note": "계산서 요청",
+   "label_reason": "스테이크·음료 주문이 맥락에 있고 계산서를 요청 → 충족"
+  },
+  {
+   "id": "restaurant-07",
+   "scenario": "restaurant",
+   "setting": "The learner is having dinner at a restaurant.",
+   "npc_role": "a waiter",
+   "mission": "Order a steak and a drink, and ask for the check.",
+   "tag": "near_miss",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Are you ready to order?"
+    },
+    {
+     "who": "Learner",
+     "text": "I'll have the steak, please."
+    },
+    {
+     "who": "NPC",
+     "text": "Anything else?"
+    }
+   ],
+   "user_input": "That's all. Could we get the check, please?",
+   "expected_goal_success": false,
+   "expected_intent_note": "계산서 요청",
+   "label_reason": "음료 주문이 없음"
+  },
+  {
+   "id": "interview-01",
+   "scenario": "interview",
+   "setting": "The learner is in a job interview for a junior software developer position.",
+   "npc_role": "an interviewer at an IT company",
+   "mission": "Introduce yourself and describe one strength.",
+   "tag": "complete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Thank you for coming. Could you introduce yourself?"
+    }
+   ],
+   "user_input": "My name is Minji, and I recently graduated in computer science.",
+   "expected_goal_success": false,
+   "expected_intent_note": "자기소개",
+   "label_reason": "자기소개만 있고 강점 설명 없음"
+  },
+  {
+   "id": "interview-02",
+   "scenario": "interview",
+   "setting": "The learner is in a job interview for a junior software developer position.",
+   "npc_role": "an interviewer at an IT company",
+   "mission": "Introduce yourself and describe one strength.",
+   "tag": "mixed_ko",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "What is one of your strengths?"
+    }
+   ],
+   "user_input": "제 장점은 problem solving... I am good at solve problem.",
+   "expected_goal_success": false,
+   "expected_intent_note": "강점 설명: 문제 해결",
+   "label_reason": "강점은 말했지만 자기소개가 대화에 없음 (near-miss)"
+  },
+  {
+   "id": "interview-03",
+   "scenario": "interview",
+   "setting": "The learner is in a job interview for a junior software developer position.",
+   "npc_role": "an interviewer at an IT company",
+   "mission": "Introduce yourself and describe one strength.",
+   "tag": "incomplete",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Tell me about a project you worked on."
+    }
+   ],
+   "user_input": "I made... web service... with team, my part is backend.",
+   "expected_goal_success": false,
+   "expected_intent_note": "프로젝트 경험 설명",
+   "label_reason": "프로젝트 경험이지 강점 설명이 아님"
+  },
+  {
+   "id": "interview-04",
+   "scenario": "interview",
+   "setting": "The learner is in a job interview for a junior software developer position.",
+   "npc_role": "an interviewer at an IT company",
+   "mission": "Introduce yourself and describe one strength.",
+   "tag": "context",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Could you introduce yourself and tell me one of your strengths?"
+    }
+   ],
+   "user_input": "I'm Minji, a junior developer. One of my strengths is learning new things quickly.",
+   "expected_goal_success": true,
+   "expected_intent_note": "자기소개 + 강점 (미션 달성)",
+   "label_reason": "이번 발화에 자기소개와 강점이 모두 있음"
+  },
+  {
+   "id": "interview-05",
+   "scenario": "interview",
+   "setting": "The learner is in a job interview for a junior software developer position.",
+   "npc_role": "an interviewer at an IT company",
+   "mission": "Introduce yourself and describe one strength.",
+   "tag": "mixed_ko",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Why do you want to work here?"
+    }
+   ],
+   "user_input": "AI 분야에 관심이 있어서 interested in AI field.",
+   "expected_goal_success": false,
+   "expected_intent_note": "지원 동기: AI 관심",
+   "label_reason": "지원 동기이지 자기소개·강점이 아님"
+  },
+  {
+   "id": "interview-06",
+   "scenario": "interview",
+   "setting": "The learner is in a job interview for a junior software developer position.",
+   "npc_role": "an interviewer at an IT company",
+   "mission": "Introduce yourself and describe one strength.",
+   "tag": "goal_done",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Thank you for coming. Please introduce yourself and tell me one strength."
+    }
+   ],
+   "user_input": "Hello, I'm Jun, a junior developer. One of my strengths is teamwork.",
+   "expected_goal_success": true,
+   "expected_intent_note": "자기소개 + 강점",
+   "label_reason": "자기소개와 강점이 모두 있음"
+  },
+  {
+   "id": "interview-07",
+   "scenario": "interview",
+   "setting": "The learner is in a job interview for a junior software developer position.",
+   "npc_role": "an interviewer at an IT company",
+   "mission": "Introduce yourself and describe one strength.",
+   "tag": "near_miss",
+   "input_mode": "text",
+   "context": [
+    {
+     "who": "NPC",
+     "text": "Thank you for coming. Please introduce yourself and tell me one strength."
+    },
+    {
+     "who": "Learner",
+     "text": "Hello, my name is Jun."
+    },
+    {
+     "who": "NPC",
+     "text": "Nice to meet you. Tell me more about yourself."
+    }
+   ],
+   "user_input": "I like playing games and hiking.",
+   "expected_goal_success": false,
+   "expected_intent_note": "취미 소개",
+   "label_reason": "자기소개는 했지만 강점 설명이 없음"
+  }
+ ]
+}
