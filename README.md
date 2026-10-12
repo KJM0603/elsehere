@@ -4,20 +4,33 @@
 
 Unity 6 WebGL 기반 통합 프로토타입을 제공합니다. 작은 3D 마을의 카페·식당·공항에서
 대화하고 문맥 힌트와 세션 리포트를 확인할 수 있습니다. 거리에서 Alex가 가까이 오면
-먼저 길을 묻는 이벤트가 시작됩니다. 음성 입력은 로컬 다국어 STT로 한국어·영어 혼합 발화를
+먼저 길을 묻는 이벤트가 시작됩니다. 건물 문으로 들어가면 별도 실내 공간으로 이동하고,
+택시 기사에게 영어로 목적지를 말해 이동하거나 의자에 앉을 수 있습니다. 화면 가운데 점이
+가리키는 물체는 영어·한국어 이름이 함께 보이며, 집 꾸미기와 캐릭터 꾸미기를 지원합니다. 음성 입력은 로컬 다국어 STT로 한국어·영어 혼합 발화를
 인식하고 양방향 번역을 표시합니다. 자유 대화 AI 서버는 선택 사항입니다.
 
 ## 프로토타입 실행
 
-Unity 6000.5.8f1 + WebGL Build Support, Python 3.10 이상을 사용합니다.
+WebGL 빌드가 저장소에 들어 있어 Unity 없이 Python 3.10 이상만 있으면 됩니다.
+브랜치를 받은 뒤 저장소 최상위 폴더의 PowerShell에서 실행하면 서버가 뜨고 브라우저가 열립니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\start-prototype.ps1
+```
+
+음성 입력과 번역까지 쓰려면 처음 한 번 `-Voice`를 붙입니다(모델 약 3GB 다운로드).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\start-prototype.ps1 -Voice
+```
+
+Unity 코드를 고쳐 다시 빌드할 때는 Unity 6000.5.8f1 + WebGL Build Support가 필요합니다.
 
 ```powershell
 .\infra\scripts\build-prototype.ps1
-.\infra\scripts\setup-stt.ps1  # 첫 실행 시 로컬 STT·번역 모델 다운로드
-.\infra\scripts\serve-prototype.ps1
 ```
 
-브라우저에서 `http://127.0.0.1:8765`를 엽니다.
+브라우저 주소는 `http://127.0.0.1:8765`입니다.
 [구현 범위·조작법·검증 방법](docs/prototype.md), [API 규격](docs/api/prototype.md)을 참고하세요.
 
 ## 담당 영역

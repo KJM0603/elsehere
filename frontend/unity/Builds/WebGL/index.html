@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Language Town · 말하며 만나는 작은 여행</title><link rel="stylesheet" href="town.css"><link rel="stylesheet" href="compact.css?v=20261012-spaces"></head>
+<body>
+  <canvas id="unity-canvas" tabindex="0" aria-label="3D 마을. WASD 이동, 마우스 오른쪽 버튼 시점, V 카메라, E 상호작용"></canvas>
+  <header class="topbar"><a class="brand" href="#" id="brand"><span class="brand-mark">lt.</span><span>language town<small>말하며 만나는 작은 여행</small></span></a><div class="top-right"><span class="badge">PROTOTYPE / 01</span><button id="menu-button" aria-controls="explore" aria-expanded="false">장소 선택</button><button id="avatar-button">나 꾸미기</button><button id="reports-button">학습 기록 ↗</button></div></header>
+  <main>
+    <section id="explore" class="place-panel panel" aria-label="여행 장소">
+      <p class="eyebrow">A LITTLE PRACTICE, A BIGGER WORLD</p><h1>오늘은 어디에서<br>이야기해 볼까요?</h1><p class="muted">작은 대화 하나부터, 나만의 속도로.</p>
+      <nav class="places" aria-label="장소 이동">
+        <button data-travel="Cafe"><span class="place-icon sage">☕</span><span><b>Willow Cafe</b><small>따뜻한 커피 한 잔 주문하기</small></span><span>↗</span></button>
+        <button data-travel="Restaurant"><span class="place-icon peach">◒</span><span><b>Olive Kitchen</b><small>취향에 맞는 식사 주문하기</small></span><span>↗</span></button>
+        <button data-travel="Airport"><span class="place-icon sky">✈</span><span><b>Departures</b><small>체크인하고 탑승구 찾기</small></span><span>↗</span></button>
+        <button data-travel="Home"><span class="place-icon lavender">⌂</span><span><b>My Home</b><small>방 꾸미기 · 학습 기록 · 거울</small></span><span>↗</span></button>
+        <button data-travel="Town"><span class="place-icon sun">✦</span><span><b>Main Street</b><small>거리 산책 · 노란 택시 타기</small></span><span>↗</span></button>
+      </nav>
+      <div class="settings"><label>도움의 정도<select id="difficulty"><option value="Beginner">Beginner · 단어, 문장, 뜻</option><option value="Intermediate">Intermediate · 영어 힌트</option><option value="Advanced">Advanced · 핵심 단어만</option><option value="Immersion">Immersion · 도움 없이</option></select></label><label class="check"><input type="checkbox" id="api"> 설정된 AI 서버 연결</label><label class="check"><input type="checkbox" id="invitations" checked> 길거리 NPC의 대화 요청 받기</label><small id="api-status" class="muted">NPC 대화·힌트는 현재 규칙 기반입니다.</small></div>
+      <p class="coming">문 앞에서 E를 누르면 건물 안으로 들어가요. 다음 여행지 &nbsp; Bank · Hospital <span>COMING SOON</span></p>
+    </section>
+    <div id="interact" class="interact" hidden><span id="nearby"></span><button id="talk-button" class="primary">E · 대화하기</button></div>
+    <div id="crosshair" class="crosshair" hidden aria-hidden="true"></div>
+    <p id="look-label" class="look-label" hidden aria-live="polite"><b id="look-en"></b><span id="look-ko"></span></p>
+    <button id="decor-button" class="decor-button primary" hidden>방 꾸미기</button>
+    <section id="decor-panel" class="side-panel panel" hidden aria-label="방 꾸미기">
+      <p class="eyebrow">MY HOME</p><h2>방 꾸미기</h2>
+      <p id="decor-status" class="muted" aria-live="polite"></p>
+      <div class="decor-grid">
+        <button data-decor="bed">침대<small>bed</small></button><button data-decor="sofa">소파<small>sofa</small></button>
+        <button data-decor="armchair">안락의자<small>armchair</small></button><button data-decor="table">탁자<small>table</small></button>
+        <button data-decor="chair">의자<small>chair</small></button><button data-decor="lamp">스탠드<small>lamp</small></button>
+        <button data-decor="plant">식물<small>plant</small></button><button data-decor="bookshelf">책장<small>bookshelf</small></button>
+        <button data-decor="rug">러그<small>rug</small></button><button data-decor="tv">텔레비전<small>TV</small></button>
+      </div>
+      <p class="panel-label">벽 색</p>
+      <div class="swatches"><button data-wall="E7D9C6" style="--swatch:#E7D9C6" aria-label="벽 크림"></button><button data-wall="D7E3D6" style="--swatch:#D7E3D6" aria-label="벽 세이지"></button><button data-wall="DCE4EC" style="--swatch:#DCE4EC" aria-label="벽 하늘"></button><button data-wall="F0DCDC" style="--swatch:#F0DCDC" aria-label="벽 분홍"></button><button data-wall="CFC6B8" style="--swatch:#CFC6B8" aria-label="벽 모래"></button></div>
+      <p class="panel-label">바닥 색</p>
+      <div class="swatches"><button data-floor="B98F6A" style="--swatch:#B98F6A" aria-label="바닥 오크"></button><button data-floor="8E6B50" style="--swatch:#8E6B50" aria-label="바닥 월넛"></button><button data-floor="D9C3A0" style="--swatch:#D9C3A0" aria-label="바닥 메이플"></button><button data-floor="9AA39A" style="--swatch:#9AA39A" aria-label="바닥 회녹색"></button><button data-floor="6F7D86" style="--swatch:#6F7D86" aria-label="바닥 슬레이트"></button></div>
+      <div class="decor-actions"><button id="decor-rotate">R · 돌리기</button><button id="decor-delete">X · 치우기</button><button id="decor-cancel">Esc · 취소</button></div>
+      <small class="muted">클릭: 놓기 · 놓인 가구를 가운데 점으로 가리키고 클릭: 다시 들기 · WASD로 걸으며 위치를 잡으세요.</small>
+      <button id="decor-done" class="primary wide">완료</button>
+    </section>
+    <section id="avatar-panel" class="side-panel panel" hidden aria-label="나 꾸미기">
+      <p class="eyebrow">MY CHARACTER</p><h2>나 꾸미기</h2>
+      <p class="panel-label">피부</p>
+      <div class="swatches"><button data-avatar="skin:E3B994" style="--swatch:#E3B994" aria-label="피부 1"></button><button data-avatar="skin:F1CDB0" style="--swatch:#F1CDB0" aria-label="피부 2"></button><button data-avatar="skin:C68E62" style="--swatch:#C68E62" aria-label="피부 3"></button><button data-avatar="skin:8D5B3E" style="--swatch:#8D5B3E" aria-label="피부 4"></button></div>
+      <p class="panel-label">머리</p>
+      <div class="swatches"><button data-avatar="hair:2F2723" style="--swatch:#2F2723" aria-label="머리 검정"></button><button data-avatar="hair:504239" style="--swatch:#504239" aria-label="머리 진갈색"></button><button data-avatar="hair:8A5A3C" style="--swatch:#8A5A3C" aria-label="머리 갈색"></button><button data-avatar="hair:D2B07A" style="--swatch:#D2B07A" aria-label="머리 금발"></button><button data-avatar="hair:9AA3A8" style="--swatch:#9AA3A8" aria-label="머리 은회색"></button></div>
+      <p class="panel-label">상의</p>
+      <div class="swatches"><button data-avatar="top:D1885D" style="--swatch:#D1885D" aria-label="상의 주황"></button><button data-avatar="top:4F7A65" style="--swatch:#4F7A65" aria-label="상의 초록"></button><button data-avatar="top:3E5C8A" style="--swatch:#3E5C8A" aria-label="상의 파랑"></button><button data-avatar="top:C9A44C" style="--swatch:#C9A44C" aria-label="상의 머스터드"></button><button data-avatar="top:8C5A8E" style="--swatch:#8C5A8E" aria-label="상의 보라"></button><button data-avatar="top:EDE6D6" style="--swatch:#EDE6D6" aria-label="상의 아이보리"></button></div>
+      <p class="panel-label">하의</p>
+      <div class="swatches"><button data-avatar="bottom:596B70" style="--swatch:#596B70" aria-label="하의 회청색"></button><button data-avatar="bottom:2F3B4A" style="--swatch:#2F3B4A" aria-label="하의 남색"></button><button data-avatar="bottom:8A7A63" style="--swatch:#8A7A63" aria-label="하의 카키"></button><button data-avatar="bottom:6E4F45" style="--swatch:#6E4F45" aria-label="하의 갈색"></button><button data-avatar="bottom:D9D2C2" style="--swatch:#D9D2C2" aria-label="하의 베이지"></button></div>
+      <p class="panel-label">모자</p>
+      <div class="hat-options"><button data-avatar="hat:none">없음</button><button data-avatar="hat:cap">캡</button><button data-avatar="hat:beanie">비니</button><button data-avatar="hat:sunhat">밀짚모자</button></div>
+      <button id="avatar-done" class="primary wide">완료</button>
+    </section>
+    <div id="ride-banner" class="ride-banner panel" hidden><span class="eyebrow">TAXI</span><b id="ride-text"></b></div>
+    <p id="space-title" class="space-title" hidden></p>
+    <section id="invitation" class="invitation panel" role="dialog" aria-labelledby="invitation-title" hidden>
+      <p class="eyebrow">CONVERSATION REQUEST</p><h2 id="invitation-title"><span id="invitation-npc">Alex</span>님의 대화 요청</h2>
+      <p><span id="invitation-reason"></span> 대화를 수락하시겠습니까?</p>
+      <div class="invitation-actions"><button id="invite-decline">거절</button><button id="invite-accept" class="primary">수락하고 대화하기</button></div>
+      <small>거절하면 5분 동안 다시 요청하지 않습니다. 장소 선택에서 요청을 끌 수도 있어요.</small>
+    </section>
+    <section id="conversation" class="conversation" hidden aria-label="NPC 대화">
+      <div class="npc-card panel"><div><p class="eyebrow" id="location">CAFE</p><h2 id="npc"></h2></div><span id="phase" class="status">응답 중</span><p id="npc-text" aria-live="polite"></p><p id="word-meaning" aria-live="polite"></p><p id="npc-translation" lang="ko" aria-live="polite"></p><button id="reveal-npc-translation" class="text-button" hidden>번역 힌트 보기</button><button id="skip-voice" class="text-button">음성 건너뛰기 →</button><div class="npc-footer"><span id="provider" class="muted"></span><button id="end" class="text-button">대화 마치기</button></div></div>
+      <aside id="hint-card" class="hint-card panel"><p class="eyebrow">A LITTLE HELP</p><h3>다음 말이 막힌다면</h3><div id="hint-words" class="chips" aria-live="polite"></div><button id="reveal-sentence-hint" class="text-button">문장 힌트 보기 · 무료</button><p id="hint-sentence"></p><p id="hint-meaning" class="muted"></p><small>말하는 중엔 단어만 바뀌어요. 문장은 요청하면 볼 수 있어요.</small></aside>
+      <div class="speech-panel panel"><div class="speech-heading"><span id="speech-label" class="eyebrow">YOUR TURN</span><label>입력<select id="mode"><option value="voice">마이크 (한국어·English 자동 인식)</option><option value="text">직접 입력</option><option value="mock">개발용 샘플 발화</option></select></label></div><p id="transcript" aria-live="polite">마음속 문장을 천천히 꺼내 보세요.</p><p id="translation" class="translation" aria-live="polite"></p><div class="speech-controls"><button id="speak" class="primary">Space · 발화 시작</button><form id="text-form"><input id="utterance" maxlength="1000" placeholder="영어 또는 한국어로 입력" aria-label="발화 입력" autocomplete="off"><button type="submit">보내기 ↗</button></form></div><small id="input-note" class="muted">Space로 녹음을 시작·종료하세요. 한국어와 영어를 자동 인식합니다.</small></div>
+    </section>
+    <section id="reports" class="report-panel panel" hidden aria-label="학습 리포트"><div class="report-heading"><div><p class="eyebrow">YOUR SMALL WINS</p><h1>오늘의 대화를 담았어요.</h1></div><button id="close-reports">마을로 돌아가기 ↗</button></div><div id="report-content"></div></section>
+  </main>
+  <footer id="controls" class="controls"><span><kbd>W A S D</kbd> 이동</span><span><kbd>우클릭 + 드래그</kbd> 둘러보기</span><span><kbd>V</kbd> 시점 변경</span><span><kbd>E</kbd> 들어가기 · 앉기 · 대화</span><span><kbd>●</kbd> 가운데 점: 물체 이름</span><span id="view-label">3인칭</span></footer>
+  <div id="fade" class="fade" aria-hidden="true"></div>
+  <div id="notice" role="status" hidden></div>
+  <section id="loading" class="loading"><div class="brand-mark">lt.</div><h1>작은 여행을 준비하고 있어요.</h1><progress id="progress" max="1" value="0"></progress><p id="load-status">3D 마을 불러오는 중…</p><p>PC 브라우저에 맞춘 프로토타입입니다.</p></section>
+  <dialog id="voice-consent"><h2>마이크로 연습할까요?</h2><p>음성은 이 컴퓨터의 로컬 STT 서버로 전송해 한국어와 영어를 함께 인식합니다. 번역은 로컬 언어팩을 우선 사용합니다.</p><p>대화 기록은 이 브라우저에 저장됩니다. AI 서버 연결을 켠 경우 전사와 대화 맥락을 설정된 AI 제공자에게 전달합니다.</p><div class="dialog-actions"><button id="consent-cancel">텍스트로 연습</button><button id="consent-yes" class="primary">마이크 사용</button></div></dialog>
+  <script src="town.js?v=20261012-spaces"></script>
+  <script>
+    const script = document.createElement('script');
+    script.src = 'Build/WebGL.loader.js';
+    script.onerror = () => { document.getElementById('load-status').textContent = '실행 파일을 불러오지 못했습니다. 서버와 빌드 경로를 확인한 뒤 새로고침해 주세요.'; };
+    script.onload = () => createUnityInstance(document.getElementById('unity-canvas'), {
+      dataUrl: 'Build/WebGL.data', frameworkUrl: 'Build/WebGL.framework.js', codeUrl: 'Build/WebGL.wasm',
+      streamingAssetsUrl: 'StreamingAssets', companyName: 'SSAFY A305', productName: 'Language Town', productVersion: '0.1.0',
+      matchWebGLToCanvasSize: true, devicePixelRatio: Math.min(window.devicePixelRatio, 1.5)
+    }, progress => { document.getElementById('progress').value = progress; }).then(instance => {
+      window.languageTown.attach(instance); document.getElementById('loading').hidden = true;
+    }).catch(() => { document.getElementById('load-status').textContent = '3D 실행에 실패했습니다. WebGL을 지원하는 PC 브라우저에서 다시 시도해 주세요.'; });
+    document.body.appendChild(script);
+  </script>
+</body></html>

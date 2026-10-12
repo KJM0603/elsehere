@@ -13,6 +13,10 @@ __pycache__/
 **/[Ll]ogs/
 **/[Uu]ser[Ss]ettings/
 **/[Bb]uilds/
+# The prototype WebGL build is committed so teammates can run it without Unity.
+!frontend/unity/Builds/
+frontend/unity/Builds/*
+!frontend/unity/Builds/WebGL/
 **/.vs/
 *.csproj
 *.sln
