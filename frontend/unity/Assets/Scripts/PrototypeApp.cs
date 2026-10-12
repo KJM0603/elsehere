@@ -15,9 +15,11 @@ namespace LanguageTown
         public Turn[] turns;
         public SessionReport report;
         public ReportArchive archive;
-        public bool firstPerson, useApi, streetInvitationsEnabled;
+        public bool firstPerson, useApi, streetInvitationsEnabled, sitting;
         public string invitationNpc, invitationReason;
         public int speechId;
+        public string space, actionLabel, lookEn, lookKo, holding, wall, floor, rideDestination;
+        public AvatarStyle avatar;
     }
     [Serializable] public class CoachRequest
     {
@@ -38,7 +40,7 @@ namespace LanguageTown
         private int generation, hintGeneration, speechId, utteranceId;
         private Hint hint;
         private SessionReport selectedReport;
-        private string apiBase;
+        private string apiBase, rideTarget = "";
 
         #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern void TownPublish(string json);
@@ -59,16 +61,48 @@ namespace LanguageTown
         }
         private void Update()
         {
-            world.Tick(screen == "explore" && !browserFocused);
+            world.Tick((screen == "explore" || screen == "decorate") && !browserFocused);
+            if (screen == "ride" && world.TickRide(Time.deltaTime))
+            { screen = "explore"; notice = PlaceTitle(rideTarget) + "에 도착했어요. 문 앞에서 E를 누르면 들어가요."; }
             if (screen == "explore" && world.TryStartStreetEncounter(!browserFocused)) { screen = "invite"; notice = ""; }
+            if (screen == "decorate") UpdateDecor();
             if (!browserFocused)
             {
                 if (screen == "explore" && Input.GetKeyDown(KeyCode.E)) Interact();
                 if (screen == "talk" && Input.GetKeyDown(KeyCode.Space) && inputMode == "mock") ToggleMock();
                 if (Input.GetKeyDown(KeyCode.Escape))
-                { if (screen == "talk") EndSession(); else if (screen == "invite") DeclineInvitation(); else screen = "explore"; }
+                {
+                    if (screen == "talk") EndSession();
+                    else if (screen == "invite") DeclineInvitation();
+                    else if (screen == "decorate") { if (world.Decor.Holding != "") world.Decor.Cancel(); else EndDecor(); }
+                    else if (screen == "avatar") EndAvatar();
+                    else if (screen == "reports") { screen = "explore"; selectedReport = null; }
+                }
             }
             if (Time.unscaledTime >= nextPublish) { nextPublish = Time.unscaledTime + .1f; Publish(); }
+        }
+        // Decorating: the centre dot aims the held furniture; a click places it or picks up what the dot points at.
+        private void UpdateDecor()
+        {
+            var decor = world.Decor;
+            if (decor.Holding != "") decor.Aim(world.CentreRay());
+            if (browserFocused) return;
+            if (Input.GetMouseButtonDown(0))
+            {
+                if (decor.Holding != "") decor.Place();
+                else if (!decor.Pick(world.PointedTransform())) notice = "옮길 가구를 가운데 점으로 가리킨 뒤 클릭하세요.";
+                else notice = "";
+            }
+            if (Input.GetKeyDown(KeyCode.R)) decor.Rotate();
+            if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Backspace) || Input.GetKeyDown(KeyCode.X)) decor.Delete();
+            if (decor.Error != "") notice = decor.Error;
+        }
+        private void EndDecor() { world.Decor.Place(); screen = "explore"; notice = world.Decor.Error; }
+        private void StartAvatar() { world.StandUp(); world.AvatarView(true); screen = "avatar"; notice = ""; }
+        private void EndAvatar() { world.AvatarView(false); screen = "explore"; }
+        private static string PlaceTitle(string id)
+        {
+            return id == "Cafe" ? "Willow Cafe" : id == "Restaurant" ? "Olive Kitchen" : id == "Airport" ? "공항" : id == "Home" ? "집" : id;
         }
         public void OnBrowserCommand(string json)
         {
@@ -78,7 +112,24 @@ namespace LanguageTown
             switch (command.action)
             {
                 case "focus": browserFocused = command.value == "true"; break;
-                case "travel": if (screen == "explore") world.Travel(command.value); break;
+                case "travel": if (screen == "explore") { world.StandUp(); world.Travel(command.value); notice = ""; } break;
+                case "decor-start": if (screen == "explore" && world.Space == "Home") { world.StandUp(); screen = "decorate"; notice = ""; } break;
+                case "decor-end": if (screen == "decorate") EndDecor(); break;
+                case "decor-add": if (screen == "decorate") { world.Decor.Add(command.value); notice = world.Decor.Error; } break;
+                case "decor-rotate": if (screen == "decorate") world.Decor.Rotate(); break;
+                case "decor-delete": if (screen == "decorate") world.Decor.Delete(); break;
+                case "decor-cancel": if (screen == "decorate") world.Decor.Cancel(); break;
+                case "decor-wall": if (screen == "decorate") world.Decor.SetWall(command.value); break;
+                case "decor-floor": if (screen == "decorate") world.Decor.SetFloor(command.value); break;
+                case "avatar-start": if (screen == "explore") StartAvatar(); break;
+                case "avatar-done": if (screen == "avatar") EndAvatar(); break;
+                case "avatar-set":
+                    if (screen == "avatar" && AvatarWardrobe.Set(world.Style, command.value))
+                    {
+                        world.ApplyStyle();
+                        notice = AvatarWardrobe.Save(world.Style) ? "" : "브라우저 저장소를 쓸 수 없어 이번 방문에서만 바뀐 모습이 유지돼요.";
+                    }
+                    break;
                 case "talk": if (screen == "explore") Interact(); break;
                 case "difficulty": if (screen == "explore" && Enum.TryParse(command.value, out Difficulty level)) difficulty = level; break;
                 case "api": if (screen == "explore") useApi = command.value == "true"; break;
@@ -96,20 +147,34 @@ namespace LanguageTown
                 case "end": if (screen == "talk") EndSession(); break;
                 case "reports": if (screen == "explore") { screen = "reports"; selectedReport = null; } break;
                 case "report": if (screen == "reports") selectedReport = store.Archive.reports.Find(r => r.id == command.value); break;
-                case "close": if (screen == "reports") { screen = "explore"; selectedReport = null; } break;
+                case "close":
+                    if (screen == "avatar") EndAvatar();
+                    else if (screen == "decorate") EndDecor();
+                    else if (screen == "reports") { screen = "explore"; selectedReport = null; }
+                    break;
             }
             Publish();
         }
         private void Interact()
         {
-            if (world.Nearby == "Home") { screen = "reports"; selectedReport = null; return; }
-            if (world.Nearby == "") { notice = "Walk into a place, or use the travel buttons."; return; }
-            BeginConversation(world.Nearby);
+            var action = world.Action;
+            switch (action.Kind)
+            {
+                case "enter": world.Enter(action.Target); notice = ""; break;
+                case "exit": world.Exit(); notice = ""; break;
+                case "talk": BeginConversation(action.Target); break;
+                case "taxi": BeginConversation("Taxi"); break;
+                case "sit": world.SitDown(action.Seat); notice = ""; break;
+                case "stand": world.StandUp(); break;
+                case "reports": screen = "reports"; selectedReport = null; break;
+                case "avatar": StartAvatar(); break;
+                default: notice = "문, 사람, 의자, 택시 가까이 가면 E로 할 수 있는 일이 나타나요."; break;
+            }
         }
         private void BeginConversation(string location)
         {
             conversation.Begin(location, difficulty); screen = "talk"; generation++; notice = "";
-            world.ConversationView(true, location == "Street"); hint = conversation.Recommend(); NewSpeech();
+            world.ConversationView(true, location); hint = conversation.Recommend(); NewSpeech();
         }
         private void DeclineInvitation()
         {
@@ -140,6 +205,7 @@ namespace LanguageTown
         private string Sample()
         {
             if (conversation.Location == "Street") return "The cafe is across the square on your left.";
+            if (conversation.Location == "Taxi") return conversation.Stage == "confirm" ? "Yes, that's right. Thank you." : "To Olive Kitchen, please.";
             if (conversation.Stage == "confirm") return "Yes, that's correct. Thank you.";
             if (conversation.Stage == "payment") return conversation.Location == "Airport" ? "My gate is B12." : "By card, please.";
             if (conversation.Location == "Cafe") return conversation.Item == "" ? "I'd like a hot latte for here, please." : conversation.Option == "" ? "Hot, please." : "For here, please.";
@@ -219,19 +285,27 @@ namespace LanguageTown
         {
             generation++; utteranceId++; hintGeneration++; speechId++; selectedReport = conversation.Finish();
             if (!store.Save(selectedReport)) notice = store.Error;
-            screen = "reports"; world.ConversationView(false); world.EndStreetEncounter();
+            world.ConversationView(false); world.EndStreetEncounter();
+            // A confirmed taxi trip continues as a ride instead of opening the report.
+            if (conversation.Location == "Taxi" && selectedReport.success && world.StartRide(conversation.TaxiDestination))
+            { rideTarget = conversation.TaxiDestination; screen = "ride"; selectedReport = null; return; }
+            screen = "reports";
         }
         private void Publish()
         {
             if (store == null) return;
             var state = new ViewState { screen = screen, location = conversation.Location ?? "Town Square", npc = conversation.Npc ?? "",
                 phase = conversation.Phase.ToString(), partial = conversation.Partial, stage = conversation.Stage, summary = conversation.Summary(),
-                difficulty = difficulty.ToString(), nearby = world.Nearby, notice = notice, provider = provider, inputMode = inputMode,
+                difficulty = difficulty.ToString(), nearby = world.Action.Name, notice = notice, provider = provider, inputMode = inputMode,
                 hint = hint ?? new Hint(), turns = conversation.Turns.ToArray(), report = selectedReport, archive = store.Archive,
                 firstPerson = world.FirstPerson, useApi = useApi, speechId = speechId,
                 streetInvitationsEnabled = world.StreetInvitationsEnabled,
                 invitationNpc = screen == "invite" ? "Alex" : "",
-                invitationReason = screen == "invite" ? "Willow Cafe로 가는 길을 찾고 있어요." : "" };
+                invitationReason = screen == "invite" ? "Willow Cafe로 가는 길을 찾고 있어요." : "",
+                space = world.Space, sitting = world.Sitting, actionLabel = screen == "explore" ? world.Action.Label : "",
+                lookEn = world.Looked?.En ?? "", lookKo = world.Looked?.Ko ?? "",
+                holding = world.Decor.Holding, wall = world.Decor.Layout.wall, floor = world.Decor.Layout.floor,
+                avatar = world.Style, rideDestination = screen == "ride" ? PlaceTitle(rideTarget) : "" };
             string json = JsonUtility.ToJson(state); if (json == lastJson) return; lastJson = json; TownPublish(json);
         }
         #if !UNITY_WEBGL || UNITY_EDITOR
@@ -244,12 +318,29 @@ namespace LanguageTown
             GUILayout.Label("LANGUAGE TOWN  /  " + screen.ToUpperInvariant());
             if (screen == "explore")
             {
-                GUILayout.Label("WASD move · hold right mouse to look · V camera · E talk");
-                foreach (var place in new[] { "Cafe", "Restaurant", "Airport", "Home" })
+                GUILayout.Label("WASD move · hold right mouse to look · V camera · E interact");
+                foreach (var place in TownWorld.PlaceIds)
                     if (GUILayout.Button("Travel to " + place)) world.Travel(place);
-                GUILayout.Label("Nearby: " + world.Nearby);
-                if (GUILayout.Button("Interact")) Interact();
+                if (GUILayout.Button("Back to the street")) world.Travel("Town");
+                GUILayout.Label("Space: " + world.Space + " · " + world.Action.Name + " " + world.Action.Label);
+                GUILayout.Label("Centre dot: " + (world.Looked == null ? "-" : world.Looked.En + " / " + world.Looked.Ko));
+                if (GUILayout.Button("Interact (E)")) Interact();
+                if (world.Space == "Home" && GUILayout.Button("Decorate room")) { world.StandUp(); screen = "decorate"; }
+                if (GUILayout.Button("Style my character")) StartAvatar();
                 if (GUILayout.Button("Reports")) screen = "reports";
+            }
+            else if (screen == "ride") GUILayout.Label("Riding a taxi to " + PlaceTitle(rideTarget) + "...");
+            else if (screen == "decorate")
+            {
+                GUILayout.Label("Holding: " + world.Decor.Holding + " · click places, R rotates, X deletes");
+                foreach (var type in HomeDecor.Types) if (GUILayout.Button("Add " + type)) world.Decor.Add(type);
+                if (GUILayout.Button("Done")) EndDecor();
+            }
+            else if (screen == "avatar")
+            {
+                foreach (var hat in AvatarWardrobe.Hats)
+                    if (GUILayout.Button("Hat: " + hat) && AvatarWardrobe.Set(world.Style, "hat:" + hat)) world.ApplyStyle();
+                if (GUILayout.Button("Done")) EndAvatar();
             }
             else if (screen == "invite")
             {

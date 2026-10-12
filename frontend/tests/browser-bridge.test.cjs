@@ -11,6 +11,7 @@ function fixture(options = {}) {
   const storage = new Map(options.storage || []);
   class Element {
     constructor(tagName = 'DIV') { this.tagName = tagName; this.children = []; this._textContent = ''; this.value = ''; this.hidden = false; }
+    get classList() { const set = (this._classes ||= new Set()); return {add: c => set.add(c), remove: c => set.delete(c), contains: c => set.has(c)}; }
     get textContent() { return this._textContent + this.children.map(child => child.textContent).join(''); }
     set textContent(value) { this._textContent = value; this.children = []; }
     append(...items) { this.children.push(...items); }
@@ -322,4 +323,80 @@ test('yesterday’s hint use resets and a failed translation does not spend a hi
   f.get('reveal-npc-translation').onclick(); await flush(); await flush();
   assert.match(f.get('npc-translation').textContent, /사용할 수 없어요/);
   assert.match(f.get('reveal-npc-translation').textContent, /오늘 5회 남음/);
+});
+
+test('exploring shows the nearest action and the English and Korean name under the centre dot', () => {
+  const f = fixture();
+  f.receive({screen:'explore',space:'Town',nearby:'Willow Cafe',actionLabel:'E · 들어가기',lookEn:'door',lookKo:'문'});
+  assert.equal(f.get('interact').hidden, false);
+  assert.equal(f.get('talk-button').textContent, 'E · 들어가기');
+  assert.equal(f.get('crosshair').hidden, false);
+  assert.equal(f.get('look-label').hidden, false);
+  assert.equal(f.get('look-en').textContent + ' ' + f.get('look-ko').textContent, 'door 문');
+  f.receive({screen:'explore',space:'Town',nearby:'',actionLabel:'',lookEn:'',lookKo:''});
+  assert.equal(f.get('interact').hidden, true);
+  assert.equal(f.get('look-label').hidden, true);
+  f.get('talk-button').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'talk',value:''});
+});
+
+test('moving to a separate space fades the view and names the new place', () => {
+  const f = fixture();
+  f.receive({screen:'explore',space:'Town',actionLabel:''});
+  assert.equal(f.get('fade').classList.contains('on'), false);
+  f.receive({screen:'explore',space:'Cafe',actionLabel:''});
+  assert.equal(f.get('fade').classList.contains('on'), true);
+  assert.equal(f.get('space-title').textContent, 'Willow Cafe');
+  assert.equal(f.get('space-title').hidden, false);
+  f.runTimers();
+  assert.equal(f.get('fade').classList.contains('on'), false);
+  assert.equal(f.get('space-title').hidden, true);
+});
+
+test('a taxi ride hides walking controls and shows the destination', () => {
+  const f = fixture();
+  f.receive({screen:'ride',space:'Town',rideDestination:'Olive Kitchen',actionLabel:''});
+  assert.equal(f.get('ride-banner').hidden, false);
+  assert.match(f.get('ride-text').textContent, /Olive Kitchen/);
+  assert.equal(f.get('crosshair').hidden, true);
+  assert.equal(f.get('controls').hidden, true);
+  assert.equal(f.get('reports-button').disabled, true);
+});
+
+test('home offers decorating and the decorate panel reports the held furniture', () => {
+  const f = fixture();
+  f.receive({screen:'explore',space:'Home',actionLabel:''});
+  assert.equal(f.get('decor-button').hidden, false);
+  f.get('decor-button').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'decor-start',value:''});
+  f.receive({screen:'decorate',space:'Home',holding:'sofa',wall:'E7D9C6',floor:'B98F6A'});
+  assert.equal(f.get('decor-panel').hidden, false);
+  assert.equal(f.get('crosshair').hidden, false);
+  assert.match(f.get('decor-status').textContent, /소파/);
+  f.get('decor-rotate').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'decor-rotate',value:''});
+  f.get('decor-done').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'decor-end',value:''});
+  f.receive({screen:'explore',space:'Cafe',actionLabel:''});
+  assert.equal(f.get('decor-button').hidden, true);
+});
+
+test('character styling opens from the top bar and closes with done', () => {
+  const f = fixture();
+  f.receive({screen:'explore',space:'Town',actionLabel:''});
+  f.get('avatar-button').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'avatar-start',value:''});
+  f.receive({screen:'avatar',space:'Town',avatar:{skin:'E3B994',hair:'504239',top:'D1885D',bottom:'596B70',hat:'cap'}});
+  assert.equal(f.get('avatar-panel').hidden, false);
+  assert.equal(f.get('avatar-button').hidden, true);
+  f.get('avatar-done').onclick();
+  assert.deepEqual(f.sent.at(-1), {action:'avatar-done',value:''});
+});
+
+test('taxi report suggests destination phrases', () => {
+  const f = fixture();
+  f.receive({screen:'reports',report:{id:'taxi',location:'Taxi',success:false,userTurns:1,durationSeconds:8,
+    averageLatencyMs:1,difficulty:'Beginner',feedback:'Session ended.',practicedExpressions:[],turns:[]}});
+  const content = f.get('report-content').children.map(child => child.textContent).join(' ');
+  assert.match(content, /To the airport, please/);
 });

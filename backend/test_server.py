@@ -49,6 +49,11 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(coach.complete("dialogue", data)["text"], "Where is Willow Cafe?")
         self.assertEqual(coach.complete("recommend", data)["provider"], "local")
 
+    def test_taxi_ride_is_valid_for_dialogue(self):
+        data = request_data(location="Taxi", stage="confirm", summary="Tell the driver where to go. Destination: the airport.",
+                            fallback="To the airport? That will be $8. Is that right?")
+        self.assertEqual(coach.complete("dialogue", data)["text"], "To the airport? That will be $8. Is that right?")
+
     def response(self, content, usage=None):
         os.environ["LLM_MODEL"] = "test-model"
         return patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(content)}}], "usage": usage}).encode()))

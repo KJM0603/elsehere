@@ -37,6 +37,7 @@ Content-Type: application/json. 최대 128 KiB, 최대 120개 turn, 문자열당
 }
 ```
 
+`location`은 `Cafe`, `Restaurant`, `Airport`, `Street`, `Taxi` 중 하나다.
 Unity 상태 머신이 목표/주문을 소유한다. dialogue는 canonical fallback을 바탕으로
 NPC 문구만 생성한다. recommend는 부분 발화를 받으며 주문/대화 이력을 변경하지 않는다.
 서버는 최근 16개 turn과 현재 상태를 제공자에 전달한다.

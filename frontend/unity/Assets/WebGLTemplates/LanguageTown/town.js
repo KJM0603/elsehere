@@ -8,6 +8,9 @@
   let wordMeaningRevision = 0, wordMeaningTimer;
   let hintTurnKey = '', hintWordTimer, hintWordRevision = 0, hintSourceKey = '', shownHintWords = '', sentenceHintShown = false;
   let submittedTranslation = null;
+  let placeKey = '', fadeTimer, titleTimer;
+  const SPACE_TITLES = {Town:'Main Street', Cafe:'Willow Cafe', Restaurant:'Olive Kitchen', Airport:'Departures', Home:'My Home'};
+  const DECOR_NAMES = {bed:'침대', sofa:'소파', armchair:'안락의자', table:'탁자', chair:'의자', lamp:'스탠드', plant:'식물', bookshelf:'책장', rug:'러그', tv:'텔레비전'};
   const wordMeanings = new Map();
   const DAILY_HINT_LIMIT = 5, HINT_STORAGE_KEY = 'language-town-daily-npc-hints-v1';
   const translators = {}, translatorFailed = new Set();
@@ -284,7 +287,9 @@
     [[r.userTurns, '내가 말한 횟수'], [Math.round(r.durationSeconds) + 's', '학습 시간'], [Math.round(r.averageLatencyMs) + 'ms', '평균 응답 처리 시간'], [r.difficulty, '도움의 정도']].forEach(([value, label]) => {
       const metric = node('div', null, 'metric'); metric.append(node('b', value), node('span', label)); metrics.append(metric);
     }); root.append(metrics, node('p', r.feedback, 'feedback'));
-    root.append(node('p', '연습한 표현: ' + (r.practicedExpressions?.join(' · ') || (r.location === 'Street' ? '다음에는 across the square, on your left처럼 명확히 길을 알려 주세요.' : '다음에는 please, Could I have…를 사용해 보세요.')), 'muted'));
+    const nextTime = r.location === 'Street' ? '다음에는 across the square, on your left처럼 명확히 길을 알려 주세요.' :
+      r.location === 'Taxi' ? '다음에는 To the airport, please처럼 목적지를 또렷하게 말해 보세요.' : '다음에는 please, Could I have…를 사용해 보세요.';
+    root.append(node('p', '연습한 표현: ' + (r.practicedExpressions?.join(' · ') || nextTime), 'muted'));
     root.append(node('p', '발음 점수는 평가하지 않았습니다. 로컬 응답 시간은 실제 AI 성능 지표가 아닙니다. 기록은 이 브라우저에 최대 20개 저장됩니다.', 'muted'));
     const exportButton = node('button', '리포트 JSON 내려받기 ↓'); exportButton.onclick = () => {
       const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], {type: 'application/json'}));
@@ -295,13 +300,50 @@
       turn.append(node('b', t.role === 'user' ? 'YOU' : r.npc), node('p', t.text), node('small', t.source + (t.latencyMs > 0 ? ' · ' + Math.round(t.latencyMs) + ' ms' : ''))); history.append(turn); });
     root.append(history);
   }
+  // A short fade marks every move between separate spaces, including the taxi ride.
+  function renderSpace(s, old) {
+    const key = s.screen === 'ride' ? 'ride' : s.space || 'Town';
+    if (old && key !== placeKey) {
+      const fade = $('fade'); fade.classList?.add('on'); clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(() => fade.classList?.remove('on'), 90);
+      if (key !== 'ride' && SPACE_TITLES[key]) {
+        text('space-title', SPACE_TITLES[key]); $('space-title').hidden = false; clearTimeout(titleTimer);
+        titleTimer = setTimeout(() => { $('space-title').hidden = true; }, 1800);
+      }
+    }
+    placeKey = key;
+  }
+  function renderLook(s) {
+    const roaming = s.screen === 'explore' || s.screen === 'decorate';
+    $('crosshair').hidden = !roaming;
+    $('look-label').hidden = !roaming || !s.lookEn;
+    text('look-en', s.lookEn); text('look-ko', s.lookKo);
+  }
+  function renderStudio(s) {
+    $('decor-button').hidden = s.screen !== 'explore' || s.space !== 'Home';
+    $('decor-panel').hidden = s.screen !== 'decorate';
+    $('avatar-panel').hidden = s.screen !== 'avatar';
+    $('ride-banner').hidden = s.screen !== 'ride';
+    text('ride-text', s.rideDestination ? `목적지 · ${s.rideDestination}` : '');
+    text('decor-status', s.holding ? `${DECOR_NAMES[s.holding] || s.holding} 옮기는 중 · 클릭해서 놓기 · R 돌리기` :
+      '가구를 고르거나, 놓인 가구를 가운데 점으로 가리키고 클릭하세요.');
+    document.querySelectorAll('[data-wall]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wall === s.wall)));
+    document.querySelectorAll('[data-floor]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.floor === s.floor)));
+    document.querySelectorAll('[data-avatar]').forEach(b => {
+      const [part, value] = b.dataset.avatar.split(':');
+      b.setAttribute('aria-pressed', String(String(s.avatar?.[part] || '').toUpperCase() === value.toUpperCase()));
+    });
+  }
   function receive(s) {
     const old = state; state = s;
+    renderSpace(s, old); renderLook(s); renderStudio(s);
     renderMenu(); $('conversation').hidden = s.screen !== 'talk'; $('reports').hidden = s.screen !== 'reports';
     $('invitation').hidden = s.screen !== 'invite';
-    $('controls').hidden = s.screen !== 'explore'; $('interact').hidden = s.screen !== 'explore' || !s.nearby;
-    $('reports-button').disabled = s.screen === 'talk' || s.screen === 'invite';
-    text('nearby', s.nearby); text('talk-button', s.nearby === 'Home' ? 'E · 학습 기록 보기' : 'E · 대화 시작');
+    $('controls').hidden = s.screen !== 'explore' && s.screen !== 'decorate';
+    $('interact').hidden = s.screen !== 'explore' || !s.actionLabel;
+    $('reports-button').disabled = s.screen !== 'explore' && s.screen !== 'reports';
+    $('avatar-button').hidden = s.screen !== 'explore';
+    text('nearby', s.nearby); text('talk-button', s.actionLabel || 'E · 대화하기');
     text('view-label', s.firstPerson ? '1인칭' : '3인칭');
     $('difficulty').value = s.difficulty; $('api').checked = s.useApi;
     $('invitations').checked = s.streetInvitationsEnabled !== false;
@@ -419,7 +461,16 @@
   $('consent-cancel').onclick = () => { $('voice-consent').close(); send('mode', 'text'); };
   document.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => { menuOpen = false; renderMenu(); send('travel', b.dataset.travel); $('unity-canvas').focus(); });
   $('menu-button').onclick = () => { menuOpen = !menuOpen; renderMenu(); if (!menuOpen) $('unity-canvas').focus(); };
-  $('talk-button').onclick = () => send('talk'); $('reports-button').onclick = () => send('reports');
+  $('talk-button').onclick = () => { send('talk'); $('unity-canvas').focus(); }; $('reports-button').onclick = () => send('reports');
+  // Panel clicks hand keyboard focus back to the 3D view so R, X, Esc and WASD keep working.
+  const command = (action, value) => () => { send(action, value); $('unity-canvas').focus(); };
+  $('avatar-button').onclick = command('avatar-start'); $('avatar-done').onclick = command('avatar-done');
+  $('decor-button').onclick = command('decor-start'); $('decor-done').onclick = command('decor-end');
+  $('decor-rotate').onclick = command('decor-rotate'); $('decor-delete').onclick = command('decor-delete'); $('decor-cancel').onclick = command('decor-cancel');
+  document.querySelectorAll('[data-decor]').forEach(b => b.onclick = command('decor-add', b.dataset.decor));
+  document.querySelectorAll('[data-wall]').forEach(b => b.onclick = command('decor-wall', b.dataset.wall));
+  document.querySelectorAll('[data-floor]').forEach(b => b.onclick = command('decor-floor', b.dataset.floor));
+  document.querySelectorAll('[data-avatar]').forEach(b => b.onclick = () => send('avatar-set', b.dataset.avatar));
   $('close-reports').onclick = () => { send('close'); $('unity-canvas').focus(); }; $('brand').onclick = event => { event.preventDefault(); menuOpen = true; send('close'); renderMenu(); };
   $('difficulty').onchange = event => send('difficulty', event.target.value);
   $('api').onchange = event => send('api', event.target.checked);
