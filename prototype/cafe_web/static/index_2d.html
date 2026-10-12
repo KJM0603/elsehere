@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카페 롤플레이</title>
+<style>
+  :root {
+    --bg: #2b211c; --panel: #fffaf3; --ink: #2d2622; --muted: #8a7c70; --line: #eadfd2;
+    --accent: #c8743a; --accent-ink: #fff; --npc: #f1e6d8; --me: #c8743a; --ok: #3e8e5a; --err: #b5443b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+  #app { display: flex; height: 100vh; }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; min-width: 0; }
+  canvas { width: 100%; max-height: 100%; aspect-ratio: 960 / 600; object-fit: contain;
+    border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.45); background: #e9d9c4; cursor: pointer; }
+
+  #panel { width: 400px; max-width: 100%; background: var(--panel); display: none; flex-direction: column;
+    border-left: 1px solid #00000022; }
+  #panel.open { display: flex; }
+  .ph { padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+  .ph-top { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; flex: none; border: 2px solid #fff;
+    box-shadow: 0 1px 3px #0003; }
+  .ph-name { font-weight: 700; font-size: 16px; }
+  .ph-role { color: var(--muted); font-size: 12px; }
+  .ph-actions { margin-left: auto; display: flex; gap: 6px; }
+  .icon-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; width: 34px; height: 34px;
+    cursor: pointer; font-size: 16px; }
+  .icon-btn:hover { background: #f6eee4; }
+  .mission { margin-top: 10px; font-size: 13px; background: #f6eee4; border-radius: 8px; padding: 8px 10px;
+    display: flex; gap: 8px; align-items: flex-start; }
+  .badge { flex: none; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    background: #e3d5c4; color: #6b5b4d; }
+  .badge.done { background: var(--ok); color: #fff; }
+  .msg.me.warn { background: var(--err); }
+  .correction { align-self: flex-end; max-width: 85%; margin-top: -6px; font-size: 13px; line-height: 1.45;
+    background: #fff; border: 1px dashed #d9c3ad; border-radius: 10px; padding: 6px 10px; }
+  .correction.good { border-style: solid; border-color: #cfe3d4; color: var(--ok); font-size: 12px; padding: 3px 9px; }
+  .correction .c-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .correction mark { background: #ffe2a8; border-radius: 3px; padding: 0 2px; }
+  .coach-warn { display: none; font-size: 12px; line-height: 1.5; color: #8a2e26; background: #fbeeec;
+    border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; }
+  .step { line-height: 1.6; color: #6b5b4d; }
+  .step.ok { color: var(--ok); font-weight: 600; }
+
+  #log { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; }
+  .msg.npc { background: var(--npc); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.me { background: var(--me); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg .say { border: 0; background: none; cursor: pointer; padding: 0 0 0 6px; font-size: 13px; opacity: .6; }
+  .msg .say:hover { opacity: 1; }
+  .meta { align-self: flex-start; font-size: 11px; color: var(--muted); margin-top: -4px; }
+  .thinking { align-self: flex-start; color: var(--muted); font-size: 13px; }
+  .error { align-self: stretch; color: var(--err); font-size: 12px; background: #fbeeec; border-radius: 8px;
+    padding: 8px 10px; }
+  .success { align-self: stretch; text-align: center; font-weight: 700; color: #fff; background: var(--ok);
+    border-radius: 10px; padding: 10px; animation: pop .35s ease-out; }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  #coach { border-top: 1px solid var(--line); padding: 10px 16px; background: #fff; display: none; }
+  #coach.show { display: block; }
+  .coach-title { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid #ead2bd; background: #fdf4ec; border-radius: 99px; padding: 6px 11px; font-size: 13px;
+    cursor: pointer; text-align: left; }
+  .chip:hover { background: #f8e4d2; }
+  .kw { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .kw b { color: var(--ink); font-weight: 600; }
+
+  .input { display: flex; gap: 6px; padding: 10px 12px 14px; border-top: 1px solid var(--line); }
+  .input input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    font-size: 14px; outline: none; background: #fff; }
+  .input input:focus { border-color: var(--accent); }
+  .btn { border: 0; border-radius: 10px; padding: 0 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  #mic.rec { background: var(--err); color: #fff; border-color: var(--err); }
+
+  @media (max-width: 860px) {
+    #app { flex-direction: column; }
+    #stage { flex: none; padding: 8px; }
+    canvas { width: auto; max-width: 100%; height: 45vh; }
+    #panel { width: 100%; flex: 1; min-height: 0; border-left: 0; border-top: 1px solid #00000022; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="cv" width="960" height="600"></canvas></div>
+  <aside id="panel" aria-label="대화">
+    <div class="ph">
+      <div class="ph-top">
+        <div class="avatar" id="pAvatar"></div>
+        <div><div class="ph-name" id="pName"></div><div class="ph-role" id="pRole"></div></div>
+        <div class="ph-actions">
+          <button class="icon-btn" id="tts" title="NPC 음성 켜기/끄기">🔊</button>
+          <button class="icon-btn" id="close" title="대화 끝내기 (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="mission"><span class="badge" id="pBadge">미션</span><span id="pMission"></span></div>
+    </div>
+    <div id="log"></div>
+    <div id="coach">
+      <div class="coach-warn" id="warn"></div>
+      <div class="coach-title">💡 이렇게 말해 보세요 <span style="font-weight:400;color:var(--muted)">(눌러서 바로 말하기)</span></div>
+      <div class="chips" id="say"></div>
+      <div class="kw" id="kw"></div>
+    </div>
+    <form class="input" id="form">
+      <button type="button" class="icon-btn" id="mic" title="영어로 말하기">🎤</button>
+      <input id="text" autocomplete="off" placeholder="영어로 말해 보세요 (한국어 섞어도 OK)">
+      <button class="btn" id="send">보내기</button>
+    </form>
+  </aside>
+</div>
+
+<script>
+const W = 960, H = 600;
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+
+// ---------- 맵 ----------
+const WALL = 20;
+const tables = [{x: 610, y: 200}, {x: 800, y: 200}, {x: 610, y: 420}, {x: 800, y: 420}];
+const obstacles = [
+  {t: "rect", x: 0, y: 0, w: W, h: WALL}, {t: "rect", x: 0, y: 0, w: WALL, h: H},
+  {t: "rect", x: W - WALL, y: 0, w: WALL, h: H},
+  {t: "rect", x: 0, y: H - WALL, w: 420, h: WALL}, {t: "rect", x: 540, y: H - WALL, w: 420, h: WALL},
+  {t: "rect", x: 70, y: 110, w: 360, h: 46},            // 카운터
+  {t: "rect", x: WALL, y: WALL, w: 426, h: 136},         // 카운터 안쪽 (직원 공간, 못 들어감)
+  {t: "rect", x: WALL, y: WALL, w: 40, h: 40},           // 화분들
+  {t: "rect", x: W - 60, y: WALL, w: 40, h: 40},
+  {t: "rect", x: WALL, y: H - 60, w: 40, h: 40},
+  {t: "rect", x: W - 60, y: H - 60, w: 40, h: 40},
+  {t: "rect", x: 70, y: 300, w: 150, h: 70},            // 소파 테이블
+  ...tables.map(tb => ({t: "circle", x: tb.x, y: tb.y, r: 32})),
+];
+
+const npcVisual = {
+  barista: {x: 250, y: 80, color: "#5b8c6e", hair: "#3a2a20", apron: true},
+  customer: {x: 800 + 46, y: 200, color: "#4a6fa5", hair: "#c9a36a"},
+  staff: {x: 380, y: 430, color: "#a25b8c", hair: "#2a2a2a", apron: true},
+};
+let npcs = {};              // 서버에서 받은 NPC 정보 + 화면 위치 + 대화 상태
+let model = "";
+
+const me = {x: 480, y: 545, r: 14, dir: -Math.PI / 2, target: null};
+const keys = {};
+let talking = null;         // 대화 중인 npc id
+
+function circleHitsRect(cx, cy, r, o) {
+  const nx = Math.max(o.x, Math.min(cx, o.x + o.w)), ny = Math.max(o.y, Math.min(cy, o.y + o.h));
+  return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+}
+function blocked(x, y) {
+  for (const o of obstacles) {
+    if (o.t === "rect" ? circleHitsRect(x, y, me.r, o) : Math.hypot(x - o.x, y - o.y) < me.r + o.r) return true;
+  }
+  for (const n of Object.values(npcs)) if (Math.hypot(x - n.x, y - n.y) < me.r + 16) return true;
+  return y > H + 5;
+}
+function nearestNpc() {
+  let best = null, bd = 1e9;
+  for (const [id, n] of Object.entries(npcs)) {
+    const d = Math.hypot(me.x - n.x, me.y - n.y) - (id === "barista" ? 50 : 0); // 카운터 너머라 거리 보정
+    if (d < 70 && d < bd) { best = id; bd = d; }
+  }
+  return best;
+}
+
+// ---------- 입력 ----------
+addEventListener("keydown", e => {
+  if (talking) { if (e.key === "Escape") closeTalk(); return; }
+  keys[e.key.toLowerCase()] = true;
+  if ((e.key === " " || e.key.toLowerCase() === "e") && nearestNpc()) { e.preventDefault(); openTalk(nearestNpc()); }
+  if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+cv.addEventListener("click", e => {
+  if (talking) return;
+  const b = cv.getBoundingClientRect();
+  const x = (e.clientX - b.left) * W / b.width, y = (e.clientY - b.top) * H / b.height;
+  for (const [id, n] of Object.entries(npcs)) {
+    if (Math.hypot(x - n.x, y - n.y) < 24) {       // NPC를 누르면 그쪽으로 걸어가서 말 걸기
+      if (nearestNpc() === id) return openTalk(id);
+      me.target = {x: n.x, y: n.y + (id === "barista" ? 95 : 0), talkTo: id};
+      if (id !== "barista") me.target = {x: n.x - 40, y: n.y + 30, talkTo: id};
+      return;
+    }
+  }
+  me.target = {x, y};
+});
+
+function update() {
+  if (talking) return;
+  let dx = 0, dy = 0;
+  if (keys["arrowleft"] || keys["a"]) dx -= 1;
+  if (keys["arrowright"] || keys["d"]) dx += 1;
+  if (keys["arrowup"] || keys["w"]) dy -= 1;
+  if (keys["arrowdown"] || keys["s"]) dy += 1;
+  if (dx || dy) me.target = null;
+  else if (me.target) {   // 클릭 이동: 막히면 좌우로 각도를 틀어 돌아간다
+    const tx = me.target.x - me.x, ty = me.target.y - me.y, d = Math.hypot(tx, ty);
+    const arrive = () => { const t = me.target.talkTo; me.target = null; if (t && nearestNpc() === t) openTalk(t); };
+    if (d < 4 || (me.target.talkTo && nearestNpc() === me.target.talkTo)) return arrive();
+    const base = Math.atan2(ty, tx), sp = 3.2, side = me.target.side || 1;
+    for (const off of [0, 0.5, 1, 1.5, 2].flatMap(a => a ? [a * side, -a * side] : [0])) {
+      const a = base + off, nx = me.x + Math.cos(a) * sp, ny = me.y + Math.sin(a) * sp;
+      if (!blocked(nx, ny)) {
+        if (off) me.target.side = Math.sign(off);       // 한 번 정한 방향으로 계속 돌아야 왔다 갔다 하지 않는다
+        me.x = nx; me.y = ny; me.dir = a;
+        me.target.steps = (me.target.steps || 0) + 1;
+        if (me.target.steps > 600) me.target = null;     // 10초 넘게 못 가면 포기
+        return;
+      }
+    }
+    return arrive();
+  }
+  if (!dx && !dy) return;
+  const len = Math.hypot(dx, dy), sp = 3.2;
+  dx = dx / len * sp; dy = dy / len * sp;
+  me.dir = Math.atan2(dy, dx);
+  if (!blocked(me.x + dx, me.y)) me.x += dx;   // 키보드 이동: 벽에 닿으면 미끄러지듯 축별로 이동
+  if (!blocked(me.x, me.y + dy)) me.y += dy;
+}
+
+// ---------- 그리기 ----------
+function rr(x, y, w, h, r, fill, stroke) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+}
+function circle(x, y, r, fill, stroke) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+}
+function person(x, y, color, hair, opts = {}) {
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x, y + 14, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+  circle(x, y, 15, color, "#00000033");
+  if (opts.apron) rr(x - 8, y - 2, 16, 14, 4, "#f4efe6");
+  circle(x, y - 6, 9, "#f2d1b3");
+  ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(x, y - 8, 9, Math.PI, 0); ctx.fill();
+  ctx.restore();
+}
+function label(x, y, text, bg = "rgba(45,38,34,.85)") {
+  ctx.font = "600 12px 'Malgun Gothic', sans-serif";
+  const w = ctx.measureText(text).width + 12;
+  rr(x - w / 2, y - 9, w, 18, 9, bg);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y + 1);
+}
+
+function drawRoom() {
+  // 바닥 (나무 판자)
+  for (let y = WALL; y < H - WALL; y += 30) {
+    ctx.fillStyle = (y / 30) % 2 ? "#dcc4a3" : "#d6bd9a"; ctx.fillRect(WALL, y, W - WALL * 2, 30);
+    ctx.fillStyle = "#c9ad87";
+    for (let x = WALL + ((y / 30) % 2) * 60; x < W; x += 120) ctx.fillRect(x, y, 2, 30);
+  }
+  rr(520, 270, 380, 90, 40, "#b8643e55");                       // 러그
+  // 벽
+  ctx.fillStyle = "#6b4a3a"; obstacles.slice(0, 5).forEach(o => ctx.fillRect(o.x, o.y, o.w, o.h));
+  ctx.fillStyle = "#e9e0d2"; ctx.fillRect(420, H - WALL, 120, WALL);   // 출입문
+  rr(440, H - 46, 80, 22, 6, "#8c5a3c");                               // 매트
+  ctx.fillStyle = "#f4e8d6"; ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("WELCOME", 480, H - 32);
+  // 메뉴판
+  rr(470, 26, 170, 50, 6, "#2f3b33", "#8c6a4f");
+  ctx.fillStyle = "#e9f0e6"; ctx.font = "bold 13px sans-serif"; ctx.fillText("MENU", 555, 44);
+  ctx.font = "10px sans-serif"; ctx.fillText("Americano $4 · Latte $5 · Muffin $3", 555, 62);
+  // 카운터 + 커피 머신
+  rr(70, 110, 360, 46, 8, "#8c5a3c", "#5e3b28");
+  rr(76, 114, 348, 12, 4, "#a9744f");
+  rr(110, 92, 40, 26, 4, "#555"); rr(370, 96, 34, 20, 4, "#cfc6b8");    // 머신, 계산대
+  circle(310, 120, 7, "#f6e3b4", "#9c7b4f");                           // 머핀 진열
+  circle(328, 120, 7, "#f6e3b4", "#9c7b4f");
+  rr(430, WALL, 16, 136, 4, "#7a5242");                               // 카운터 옆 칸막이
+  rr(WALL, 60, 50, 96, 4, "#7a5242");
+  // 소파 자리
+  rr(70, 300, 150, 70, 10, "#7a4e3a"); rr(80, 310, 130, 50, 8, "#a8705a");
+  // 테이블, 의자
+  tables.forEach(tb => {
+    [[-46, 0], [46, 0]].forEach(([ox, oy]) => rr(tb.x + ox - 12, tb.y + oy - 12, 24, 24, 6, "#9c6b4a"));
+    circle(tb.x, tb.y, 32, "#f3ead9", "#b9a07f");
+    circle(tb.x - 8, tb.y - 6, 6, "#fff", "#c8b9a3");
+  });
+  // 화분
+  [[40, 40], [W - 40, 40], [40, H - 40], [W - 40, H - 40]].forEach(([x, y]) => {
+    circle(x, y + 4, 14, "#a0603d"); circle(x - 6, y - 4, 10, "#4f8a55"); circle(x + 6, y - 6, 10, "#5f9a63");
+    circle(x, y - 12, 10, "#6aa86d");
+  });
+}
+
+function draw(t) {
+  ctx.clearRect(0, 0, W, H);
+  drawRoom();
+  const near = talking ? null : nearestNpc();
+  const people = [...Object.entries(npcs).map(([id, n]) => ({id, ...n})), {id: "me", ...me}].sort((a, b) => a.y - b.y);
+  for (const p of people) {
+    if (p.id === "me") {
+      person(me.x, me.y, "#c8743a", "#2b1d14");
+      ctx.fillStyle = "#fff"; ctx.beginPath();
+      ctx.arc(me.x + Math.cos(me.dir) * 19, me.y + Math.sin(me.dir) * 19, 3, 0, Math.PI * 2); ctx.fill();
+      label(me.x, me.y + 28, "나", "rgba(200,116,58,.95)");
+    } else {
+      const bob = Math.sin(t / 500 + p.x) * 1.5;
+      person(p.x, p.y + bob, p.color, p.hair, p);
+      label(p.x, p.y - 30 + bob, `${p.name} · ${p.title_ko}${p.done ? " ✓" : ""}`, p.done ? "rgba(62,142,90,.95)" : undefined);
+      if (near === p.id) label(p.x, p.y - 52 + bob, "Space · 말 걸기", "rgba(200,116,58,.95)");
+    }
+  }
+  if (me.target && !me.target.talkTo) circle(me.target.x, me.target.y, 5, "rgba(200,116,58,.5)");
+  // HUD
+  const done = Object.values(npcs).filter(n => n.done).length;
+  rr(WALL + 8, H - WALL - 34, 300, 26, 8, "rgba(45,38,34,.75)");
+  ctx.fillStyle = "#fff"; ctx.font = "12px 'Malgun Gothic', sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(`방향키/WASD 또는 클릭으로 이동 · 미션 ${done}/${Object.keys(npcs).length}`, WALL + 18, H - WALL - 20);
+}
+
+let last = 0;
+function loop(t) {   // 프레임이 느려도 이동 속도가 같도록 60fps 기준 틱 수만큼 update
+  const ticks = last ? Math.min(Math.round((t - last) / 16.7), 10) : 1;
+  last = t;
+  for (let i = 0; i < ticks; i++) update();
+  draw(t); requestAnimationFrame(loop);
+}
+
+// ---------- 음성 ----------
+let ttsOn = true;
+const enVoice = () => speechSynthesis.getVoices().find(v => /en-US/i.test(v.lang)) || null;
+function speak(text, queue = false) {   // queue: 스트리밍 중 문장 단위로 이어 읽기 (앞 문장을 끊지 않음)
+  if (!ttsOn || !("speechSynthesis" in window)) return;
+  if (!queue) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = 0.95; const v = enVoice(); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+$("tts").onclick = () => { ttsOn = !ttsOn; $("tts").textContent = ttsOn ? "🔊" : "🔈"; if (!ttsOn) speechSynthesis.cancel(); };
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+if (!SR) { $("mic").disabled = true; $("mic").title = "이 브라우저는 음성 인식을 지원하지 않습니다 (Chrome/Edge에서 가능). 타이핑으로 해 주세요."; $("mic").style.opacity = .4; }
+$("mic").onclick = () => {
+  if (!SR) return;
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = "en-US"; rec.interimResults = true;
+  $("mic").classList.add("rec"); speechSynthesis.cancel();
+  rec.onresult = e => { $("text").value = [...e.results].map(r => r[0].transcript).join(""); };
+  rec.onend = () => { $("mic").classList.remove("rec"); rec = null; if ($("text").value.trim()) send(); };
+  rec.onerror = e => { addLine("error", `음성 인식 오류: ${e.error}`); };
+  rec.start();
+};
+
+// ---------- 대화 ----------
+function addLine(kind, text, extra) {
+  const el = document.createElement("div");
+  el.className = kind === "npc" || kind === "me" ? `msg ${kind}` : kind;
+  if (kind === "npc") {   // 텍스트는 span에 (스트리밍 중 계속 바뀜), 다시 듣기는 그 순간의 텍스트를 읽는다
+    const span = document.createElement("span"); span.textContent = text; el.appendChild(span);
+    const b = document.createElement("button"); b.className = "say"; b.textContent = "🔊"; b.title = "다시 듣기";
+    b.onclick = () => speak(span.textContent); el.appendChild(b);
+  } else el.textContent = text;
+  $("log").appendChild(el);
+  if (extra) { const m = document.createElement("div"); m.className = "meta"; m.textContent = extra; $("log").appendChild(m); }
+  $("log").scrollTop = $("log").scrollHeight;
+  return el;
+}
+// 부적절한 말에 대한 학습용 안내 (분류: server.py GUARD_SYSTEM)
+const WARN = {
+  abusive: {label: "무례하거나 위협적인 표현",
+            text: "⚠️ 방금 말은 상대에게 무례하거나 위협적으로 들려요. 실제로 이렇게 말하면 대화가 바로 틀어져요. 내 말 아래의 정중한 표현으로 다시 말해 보세요."},
+};
+const norm = s => s.toLowerCase().replace(/[^a-z0-9가-힣' ]/g, " ").split(/\s+/).filter(Boolean);
+function diffHtml(before, after) {   // 교정 문장에서 바뀌거나 새로 들어간 단어를 <mark>로 (단어 단위 LCS)
+  const a = norm(before), words = after.split(/\s+/).filter(Boolean), b = words.map(w => norm(w).join(" "));
+  const L = Array.from({length: a.length + 1}, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const keep = new Set(); let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { keep.add(j); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return words.map((w, k) => keep.has(k) || !b[k] ? esc(w) : `<mark>${esc(w)}</mark>`).join(" ");
+}
+function renderCorrection(mine, said, corrected, guard) {   // 내 말풍선 바로 아래에 자연스러운 문장
+  if (!corrected || norm(corrected).join(" ") === norm(said).join(" ")) {
+    if (guard === "ok" || guard === "off_topic") addAfter(mine, "correction good", "👍 자연스러워요");
+    return;
+  }
+  const label = WARN[guard] ? "🙂 정중하게 말하면" : "✏️ 이렇게 말하면 더 자연스러워요";
+  const el = addAfter(mine, "correction", "");
+  el.innerHTML = `<span class="c-label">${label}</span><span class="c-text">${diffHtml(said, corrected)}</span>`;
+  const b = document.createElement("button"); b.className = "say"; b.textContent = "🔊"; b.title = "들어 보기";
+  b.onclick = () => speak(corrected); el.appendChild(b);
+}
+function addAfter(ref, cls, text) {
+  const el = document.createElement("div"); el.className = cls; el.textContent = text;
+  ref.after(el); $("log").scrollTop = $("log").scrollHeight; return el;
+}
+function renderCoach(c) {
+  if (!c) { $("coach").classList.remove("show"); return; }
+  $("warn").textContent = WARN[c.guard] ? WARN[c.guard].text : "";
+  $("warn").style.display = WARN[c.guard] ? "block" : "none";
+  $("say").innerHTML = "";
+  c.say_this.forEach(s => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = s;
+    b.onclick = () => { $("text").value = s; send(); };
+    $("say").appendChild(b);
+  });
+  $("kw").innerHTML = c.keywords.length ? "핵심 단어: " + c.keywords.map(k => `<b>${k.replace(/</g, "&lt;")}</b>`).join(" · ") : "";
+  $("coach").classList.add("show");
+}
+function setBadge(n) { $("pBadge").textContent = n.done ? "성공" : "미션"; $("pBadge").classList.toggle("done", !!n.done); }
+function renderMission(n) {   // 미션 체크리스트: 해낸 단계와 남은 단계를 보면서 대화
+  $("pMission").innerHTML = n.steps.map(st => {
+    const ok = n.doneSteps.includes(st.id);
+    return `<div class="step${ok ? " ok" : ""}">${ok ? "✔" : "☐"} ${st.ko}</div>`;
+  }).join("");
+}
+
+function openTalk(id) {
+  const n = npcs[id];
+  talking = id; me.target = null; Object.keys(keys).forEach(k => keys[k] = false);
+  $("pAvatar").style.background = n.color; $("pName").textContent = n.name;
+  $("pRole").textContent = n.title_ko; renderMission(n); setBadge(n);
+  $("log").innerHTML = "";
+  if (!n.history.length) { n.history.push({who: "NPC", text: n.greeting}); speak(n.greeting); }
+  n.history.forEach(h => addLine(h.who === "NPC" ? "npc" : "me", h.text));
+  renderCoach(n.lastCoach);
+  $("panel").classList.add("open");
+  setTimeout(() => $("text").focus(), 50);
+}
+function closeTalk() {
+  talking = null; $("panel").classList.remove("open"); speechSynthesis.cancel(); if (rec) rec.stop(); cv.focus();
+}
+$("close").onclick = closeTalk;
+
+let busy = false;
+async function send() {
+  const text = $("text").value.trim(), id = talking;
+  if (!text || busy || !id) return;
+  const n = npcs[id];
+  busy = true; $("send").disabled = true; $("text").value = "";
+  const mine = addLine("me", text);
+  renderCoach(null);
+  let guard = "ok";
+  const think = addLine("thinking", `${n.name}이(가) 생각 중…`);
+  const t0 = performance.now();
+  const tick = setInterval(() => think.textContent = `${n.name}이(가) 생각 중… ${((performance.now() - t0) / 1000).toFixed(1)}s`, 100);
+  try {
+    const before = n.history.slice();
+    // 1) NPC 대답을 스트리밍으로: 글자가 오는 대로 말풍선에 쓰고, 문장이 끝날 때마다 바로 읽는다.
+    //    Ollama는 요청을 하나씩 처리하므로 판정·추천은 대답이 끝난 뒤에 보낸다 (먼저 보내면 대답이 뒤에서 기다림).
+    let bubble = null, spoken = 0, shown = "";
+    speechSynthesis.cancel();
+    const r = await streamNpc({npc_id: id, history: before, user_input: text}, piece => {
+      if (talking !== id) return;
+      if (!bubble) { clearInterval(tick); think.remove(); bubble = addLine("npc", ""); }
+      shown += piece;
+      bubble.firstChild.textContent = shown;
+      $("log").scrollTop = $("log").scrollHeight;
+      const m = shown.slice(spoken).match(/^.*?[.!?](\s|$)/);   // 끝난 문장이 있으면 바로 읽기
+      if (m && /\s$/.test(m[0])) { speak(m[0].trim(), true); spoken += m[0].length; }
+    }, g => {   // NPC 대답 전에 받은 적절성 분류: 부적절하면 내 말풍선에 표시
+      guard = g.category;
+      if (WARN[guard]) { mine.classList.add("warn"); mine.title = WARN[guard].label; }
+    });
+    clearInterval(tick); think.remove();
+    n.history.push({who: "Learner", text}, {who: "NPC", text: r.npc_response});
+    let meta = null;
+    if (talking === id) {
+      if (!bubble) bubble = addLine("npc", "");
+      bubble.firstChild.textContent = r.npc_response;
+      const rest = r.npc_response.slice(spoken).trim();
+      if (rest) speak(rest, true);
+      meta = addLine("meta", "힌트 만드는 중…");
+    }
+    // 2) 방금 한 말이 미션 체크리스트 중 무엇을 채웠는지 판정
+    const j = await post("/api/judge", {npc_id: id, history: before, user_input: text, done: n.doneSteps});
+    const newly = j.completed.filter(s => !n.doneSteps.includes(s));
+    n.doneSteps.push(...newly);
+    renderCorrection(mine, text, j.corrected, guard);
+    if (talking === id) {
+      const got = newly.map(s => n.steps.find(st => st.id === s).ko);
+      if (meta) meta.textContent = `${got.length ? "✔ " + got.join(", ") + " · " : ""}힌트 만드는 중…`;
+      renderMission(n);
+      if (!n.done && n.doneSteps.length === n.steps.length) {
+        n.done = true; setBadge(n); addLine("success", "🎉 미션 성공! " + n.mission_ko);
+      }
+    }
+    // 3) NPC 대답을 본 뒤, 남은 단계(없으면 마무리)를 목표로 할 말 추천
+    const next = n.steps.find(st => !n.doneSteps.includes(st.id));
+    const goal = next ? next.en : "the mission is done: reply politely and say goodbye";
+    $("say").innerHTML = '<span class="kw">💭 다음에 할 말 고르는 중…</span>'; $("kw").textContent = "";
+    if (talking === id) $("coach").classList.add("show");
+    const h = await post("/api/hint", {npc_id: id, history: n.history, goal});
+    h.guard = guard;
+    n.lastCoach = h;
+    if (talking === id) {
+      if (meta) meta.textContent = meta.textContent.replace("힌트 만드는 중…",
+        `NPC 첫 글자 ${r.first_token_s}s, 전체 ${r.latency_s}s · 판정 ${j.latency_s}s · 힌트 ${h.latency_s}s`);
+      renderCoach(h);
+    }
+  } catch (e) {
+    clearInterval(tick); think.remove(); addLine("error", "응답을 받지 못했습니다: " + e.message);
+    if (n.history.at(-2)?.text !== text) $("text").value = text;   // NPC 대답 단계에서 실패했으면 입력을 되돌려 줌
+  } finally {
+    clearInterval(tick); busy = false; $("send").disabled = false; $("text").focus();
+  }
+}
+async function streamNpc(body, onPiece, onGuard) {   // 서버의 NDJSON 스트림: guard(적절성 분류) → delta들 → done
+  const r = await fetch("/api/npc_stream", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = "", done = null;
+  for (;;) {
+    const {value, done: end} = await reader.read();
+    if (value) buf += dec.decode(value, {stream: true});
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (msg.error) throw new Error(msg.error);
+      if (msg.guard && onGuard) onGuard(msg.guard);
+      if (msg.delta) onPiece(msg.delta);
+      if (msg.done) done = msg.done;
+    }
+    if (end) break;
+  }
+  if (!done) throw new Error("NPC 대답이 중간에 끊겼습니다");
+  return done;
+}
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+$("form").onsubmit = e => { e.preventDefault(); send(); };
+
+// ---------- 시작 ----------
+fetch("/api/npcs").then(r => r.json()).then(d => {
+  model = d.model;
+  for (const [id, n] of Object.entries(d.npcs)) npcs[id] = {...n, ...npcVisual[id], history: [], done: false, doneSteps: [], lastCoach: null};
+  document.title = `카페 롤플레이 · ${model}`;
+}).catch(() => alert("서버(/api/npcs)에 연결하지 못했습니다. python server.py로 실행했는지 확인하세요."));
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
