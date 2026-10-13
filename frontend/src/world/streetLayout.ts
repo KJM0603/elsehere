@@ -1,0 +1,78 @@
+import type { Placement } from './placement';
+
+// 좌표 기준: x는 도로 방향, z는 도로를 가로지르는 방향(북쪽이 -z), 단위는 m.
+// 도로는 z -5~5, 북쪽 인도는 z -9~-5, 남쪽 인도는 z 5~9, 남쪽 광장은 z 9 이후다.
+export const STREET_BOUNDS = { minX: -44, maxX: 44, minZ: -9, maxZ: 34 };
+export const STREET_SPAWN = { x: 0, z: 16 };
+
+/** 카페 건물 정면 중앙 좌표. 출입구와 간판 위치의 기준이다. */
+export const CAFE_FRONT = { x: 10, z: -9 };
+
+const ROAD_TILE_XS = [-40, -30, -20, -10, 0, 10, 20, 30, 40];
+
+const roadTiles: Placement[] = ROAD_TILE_XS.map((x) => ({
+  model: x === 0 ? 'crosswalk' : 'road',
+  x,
+  z: 0,
+  turns: 1,
+}));
+
+const northBuildings: Placement[] = [
+  { model: 'buildingC', x: -40, z: -14 },
+  { model: 'buildingA', x: -30, z: -14 },
+  { model: 'buildingG', x: -20, z: -14 },
+  { model: 'buildingB', x: -10, z: -14 },
+  { model: 'buildingD', x: 0, z: -14 },
+  // 1층에 줄무늬 차양이 있어 카페 외관으로 쓴다.
+  { model: 'buildingE', x: CAFE_FRONT.x, z: -14 },
+  { model: 'buildingH', x: 20, z: -14 },
+  { model: 'buildingF', x: 30, z: -14 },
+  { model: 'buildingC', x: 40, z: -14 },
+];
+
+const streetFurniture: Placement[] = [
+  { model: 'cityStreetlight', x: -25, z: -5.6 },
+  { model: 'cityStreetlight', x: 25, z: -5.6 },
+  { model: 'cityStreetlight', x: -25, z: 5.6, turns: 2 },
+  { model: 'cityStreetlight', x: 25, z: 5.6, turns: 2 },
+  { model: 'trafficLight', x: -5.8, z: -5.8 },
+  { model: 'trafficLight', x: 5.8, z: 5.8, turns: 2 },
+  { model: 'fireHydrant', x: -8, z: 6.2 },
+  { model: 'mailbox', x: 15, z: -7.2 },
+  { model: 'doormat', x: CAFE_FRONT.x, z: -8.4 },
+  { model: 'trashcan', x: -14, z: -6.2 },
+  { model: 'cityBush', x: 4, z: -8.3 },
+  { model: 'cityBush', x: 16, z: -8.3 },
+  { model: 'sedan', x: -18, z: 3.2, turns: 1 },
+  { model: 'taxi', x: 22, z: -3.2, turns: 3 },
+  { model: 'hatchback', x: -34, z: -3.2, turns: 3 },
+];
+
+const plaza: Placement[] = [
+  { model: 'fountain', x: 0, z: 22 },
+  { model: 'parkBench', x: -6, z: 22, turns: 1 },
+  { model: 'parkBench', x: 6, z: 22, turns: 3 },
+  { model: 'parkTreeLarge', x: -12, z: 14 },
+  { model: 'parkTree', x: 12, z: 14 },
+  { model: 'parkTree', x: -14, z: 28 },
+  { model: 'parkTreeLarge', x: 14, z: 29 },
+  { model: 'streetLantern', x: -4, z: 12 },
+  { model: 'streetLantern', x: 4, z: 12 },
+  { model: 'hedge', x: -22, z: 11 },
+  { model: 'hedge', x: -26, z: 11 },
+  { model: 'hedge', x: 22, z: 11 },
+  { model: 'hedge', x: 26, z: 11 },
+  { model: 'parkBush', x: -9, z: 31 },
+  { model: 'parkBush', x: 9, z: 32 },
+  { model: 'flowerA', x: -3, z: 27 },
+  { model: 'flowerB', x: 3, z: 27 },
+  { model: 'flowerA', x: 18, z: 18 },
+  { model: 'flowerB', x: -18, z: 19 },
+];
+
+export const STREET_PLACEMENTS: readonly Placement[] = [
+  ...roadTiles,
+  ...northBuildings,
+  ...streetFurniture,
+  ...plaza,
+];
