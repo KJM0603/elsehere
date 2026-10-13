@@ -6,17 +6,17 @@ import { npcPoses } from '../npc/npcPoses';
 import { useGameStore } from './gameStore';
 import { playerPose } from './playerPose';
 
-const FOLLOW_DISTANCE = 9;
-const FOLLOW_HEIGHT = 5.5;
-const LOOK_HEIGHT = 1.6;
-const FOLLOW_SMOOTHING = 6;
+const FOLLOW_DISTANCE = 10;
+/** 3인칭 카메라가 바라보는 지점. 머리 위를 조준해 화면 중앙 조준선이 앞쪽 사물을 가리키게 한다. */
+const LOOK_HEIGHT = 2.2;
+const FOLLOW_SMOOTHING = 10;
 /** 1인칭 대화 시 플레이어 눈높이(m) */
 const EYE_HEIGHT = 1.45;
 /** 대화창이 화면 아래를 덮으므로 얼굴보다 조금 아래를 조준해 얼굴이 화면 위쪽에 오게 한다. */
 const FACE_FRAMING_OFFSET = 0.45;
 
 /**
- * 탐험 중에는 플레이어 뒤에서 따라가는 3인칭, NPC와 대화 중에는
+ * 탐험 중에는 마우스로 돌리는 3인칭 카메라, NPC와 대화 중에는
  * 플레이어 눈높이에서 NPC 얼굴을 보는 1인칭으로 카메라를 옮긴다(REQ-04).
  */
 export function CameraRig() {
@@ -26,7 +26,7 @@ export function CameraRig() {
   const currentLook = useRef(new Vector3(0, LOOK_HEIGHT, 0));
 
   useFrame((_, delta) => {
-    const { phase, activeNpcId, cameraYaw } = useGameStore.getState();
+    const { phase, activeNpcId, cameraYaw, cameraPitch } = useGameStore.getState();
     const isFirstPerson = phase === 'DIALOGUE_FIRST_PERSON' && activeNpcId !== null;
 
     if (isFirstPerson) {
@@ -38,12 +38,13 @@ export function CameraRig() {
         npc.z,
       );
     } else {
-      desiredPosition.current.set(
-        playerPose.x + Math.sin(cameraYaw) * FOLLOW_DISTANCE,
-        playerPose.y + FOLLOW_HEIGHT,
-        playerPose.z + Math.cos(cameraYaw) * FOLLOW_DISTANCE,
-      );
+      const horizontalDistance = Math.cos(cameraPitch) * FOLLOW_DISTANCE;
       desiredLook.current.set(playerPose.x, playerPose.y + LOOK_HEIGHT, playerPose.z);
+      desiredPosition.current.set(
+        playerPose.x + Math.sin(cameraYaw) * horizontalDistance,
+        desiredLook.current.y + Math.sin(cameraPitch) * FOLLOW_DISTANCE,
+        playerPose.z + Math.cos(cameraYaw) * horizontalDistance,
+      );
     }
 
     const smoothing = Math.min(1, FOLLOW_SMOOTHING * delta);

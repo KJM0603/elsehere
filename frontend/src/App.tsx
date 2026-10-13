@@ -7,6 +7,7 @@ import { VocabularyCard } from './learning/VocabularyCard';
 import { VocabularyNotebook } from './learning/VocabularyNotebook';
 import { AmbientGreeting } from './npc/AmbientGreeting';
 import { ControlsHint } from './ui/ControlsHint';
+import { Crosshair } from './ui/Crosshair';
 import { HudMenu } from './ui/HudMenu';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { SceneFade } from './ui/SceneFade';
@@ -30,6 +31,7 @@ export default function App() {
         <QuotaNotice />
         <DemoUsageControls />
         <ControlsHint />
+        <Crosshair />
       </div>
       <SceneFade />
     </div>

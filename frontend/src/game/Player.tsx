@@ -13,7 +13,6 @@ const WALK_SPEED = 4.5;
 const RUN_SPEED = 8;
 const PLAYER_RADIUS = 0.45;
 const TURN_SMOOTHING = 12;
-const CAMERA_TURN_SPEED = 1.8;
 /** 계단·받침을 오를 때 높이를 따라가는 속도 */
 const STEP_SMOOTHING = 14;
 
@@ -39,12 +38,9 @@ export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
     if (!group) {
       return;
     }
-    const { phase, cameraYaw, rotateCamera } = useGameStore.getState();
+    const { phase, cameraYaw } = useGameStore.getState();
     const keys = getKeys();
     const canMove = phase === 'EXPLORE_THIRD_PERSON';
-
-    if (canMove && keys.rotateCameraLeft) rotateCamera(CAMERA_TURN_SPEED * delta);
-    if (canMove && keys.rotateCameraRight) rotateCamera(-CAMERA_TURN_SPEED * delta);
 
     // 카메라가 바라보는 방향을 기준으로 앞/옆 입력을 월드 방향으로 바꾼다.
     const inputForward = canMove ? Number(keys.forward) - Number(keys.backward) : 0;

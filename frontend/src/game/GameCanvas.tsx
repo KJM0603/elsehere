@@ -1,6 +1,7 @@
 import { KeyboardControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
+import { CrosshairFocus } from '../learning/CrosshairFocus';
 import { FocusRangeWatcher } from '../learning/FocusRangeWatcher';
 import { AmbientTriggerWatcher } from '../npc/AmbientTriggerWatcher';
 import { Npc } from '../npc/Npc';
@@ -14,6 +15,7 @@ import { KEYBOARD_MAP } from './controls';
 import { useGameStore } from './gameStore';
 import { InteractionDetector } from './InteractionDetector';
 import { Player } from './Player';
+import { PointerLockController } from './PointerLockController';
 import { placePlayer } from './playerPose';
 
 const SKY_COLOR = '#bfe3f2';
@@ -64,6 +66,8 @@ export function GameCanvas() {
         <InteractionDetector />
         <FocusRangeWatcher />
         <AmbientTriggerWatcher />
+        <PointerLockController />
+        <CrosshairFocus />
       </Canvas>
     </KeyboardControls>
   );

@@ -9,6 +9,10 @@ export type GamePhase = 'EXPLORE_THIRD_PERSON' | 'DIALOGUE_FIRST_PERSON' | 'FEED
 /** 대화가 시작된 계기. 명세서 API-03의 trigger에 해당한다. */
 export type DialogueTrigger = 'PLAYER_INITIATED' | 'AMBIENT_TRIGGER';
 
+/** 카메라가 내려다보는 각도의 범위(라디안). 3인칭에서는 플레이어 위에서 내려다본다. */
+const PITCH_RANGE = { min: 0.08, max: 1.2 };
+export const DEFAULT_CAMERA_PITCH = 0.45;
+
 export interface SpawnPoint {
   x: number;
   z: number;
@@ -18,13 +22,18 @@ export interface SpawnPoint {
 interface GameState {
   phase: GamePhase;
   sceneId: SceneId;
-  /** 3인칭 카메라가 플레이어 뒤에서 바라보는 방향(라디안). Q/E로 돌린다. */
+  /** 카메라가 플레이어 뒤에서 바라보는 방향(라디안). 마우스 좌우로 돌린다. */
   cameraYaw: number;
+  /** 카메라가 내려다보는 각도(라디안). 마우스 위아래로 바꾼다. */
+  cameraPitch: number;
+  /** 마우스가 게임 화면에 잠겨 시점 회전에 쓰이는 중인지 */
+  isPointerLocked: boolean;
   /** 플레이어 근처에서 F키로 실행할 수 있는 상호작용 ID */
   nearbyInteractionId: string | null;
   activeNpcId: NpcId | null;
   dialogueTrigger: DialogueTrigger | null;
-  rotateCamera: (deltaRadians: number) => void;
+  rotateCamera: (deltaYaw: number, deltaPitch: number) => void;
+  setPointerLocked: (isLocked: boolean) => void;
   setNearbyInteraction: (interactionId: string | null) => void;
   moveToScene: (sceneId: SceneId, spawn: SpawnPoint) => void;
   enterDialogue: (npcId: NpcId, trigger: DialogueTrigger) => void;
@@ -37,10 +46,20 @@ export const useGameStore = create<GameState>((set) => ({
   phase: 'EXPLORE_THIRD_PERSON',
   sceneId: 'street',
   cameraYaw: 0,
+  cameraPitch: DEFAULT_CAMERA_PITCH,
+  isPointerLocked: false,
   nearbyInteractionId: null,
   activeNpcId: null,
   dialogueTrigger: null,
-  rotateCamera: (deltaRadians) => set((state) => ({ cameraYaw: state.cameraYaw + deltaRadians })),
+  rotateCamera: (deltaYaw, deltaPitch) =>
+    set((state) => ({
+      cameraYaw: state.cameraYaw + deltaYaw,
+      cameraPitch: Math.min(
+        PITCH_RANGE.max,
+        Math.max(PITCH_RANGE.min, state.cameraPitch + deltaPitch),
+      ),
+    })),
+  setPointerLocked: (isLocked) => set({ isPointerLocked: isLocked }),
   setNearbyInteraction: (interactionId) => set({ nearbyInteractionId: interactionId }),
   moveToScene: (sceneId, spawn) => {
     placePlayer(spawn.x, spawn.z, spawn.facing);

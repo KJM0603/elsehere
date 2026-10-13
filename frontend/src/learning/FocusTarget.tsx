@@ -1,42 +1,42 @@
 import type { ThreeEvent } from '@react-three/fiber';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import type { Group } from 'three';
 import { useGameStore } from '../game/gameStore';
-import { distanceFromPlayer } from '../game/playerPose';
-import { FOCUS_RANGE, useObjectFocusStore } from './objectFocusStore';
-import { isAutoCardHidden } from './recall';
-import type { VocabularyId } from './vocabulary';
-import { useVocabularyStore } from './vocabularyStore';
+import { canFocus, showAutoCard } from './focusRules';
+import {
+  registerFocusTarget,
+  unregisterFocusTarget,
+  type FocusTargetInfo,
+} from './focusTargetRegistry';
+import { useObjectFocusStore } from './objectFocusStore';
 
-interface FocusTargetProps {
-  vocabularyId: VocabularyId;
-  x: number;
-  z: number;
-  children: ReactNode;
+function isPointerLocked(): boolean {
+  return useGameStore.getState().isPointerLocked;
 }
 
-function canFocus(x: number, z: number): boolean {
-  const isExploring = useGameStore.getState().phase === 'EXPLORE_THIRD_PERSON';
-  return isExploring && distanceFromPlayer(x, z) <= FOCUS_RANGE;
-}
+/** 감싼 3D 오브젝트를 학습 대상으로 등록한다. 커서가 보일 때는 마우스 호버·클릭으로 카드를 연다. */
+export function FocusTarget({ children, ...target }: FocusTargetInfo & { children: ReactNode }) {
+  const groupRef = useRef<Group>(null);
+  const { vocabularyId, x, z } = target;
 
-/**
- * 감싼 3D 오브젝트에 마우스를 올리면 어휘 카드를, 클릭하면 고정 카드를 연다.
- * 회상 정답 5회를 넘긴 단어는 자동 카드만 숨기고 클릭 열람은 유지한다(REQ-18).
- */
-export function FocusTarget({ vocabularyId, x, z, children }: FocusTargetProps) {
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) {
+      return;
+    }
+    registerFocusTarget(group, { vocabularyId, x, z });
+    return () => unregisterFocusTarget(group);
+  }, [vocabularyId, x, z]);
+
+  // 마우스가 잠겨 있으면 커서 위치가 고정되므로 호버 대신 화면 중앙 조준(CrosshairFocus)을 쓴다.
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
-    if (!canFocus(x, z)) {
+    if (isPointerLocked() || !canFocus({ vocabularyId, x, z })) {
       return;
     }
     // 커서는 자동 카드가 숨겨진 단어에도 바꿔, 클릭으로 수동 열람할 수 있음을 알린다.
     document.body.style.cursor = 'pointer';
-    const { focusedObject, focusObject } = useObjectFocusStore.getState();
-    const progress = useVocabularyStore.getState().recallProgress[vocabularyId];
-    if (focusedObject?.isPinned || isAutoCardHidden(progress)) {
-      return;
-    }
-    focusObject({ vocabularyId, x, z, isPinned: false });
+    showAutoCard({ vocabularyId, x, z });
   };
 
   const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
@@ -47,13 +47,18 @@ export function FocusTarget({ vocabularyId, x, z, children }: FocusTargetProps) 
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
-    if (canFocus(x, z)) {
+    if (!isPointerLocked() && canFocus({ vocabularyId, x, z })) {
       useObjectFocusStore.getState().focusObject({ vocabularyId, x, z, isPinned: true });
     }
   };
 
   return (
-    <group onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
+    <group
+      ref={groupRef}
+      onPointerOver={handlePointerOver}
+      onPointerOut={handlePointerOut}
+      onClick={handleClick}
+    >
       {children}
     </group>
   );
