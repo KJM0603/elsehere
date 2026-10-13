@@ -1,9 +1,18 @@
-import { OrbitControls } from '@react-three/drei';
+import { KeyboardControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
+import { collidersOf } from '../world/placement';
+import { STREET_BOUNDS, STREET_PLACEMENTS, STREET_SPAWN } from '../world/streetLayout';
 import { StreetScene } from '../world/StreetScene';
+import { CameraRig } from './CameraRig';
+import { KEYBOARD_MAP } from './controls';
+import { Player } from './Player';
+import { placePlayer } from './playerPose';
 
 const SKY_COLOR = '#bfe3f2';
+const STREET_COLLIDERS = collidersOf(STREET_PLACEMENTS);
+
+placePlayer(STREET_SPAWN.x, STREET_SPAWN.z, Math.PI);
 
 function Lights() {
   return (
@@ -25,14 +34,17 @@ function Lights() {
 
 export function GameCanvas() {
   return (
-    <Canvas shadows camera={{ position: [0, 30, 45], fov: 50 }}>
-      <color attach="background" args={[SKY_COLOR]} />
-      <fog attach="fog" args={[SKY_COLOR, 60, 140]} />
-      <Lights />
-      <Suspense fallback={null}>
-        <StreetScene />
-      </Suspense>
-      <OrbitControls target={[0, 0, 5]} />
-    </Canvas>
+    <KeyboardControls map={KEYBOARD_MAP}>
+      <Canvas shadows camera={{ position: [0, 6, 25], fov: 50 }}>
+        <color attach="background" args={[SKY_COLOR]} />
+        <fog attach="fog" args={[SKY_COLOR, 60, 140]} />
+        <Lights />
+        <Suspense fallback={null}>
+          <StreetScene />
+          <Player colliders={STREET_COLLIDERS} bounds={STREET_BOUNDS} />
+        </Suspense>
+        <CameraRig />
+      </Canvas>
+    </KeyboardControls>
   );
 }

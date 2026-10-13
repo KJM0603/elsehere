@@ -17,6 +17,7 @@ npm run dev
 
 ```sh
 npm run lint          # ESLint
+npm test              # Vitest 단위 테스트
 npm run format:check  # Prettier 검사 (npm run format 으로 적용)
 npm run build         # 타입 검사와 프로덕션 빌드
 ```
