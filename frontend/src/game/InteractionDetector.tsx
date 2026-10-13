@@ -24,7 +24,7 @@ export function InteractionDetector() {
 
     if (phase === 'EXPLORE' && !isBeingGreeted) {
       for (const point of INTERACTION_POINTS) {
-        if (point.sceneId !== sceneId) {
+        if (point.sceneId !== sceneId || point.isAvailable?.() === false) {
           continue;
         }
         const position = point.getPosition();

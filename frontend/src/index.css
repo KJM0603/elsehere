@@ -378,7 +378,8 @@ kbd {
 .ambient-greeting {
   position: absolute;
   left: 50%;
-  bottom: 1.5rem;
+  /* 탐험 중 아래쪽 조작 안내·시연 도구와 겹치지 않게 띄운다. */
+  bottom: 6.5rem;
   transform: translateX(-50%);
   width: min(460px, calc(100% - 2rem));
   padding: 0.9rem 1.1rem;
@@ -703,4 +704,19 @@ kbd {
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
   pointer-events: none;
+}
+
+.taxi-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 2.5rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem 1rem;
+}
+
+.taxi-hud p {
+  margin: 0;
 }

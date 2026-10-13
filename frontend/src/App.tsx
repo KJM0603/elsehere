@@ -12,6 +12,7 @@ import { HudMenu } from './ui/HudMenu';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { SceneFade } from './ui/SceneFade';
 import { DemoUsageControls } from './usage/DemoUsageControls';
+import { TaxiRideHud } from './vehicles/TaxiRideHud';
 import { QuotaNotice } from './usage/QuotaNotice';
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
         <AmbientGreeting />
         <DialoguePanel />
         <FeedbackPanel />
+        <TaxiRideHud />
         <QuotaNotice />
         <DemoUsageControls />
         <ControlsHint />

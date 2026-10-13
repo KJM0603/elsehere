@@ -52,9 +52,8 @@ const streetFurniture: Placement[] = [
   { model: 'trashcan', x: -14, z: -6.2 },
   { model: 'cityBush', x: 4, z: -8.3 },
   { model: 'cityBush', x: 16, z: -8.3 },
-  // 주차된 차는 주행 차선(±1.8)과 겹치지 않도록 도로 가장자리에 세운다.
+  // 주차된 차는 주행 차선(±1.8)과 겹치지 않도록 도로 가장자리에 세운다. 택시는 vehicles/에서 움직인다.
   { model: 'sedan', x: -18, z: 3.95, turns: 1 },
-  { model: 'taxi', x: 22, z: -3.95, turns: 3 },
   { model: 'hatchback', x: -34, z: -3.95, turns: 3 },
 ];
 

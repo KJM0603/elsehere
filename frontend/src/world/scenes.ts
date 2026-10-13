@@ -1,4 +1,5 @@
 import type { Bounds } from '../game/collision';
+import { taxiCollider } from '../vehicles/taxiRide';
 import { trafficCarColliders } from '../vehicles/trafficCars';
 import { CAFE_BOUNDS, CAFE_PLACEMENTS } from './cafeLayout';
 import { collidersOf, type BoxCollider } from './placement';
@@ -17,13 +18,14 @@ export interface SceneDefinition {
 
 const FLAT_GROUND = () => 0;
 const NO_MOVING_COLLIDERS = () => [];
+const STREET_MOVING_COLLIDERS = () => [...trafficCarColliders(), taxiCollider()];
 
 export const SCENES: Record<SceneId, SceneDefinition> = {
   street: {
     bounds: STREET_BOUNDS,
     colliders: collidersOf(STREET_PLACEMENTS),
     groundHeightAt: streetGroundHeight,
-    movingColliders: trafficCarColliders,
+    movingColliders: STREET_MOVING_COLLIDERS,
   },
   cafe: {
     bounds: CAFE_BOUNDS,

@@ -32,9 +32,12 @@ export function Player({ colliders, bounds, groundHeightAt, movingColliders }: P
   const groupRef = useRef<Group>(null);
   const [animation, setAnimation] = useState<CharacterAnimation>('idle');
   const [, getKeys] = useKeyboardControls<ControlName>();
-  // 1인칭(대화 또는 1인칭 탐험)에서는 카메라가 플레이어 머리 위치에 있으므로 몸을 숨긴다.
+  // 1인칭(대화 또는 1인칭 탐험)에서는 카메라가 플레이어 머리 위치에 있으므로, 택시 안에서는 차에 가려지므로 몸을 숨긴다.
   const isFirstPerson = useGameStore(
-    (state) => state.phase === 'DIALOGUE_FIRST_PERSON' || state.viewMode === 'FIRST_PERSON',
+    (state) =>
+      state.phase === 'DIALOGUE_FIRST_PERSON' ||
+      state.phase === 'RIDING_TAXI' ||
+      state.viewMode === 'FIRST_PERSON',
   );
   const isSitting = useGameStore((state) => state.seatedAt !== null);
 

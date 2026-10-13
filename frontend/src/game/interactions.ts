@@ -3,6 +3,7 @@ import { startDialogue } from '../npc/startDialogue';
 import { CAFE_EXIT, CAFE_SPAWN } from '../world/cafeLayout';
 import type { SceneId } from '../world/scenes';
 import { SEATS } from '../world/seats';
+import { boardTaxi, currentTaxi, useTaxiRideStore } from '../vehicles/taxiRide';
 import { CAFE_FRONT } from '../world/streetLayout';
 import { useGameStore } from './gameStore';
 
@@ -15,6 +16,8 @@ export interface InteractionPoint {
   radius: number;
   /** 문처럼 걸어 들어가기만 해도 실행되는 거리(m). 없으면 F키로만 실행한다. */
   walkInRadius?: number;
+  /** 지금 쓸 수 있는 상호작용인지(예: 택시가 정류장에 서 있을 때만). 없으면 항상 쓸 수 있다. */
+  isAvailable?: () => boolean;
   label: string;
   run: () => void;
 }
@@ -68,6 +71,17 @@ export const INTERACTION_POINTS: InteractionPoint[] = [
     run: () => startDialogue('alex', 'PLAYER_INITIATED'),
   },
 ];
+
+// 정차한 택시의 인도 쪽 문 앞에서 탄다.
+INTERACTION_POINTS.push({
+  id: 'board-taxi',
+  sceneId: 'street',
+  getPosition: () => ({ x: currentTaxi().x, z: -5.6 }),
+  radius: 2.4,
+  isAvailable: () => !useTaxiRideStore.getState().isDriving,
+  label: '택시 타기',
+  run: boardTaxi,
+});
 
 // 의자·벤치마다 앉기 상호작용을 둔다.
 for (const seat of SEATS) {

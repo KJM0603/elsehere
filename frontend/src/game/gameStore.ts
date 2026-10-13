@@ -7,9 +7,9 @@ import { placePlayer } from './playerPose';
 /**
  * 명세서 §3.1 카메라·대화 상태 중 프로토타입에서 화면 전환에 쓰는 단계.
  * 명세서의 EXPLORE_THIRD_PERSON은 탐험 중 시점 전환을 허용하면서 EXPLORE로 바꾸고,
- * 시점은 viewMode로 따로 둔다. NPC 1:1 대화는 항상 1인칭이다.
+ * 시점은 viewMode로 따로 둔다. NPC 1:1 대화는 항상 1인칭이다. RIDING_TAXI는 택시에 탄 동안이다.
  */
-export type GamePhase = 'EXPLORE' | 'DIALOGUE_FIRST_PERSON' | 'FEEDBACK_OPTIONAL';
+export type GamePhase = 'EXPLORE' | 'DIALOGUE_FIRST_PERSON' | 'FEEDBACK_OPTIONAL' | 'RIDING_TAXI';
 
 /** 탐험 중 시점. V키로 바꾼다. */
 export type ViewMode = 'THIRD_PERSON' | 'FIRST_PERSON';

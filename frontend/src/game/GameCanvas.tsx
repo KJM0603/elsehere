@@ -6,6 +6,7 @@ import { FocusRangeWatcher } from '../learning/FocusRangeWatcher';
 import { AmbientTriggerWatcher } from '../npc/AmbientTriggerWatcher';
 import { Npc } from '../npc/Npc';
 import type { NpcId } from '../npc/npcProfiles';
+import { TaxiModel } from '../vehicles/TaxiModel';
 import { StreetTraffic } from '../vehicles/TrafficCarModel';
 import { CafeScene } from '../world/CafeScene';
 import { SCENES, type SceneId } from '../world/scenes';
@@ -63,7 +64,12 @@ export function GameCanvas() {
             groundHeightAt={scene.groundHeightAt}
             movingColliders={scene.movingColliders}
           />
-          {sceneId === 'street' && <StreetTraffic />}
+          {sceneId === 'street' && (
+            <>
+              <StreetTraffic />
+              <TaxiModel />
+            </>
+          )}
         </Suspense>
         <CameraRig />
         <InteractionDetector />
