@@ -3,6 +3,7 @@ import { SaveExpressionButton } from '../learning/SaveExpressionButton';
 import { speakEnglish } from '../speech/speakEnglish';
 import { useConversationStore } from './conversationStore';
 import { endDialogue } from './endDialogue';
+import { GlossedText } from './GlossedText';
 
 export function MessageList({ npcName }: { npcName: string }) {
   const turns = useConversationStore((state) => state.turns);
@@ -37,7 +38,9 @@ export function MessageList({ npcName }: { npcName: string }) {
       {turns.map((turn) =>
         turn.speaker === 'npc' ? (
           <li key={turn.id} className="message message--npc">
-            <p lang="en">{turn.text}</p>
+            <p lang="en">
+              <GlossedText text={turn.text} />
+            </p>
             {translatedTurnIds.has(turn.id) && <p className="message__korean">{turn.korean}</p>}
             <div className="message__actions">
               <button type="button" className="text-button" onClick={() => speakEnglish(turn.text)}>

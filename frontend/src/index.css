@@ -757,3 +757,27 @@ kbd {
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+.glossed-word {
+  border-bottom: 1px dotted transparent;
+  cursor: help;
+}
+
+.glossed-word:hover {
+  border-bottom-color: var(--accent);
+  background: #fff1d6;
+}
+
+/* 스크롤 영역 밖으로도 보이도록 화면 기준으로 단어 바로 위에 띄운다. */
+.word-meaning-bubble {
+  position: fixed;
+  z-index: 10;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 0.3rem 0.55rem;
+  border-radius: 8px;
+  background: #3b2a20;
+  color: #fff4dc;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
