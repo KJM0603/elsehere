@@ -463,3 +463,128 @@ kbd {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+.vocabulary-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.hud-menu {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.side-panel {
+  position: absolute;
+  top: 4.2rem;
+  left: 1rem;
+  width: min(360px, calc(100% - 2rem));
+  max-height: calc(100% - 6rem);
+  padding: 0.9rem 1rem;
+  overflow-y: auto;
+}
+
+.side-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.side-panel__header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.side-panel__empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.notebook-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.notebook-item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.notebook-item__meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.notebook-item__actions {
+  display: flex;
+  align-items: flex-start;
+}
+
+.review-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.review-quiz p {
+  margin: 0;
+}
+
+.review-quiz__meaning {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.review-quiz__example {
+  color: var(--muted);
+}
+
+.review-quiz input {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.review-quiz__result--correct,
+.review-quiz__result--wrong {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+}
+
+.review-quiz__result--correct {
+  background: #e3f4e1;
+  color: #2d6a2a;
+}
+
+.review-quiz__result--wrong {
+  background: #fde2e2;
+  color: #8a2a2a;
+}

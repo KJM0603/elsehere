@@ -3,6 +3,7 @@ import { useGameStore } from '../game/gameStore';
 import { NPC_PROFILES } from '../npc/npcProfiles';
 import { speakEnglish } from '../speech/speakEnglish';
 import { useFeedbackStore } from './feedbackStore';
+import { SaveExpressionButton } from './SaveExpressionButton';
 
 /** 대화 직후 짧은 피드백(REQ-13). 부담 없이 바로 닫고 탐험으로 돌아갈 수 있다. */
 export function FeedbackPanel() {
@@ -69,6 +70,11 @@ export function FeedbackPanel() {
                 >
                   🔊 모범 문장 듣기
                 </button>
+                <SaveExpressionButton
+                  english={report.improvement.better}
+                  korean={null}
+                  source="feedback"
+                />
                 <p className="feedback-panel__reason">{report.improvement.reason}</p>
               </dd>
             </div>

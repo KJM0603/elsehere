@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SaveExpressionButton } from '../learning/SaveExpressionButton';
 import { speakEnglish } from '../speech/speakEnglish';
 import { useConversationStore } from './conversationStore';
 
@@ -48,6 +49,7 @@ export function MessageList({ npcName }: { npcName: string }) {
               >
                 {translatedTurnIds.has(turn.id) ? '뜻 숨기기' : '한국어 뜻'}
               </button>
+              <SaveExpressionButton english={turn.text} korean={turn.korean ?? null} source="npc" />
             </div>
           </li>
         ) : (
@@ -56,6 +58,7 @@ export function MessageList({ npcName }: { npcName: string }) {
             {turn.suggestion && (
               <p className="message__suggestion">
                 💡 영어로는 이렇게 말할 수 있어요: <span lang="en">{turn.suggestion}</span>
+                <SaveExpressionButton english={turn.suggestion} korean={null} source="feedback" />
               </p>
             )}
           </li>
