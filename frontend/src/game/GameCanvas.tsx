@@ -54,7 +54,11 @@ export function GameCanvas() {
           {NPCS_BY_SCENE[sceneId].map((npcId) => (
             <Npc key={npcId} npcId={npcId} />
           ))}
-          <Player colliders={scene.colliders} bounds={scene.bounds} />
+          <Player
+            colliders={scene.colliders}
+            bounds={scene.bounds}
+            groundHeightAt={scene.groundHeightAt}
+          />
         </Suspense>
         <CameraRig />
         <InteractionDetector />

@@ -73,7 +73,7 @@ export function StreetScene() {
         lines={CAFE_SIGN_LINES}
         width={4}
         height={1.4}
-        position={[CAFE_FRONT.x, 5.2, CAFE_FRONT.z + 0.05]}
+        position={[CAFE_FRONT.x, CAFE_FRONT.floorHeight + 5.2, CAFE_FRONT.z + 0.05]}
       />
     </group>
   );

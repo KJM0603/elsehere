@@ -2,11 +2,20 @@ import type { Placement } from './placement';
 
 // 좌표 기준: x는 도로 방향, z는 도로를 가로지르는 방향(북쪽이 -z), 단위는 m.
 // 도로는 z -5~5, 북쪽 인도는 z -9~-5, 남쪽 인도는 z 5~9, 남쪽 광장은 z 9 이후다.
-export const STREET_BOUNDS = { minX: -44, maxX: 44, minZ: -9, maxZ: 34 };
+// 북쪽 건물 받침(z -19~-9)은 인도보다 0.5m 높고, 그 위 건물 앞면까지 걸어갈 수 있다.
+export const STREET_BOUNDS = { minX: -44, maxX: 44, minZ: -11, maxZ: 34 };
 export const STREET_SPAWN = { x: 0, z: 16 };
 
-/** 카페 건물 정면 중앙 좌표. 출입구와 간판 위치의 기준이다. */
-export const CAFE_FRONT = { x: 10, z: -9 };
+const BUILDING_BASE = { minZ: -19, maxZ: -9, height: 0.5 };
+
+/** 플레이어가 서는 바닥 높이. 건물 받침 위에서는 한 계단 올라선다. */
+export function streetGroundHeight(_x: number, z: number): number {
+  const isOnBuildingBase = z >= BUILDING_BASE.minZ && z <= BUILDING_BASE.maxZ;
+  return isOnBuildingBase ? BUILDING_BASE.height : 0;
+}
+
+/** 카페 건물 앞면 중앙(출입문) 좌표와 받침 높이. 출입구와 간판 위치의 기준이다. */
+export const CAFE_FRONT = { x: 10, z: -10, floorHeight: BUILDING_BASE.height };
 
 const ROAD_TILE_XS = [-40, -30, -20, -10, 0, 10, 20, 30, 40];
 
@@ -38,7 +47,7 @@ const streetFurniture: Placement[] = [
   { model: 'trafficLight', x: 5.8, z: 5.8, turns: 2, vocabularyId: 'trafficLight' },
   { model: 'fireHydrant', x: -8, z: 6.2, vocabularyId: 'fireHydrant' },
   { model: 'mailbox', x: 15, z: -7.2, vocabularyId: 'mailbox' },
-  { model: 'doormat', x: CAFE_FRONT.x, z: -8.4 },
+  { model: 'doormat', x: CAFE_FRONT.x, y: CAFE_FRONT.floorHeight, z: CAFE_FRONT.z + 0.5 },
   { model: 'trashcan', x: -14, z: -6.2 },
   { model: 'cityBush', x: 4, z: -8.3 },
   { model: 'cityBush', x: 16, z: -8.3 },

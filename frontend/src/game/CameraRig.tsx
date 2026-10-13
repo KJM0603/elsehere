@@ -31,7 +31,7 @@ export function CameraRig() {
 
     if (isFirstPerson) {
       const npc = npcPoses[activeNpcId];
-      desiredPosition.current.set(playerPose.x, EYE_HEIGHT, playerPose.z);
+      desiredPosition.current.set(playerPose.x, playerPose.y + EYE_HEIGHT, playerPose.z);
       desiredLook.current.set(
         npc.x,
         NPC_PROFILES[activeNpcId].faceHeight - FACE_FRAMING_OFFSET,
@@ -40,10 +40,10 @@ export function CameraRig() {
     } else {
       desiredPosition.current.set(
         playerPose.x + Math.sin(cameraYaw) * FOLLOW_DISTANCE,
-        FOLLOW_HEIGHT,
+        playerPose.y + FOLLOW_HEIGHT,
         playerPose.z + Math.cos(cameraYaw) * FOLLOW_DISTANCE,
       );
-      desiredLook.current.set(playerPose.x, LOOK_HEIGHT, playerPose.z);
+      desiredLook.current.set(playerPose.x, playerPose.y + LOOK_HEIGHT, playerPose.z);
     }
 
     const smoothing = Math.min(1, FOLLOW_SMOOTHING * delta);

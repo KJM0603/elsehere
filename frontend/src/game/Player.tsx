@@ -14,6 +14,8 @@ const RUN_SPEED = 8;
 const PLAYER_RADIUS = 0.45;
 const TURN_SMOOTHING = 12;
 const CAMERA_TURN_SPEED = 1.8;
+/** 계단·받침을 오를 때 높이를 따라가는 속도 */
+const STEP_SMOOTHING = 14;
 
 function shortestAngleBetween(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -22,9 +24,10 @@ function shortestAngleBetween(from: number, to: number): number {
 interface PlayerProps {
   colliders: readonly BoxCollider[];
   bounds: Bounds;
+  groundHeightAt: (x: number, z: number) => number;
 }
 
-export function Player({ colliders, bounds }: PlayerProps) {
+export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
   const groupRef = useRef<Group>(null);
   const [animation, setAnimation] = useState<CharacterAnimation>('idle');
   const [, getKeys] = useKeyboardControls<ControlName>();
@@ -75,7 +78,10 @@ export function Player({ colliders, bounds }: PlayerProps) {
       playerPose.facing += turn * Math.min(1, TURN_SMOOTHING * delta);
     }
 
-    group.position.set(playerPose.x, 0, playerPose.z);
+    const groundHeight = groundHeightAt(playerPose.x, playerPose.z);
+    playerPose.y += (groundHeight - playerPose.y) * Math.min(1, STEP_SMOOTHING * delta);
+
+    group.position.set(playerPose.x, playerPose.y, playerPose.z);
     group.rotation.y = playerPose.facing;
 
     const nextAnimation: CharacterAnimation = !isMoving ? 'idle' : keys.run ? 'run' : 'walk';

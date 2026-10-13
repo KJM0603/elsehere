@@ -8,15 +8,18 @@ export interface ModelSpec {
 // KayKit City Builder Bits는 미니어처 비율(타일 2m, 벤치 0.4m)이라 Tiny Treats 비율에 맞춰 5배로 키운다.
 const CITY_SCALE = 5;
 
+// 건물 모델은 10m 받침 위에 건물이 앉아 있고, 건물 앞면은 받침 가장자리보다 1~1.75m 안쪽이다.
+// 충돌 영역은 받침이 아닌 건물 본체에 맞춰 받침 위(문 앞)까지 걸어갈 수 있게 한다.
+// 세로 길이는 앞면까지 거리의 두 배다(뒤쪽은 다른 건물·이동 범위에 막혀 상관없다).
 export const MODELS = {
-  buildingA: { url: '/models/city/building_A.gltf', scale: CITY_SCALE, footprint: [10, 10] },
-  buildingB: { url: '/models/city/building_B.gltf', scale: CITY_SCALE, footprint: [10, 10] },
-  buildingC: { url: '/models/city/building_C.gltf', scale: CITY_SCALE, footprint: [10, 10] },
-  buildingD: { url: '/models/city/building_D.gltf', scale: CITY_SCALE, footprint: [10, 10] },
-  buildingE: { url: '/models/city/building_E.gltf', scale: CITY_SCALE, footprint: [10, 10] },
-  buildingF: { url: '/models/city/building_F.gltf', scale: CITY_SCALE, footprint: [10, 10] },
-  buildingG: { url: '/models/city/building_G.gltf', scale: CITY_SCALE, footprint: [10, 10] },
-  buildingH: { url: '/models/city/building_H.gltf', scale: CITY_SCALE, footprint: [10, 10] },
+  buildingA: { url: '/models/city/building_A.gltf', scale: CITY_SCALE, footprint: [6.1, 8] },
+  buildingB: { url: '/models/city/building_B.gltf', scale: CITY_SCALE, footprint: [8.1, 6.5] },
+  buildingC: { url: '/models/city/building_C.gltf', scale: CITY_SCALE, footprint: [6.1, 6.5] },
+  buildingD: { url: '/models/city/building_D.gltf', scale: CITY_SCALE, footprint: [8.1, 6.5] },
+  buildingE: { url: '/models/city/building_E.gltf', scale: CITY_SCALE, footprint: [10.1, 8] },
+  buildingF: { url: '/models/city/building_F.gltf', scale: CITY_SCALE, footprint: [10.1, 6.5] },
+  buildingG: { url: '/models/city/building_G.gltf', scale: CITY_SCALE, footprint: [10.1, 8] },
+  buildingH: { url: '/models/city/building_H.gltf', scale: CITY_SCALE, footprint: [10.1, 6.5] },
   road: { url: '/models/city/road_straight.gltf', scale: CITY_SCALE },
   crosswalk: { url: '/models/city/road_straight_crossing.gltf', scale: CITY_SCALE },
   cityStreetlight: {

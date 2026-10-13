@@ -5,6 +5,8 @@
 export const playerPose = {
   x: 0,
   z: 0,
+  /** 서 있는 바닥 높이(건물 받침 위 등) */
+  y: 0,
   /** 캐릭터가 바라보는 방향(라디안, +z를 0으로 둔다) */
   facing: Math.PI,
 };

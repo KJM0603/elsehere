@@ -12,6 +12,8 @@ export interface InteractionPoint {
   getPosition: () => { x: number; z: number };
   /** 이 거리(m) 안에 들어오면 안내가 뜬다. */
   radius: number;
+  /** 문처럼 걸어 들어가기만 해도 실행되는 거리(m). 없으면 F키로만 실행한다. */
+  walkInRadius?: number;
   label: string;
   run: () => void;
 }
@@ -26,8 +28,10 @@ export const INTERACTION_POINTS: InteractionPoint[] = [
   {
     id: 'enter-cafe',
     sceneId: 'street',
-    getPosition: () => ({ x: CAFE_FRONT.x, z: CAFE_FRONT.z + 0.6 }),
+    // 출입문 바로 앞. 문으로 걸어 들어가면 바로 입장한다.
+    getPosition: () => ({ x: CAFE_FRONT.x, z: CAFE_FRONT.z + 0.3 }),
     radius: 2.2,
+    walkInRadius: 0.45,
     label: '카페 들어가기',
     run: () =>
       useGameStore
@@ -39,6 +43,7 @@ export const INTERACTION_POINTS: InteractionPoint[] = [
     sceneId: 'cafe',
     getPosition: () => CAFE_EXIT,
     radius: 1.2,
+    walkInRadius: 0.5,
     label: '거리로 나가기',
     run: () =>
       useGameStore

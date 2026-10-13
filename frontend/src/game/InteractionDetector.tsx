@@ -21,6 +21,10 @@ export function InteractionDetector() {
         }
         const position = point.getPosition();
         const distance = distanceFromPlayer(position.x, position.z);
+        if (point.walkInRadius !== undefined && distance <= point.walkInRadius) {
+          point.run();
+          return;
+        }
         if (distance <= point.radius && distance < nearestDistance) {
           nearestId = point.id;
           nearestDistance = distance;
