@@ -1,0 +1,45 @@
+[
+  {
+    "id": "alex-yes-is-not-directions",
+    "desc": "'Yes'·'yes I know'만으로는 길 안내 성공이 아니다. 실제 위치를 말해야 성공",
+    "source": "logs/turns.jsonl 2026-10-13 대화 e2c7bed89628 ('Yes'에 helped로 끝나 버림)",
+    "npc": "alex",
+    "turns": [
+      {"say": "yes I know", "npc_said": "Great! Which way is it? I'm looking for the number 12 bus.",
+       "expect": {"state": "asking"}},
+      {"say": "Yes I can let you know", "npc_said": "Okay, thanks. Is it near the big red building or the park?",
+       "expect": {"state": "asking"}},
+      {"say": "Yes", "npc_said": "Sorry, which one? The red building or the park?",
+       "expect": {"state": "asking"}},
+      {"say": "It's across from the bookstore, on Main Street", "npc_said": "Across from the bookstore. Thank you so much! Bye!",
+       "expect": {"intent": "give_directions", "state": "helped", "success": true}}
+    ]
+  },
+  {
+    "id": "alex-mixed-korean-directions",
+    "desc": "한국어가 섞인 길 안내도 성공으로 본다",
+    "source": "기획안 가설 A·B",
+    "npc": "alex",
+    "turns": [
+      {"say": "저기 bookstore 건너편이에요", "expect": {"intent": "give_directions", "state": "helped", "success": true}}
+    ]
+  },
+  {
+    "id": "alex-busy-refuse",
+    "desc": "바쁘다고 거절 → refused",
+    "source": "기획안 3.3 (07:00) 분기",
+    "npc": "alex",
+    "turns": [
+      {"say": "Sorry, I'm busy right now.", "expect": {"intent": "refuse", "state": "refused", "success": false}}
+    ]
+  },
+  {
+    "id": "alex-not-from-here",
+    "desc": "여기 사람이 아니라 모른다 → unsure",
+    "source": "기획안 3.3 (07:00) 분기",
+    "npc": "alex",
+    "turns": [
+      {"say": "I'm not from here, sorry.", "expect": {"intent": "unsure", "state": "unsure", "success": false}}
+    ]
+  }
+]

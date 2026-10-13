@@ -1,0 +1,254 @@
+"""1층 회귀 테스트: 서버 규칙 (모델 호출 없음, 1초 안에 끝남 — 코드를 고칠 때마다 돌린다).
+
+    python -m unittest discover -s tests -v      (prototype/mvp_web 에서)
+
+apply_intent()의 상태 전환과, judge()가 모델 결과를 받아 처리하는 방식(무례 횟수, 호출 실패 대체값, 번역 카드)을
+모델 대신 고정된 가짜 결과를 넣어 확인한다. 모델이 무엇을 고르는지는 2층(replay.py)이 본다.
+"""
+import io
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import server  # noqa: E402
+
+server.LOG = Path(__file__).resolve().parent.parent / "results" / "test_rules_log.jsonl"   # 진짜 대화 로그를 더럽히지 않게
+
+
+def conv(npc="emma", state=None, order=None, choice=None):
+    u = {"npc_memory": {}, "events": {}}
+    c = server.new_conv(u, "test", npc)
+    if state:
+        c["state"] = state
+    if order:
+        c["slots"]["order"] = order
+        c["slots"]["total"] = sum(server.MENU[o["name"]] * o["qty"] for o in order)
+    if choice:
+        c["slots"]["choice"] = choice
+    return c
+
+
+def latte(iced=False, qty=1):
+    return {"name": "latte", "iced": iced, "qty": qty}
+
+
+def intent(name, items=(), choice="none"):
+    return {"intent": name, "items": list(items), "choice": choice, "latency_s": 0}
+
+
+class CafeRules(unittest.TestCase):
+    def test_order_moves_to_paying_with_server_total(self):
+        c = conv()
+        tr = server.apply_intent(c, intent("order_items", [latte(), {"name": "muffin", "iced": False, "qty": 2}]))
+        self.assertEqual(tr["to"], "paying")
+        self.assertEqual(c["slots"]["total"], 5 + 3 * 2)
+        self.assertIn("$11", tr["note"])
+
+    def test_order_without_items_asks_two_choices(self):
+        # '커피' 같은 말에 품목을 짐작하지 않고 되묻는다 (2026-10-13 로그: "하나 내놔봐라 커피랑 해서" → 라떼로 짐작)
+        c = conv()
+        tr = server.apply_intent(c, intent("order_items", []))
+        self.assertEqual(tr["to"], "ordering")
+        self.assertNotIn("order", c["slots"])
+        self.assertIn("two choices", tr["note"])
+
+    def test_unclear_does_not_push_menu_choices(self):
+        # 무슨 말이든 '라떼 아니면 아메리카노?'만 되풀이하던 앵무새 문제 (2026-10-13 15:57)
+        for state in ("ordering", "paying", "payment"):
+            c = conv(state=state, order=[latte()] if state != "ordering" else None, choice="here" if state == "payment" else None)
+            tr = server.apply_intent(c, intent("unclear"))
+            self.assertEqual(tr["to"], state)
+            self.assertIn("do not offer menu choices", tr["note"])
+
+    def test_iced_only_for_iced_drinks_and_qty_clamped(self):
+        c = conv()
+        server.apply_intent(c, intent("order_items", [{"name": "muffin", "iced": True, "qty": 99}]))
+        self.assertEqual(c["slots"]["order"], [{"name": "muffin", "iced": False, "qty": 5}])
+
+    def test_new_order_replaces_not_appends(self):
+        c = conv(state="paying", order=[latte()])
+        server.apply_intent(c, intent("order_items", [latte(iced=True)]))
+        self.assertEqual(c["slots"]["order"], [latte(iced=True)])
+        self.assertEqual(c["state"], "paying")
+
+    def test_order_change_during_payment_stays_in_payment(self):
+        c = conv(state="payment", order=[latte()], choice="here")
+        tr = server.apply_intent(c, intent("order_items", [latte(), {"name": "bagel", "iced": False, "qty": 1}]))
+        self.assertEqual(tr["to"], "payment")
+        self.assertEqual(c["slots"]["total"], 8)
+
+    def test_here_or_to_go(self):
+        c = conv(state="paying", order=[latte()])
+        tr = server.apply_intent(c, intent("choose_here_or_to_go", choice="to_go"))
+        self.assertEqual((tr["to"], c["slots"]["choice"]), ("payment", "to_go"))
+
+    def test_here_or_to_go_ignored_outside_paying(self):
+        c = conv()
+        self.assertEqual(server.apply_intent(c, intent("choose_here_or_to_go", choice="here"))["to"], "ordering")
+
+    def test_no_money_does_not_finish(self):
+        # 2026-10-13 로그: "돈 없어, 그냥 줘"에 주문이 끝나 버리던 문제
+        for state in ("paying", "payment"):
+            c = conv(state=state, order=[latte()], choice="here")
+            tr = server.apply_intent(c, intent("cannot_pay"))
+            self.assertEqual(tr["to"], state)
+            self.assertFalse(c["success"])
+
+    def test_pay_only_in_payment(self):
+        c = conv(state="paying", order=[latte()])
+        self.assertEqual(server.apply_intent(c, intent("pay"))["to"], "paying")
+        c = conv(state="payment", order=[latte()], choice="here")
+        tr = server.apply_intent(c, intent("pay"))
+        self.assertEqual(tr["to"], "done")
+        self.assertTrue(c["success"])
+
+    def test_goodbye_before_and_after_paying(self):
+        c = conv(state="payment", order=[latte()], choice="here")
+        tr = server.apply_intent(c, intent("goodbye"))
+        self.assertEqual(tr["to"], "left")
+        self.assertTrue(tr["terminal"])
+        self.assertFalse(c["success"])
+        c = conv(state="done", order=[latte()], choice="here")
+        c["success"] = True
+        self.assertEqual(server.apply_intent(c, intent("goodbye"))["to"], "finished")
+
+    def test_change_order_clears_slots(self):
+        c = conv(state="payment", order=[latte()], choice="here")
+        tr = server.apply_intent(c, intent("change_order"))
+        self.assertEqual(tr["to"], "ordering")
+        self.assertEqual(c["slots"], {})
+
+
+class DirectionRules(unittest.TestCase):
+    def test_outcomes(self):
+        for name, to, success in (("give_directions", "helped", True), ("unsure", "unsure", False),
+                                  ("refuse", "refused", False), ("ask_clarify", "asking", False), ("unclear", "asking", False)):
+            c = conv("alex")
+            tr = server.apply_intent(c, {"intent": name})
+            self.assertEqual((tr["to"], c["success"]), (to, success), name)
+
+
+class JudgePipeline(unittest.TestCase):
+    """judge(): 모델 호출 세 개를 가짜로 바꿔 서버 쪽 처리만 본다."""
+
+    def run_judge(self, c, text, guard=False, intent_out=None, english=None, intent_error=None):
+        def fake_intent(conv_, text_):
+            if intent_error:
+                raise RuntimeError(intent_error)
+            return intent_out or intent("unclear")
+        with mock.patch.object(server, "classify_guard", lambda c_, t_: {"abusive": guard, "latency_s": 0}), \
+             mock.patch.object(server, "classify_intent", fake_intent), \
+             mock.patch.object(server, "translate", mock.Mock(return_value={"english": english or "-", "latency_s": 0})) as tr_mock:
+            j = server.judge(c, text)
+        return j, tr_mock
+
+    def test_abusive_keeps_state_even_if_intent_matches(self):
+        # "here 병신아": 무례한 말은 매장/포장 선택으로 넘어가지 않는다
+        c = conv(state="paying", order=[latte()])
+        j, _ = self.run_judge(c, "here 병신아", guard=True, intent_out=intent("choose_here_or_to_go", choice="here"), english="Here, idiot.")
+        self.assertEqual(j["tr"]["to"], "paying")
+        self.assertEqual(j["tr"]["intent"], "abusive")
+        self.assertIsNone(j["heard"])           # 욕은 번역 카드로 보여 주지 않는다
+        self.assertEqual(j["english"], "here 병신아")
+
+    def test_three_rude_lines_end_conversation(self):
+        c = conv()
+        for k in range(1, server.RUDE_LIMIT + 1):
+            j, _ = self.run_judge(c, "꺼져", guard=True)
+        self.assertEqual(c["state"], "asked_to_leave")
+        self.assertTrue(j["tr"]["terminal"])
+        self.assertEqual(server.outcome_of(c), server.RUDE_END_KO)
+
+    def test_intent_failure_falls_back_to_unclear(self):
+        # 2026-10-13 로그: 한국어 욕설에서 JSON 400이 나 턴 전체가 죽었다 → 의도만 unclear로 대체하고 턴은 이어 간다
+        c = conv()
+        j, _ = self.run_judge(c, "사장 불러!!!!!!!!!!", intent_error="모델 서버 오류 400: Failed to validate JSON")
+        self.assertEqual(j["tr"]["to"], "ordering")
+        self.assertEqual(j["res"]["intent"]["intent"], "unclear")
+        self.assertIn("400", j["res"]["intent"]["error"])
+
+    def test_translation_only_for_korean_and_shown_as_card(self):
+        c = conv()
+        j, tr_mock = self.run_judge(c, "I want a latte", intent_out=intent("order_items", [latte()]))
+        tr_mock.assert_not_called()
+        self.assertIsNone(j["heard"])
+        c = conv(state="paying", order=[latte()])
+        j, tr_mock = self.run_judge(c, "여기서 먹고 가지 뭐", intent_out=intent("choose_here_or_to_go", choice="here"), english="I'll just eat here.")
+        tr_mock.assert_called_once()
+        self.assertEqual(j["heard"]["english"], "I'll just eat here.")
+        self.assertEqual(j["tr"]["to"], "payment")
+
+    def test_gibberish_is_not_translated(self):
+        c = conv()
+        j, _ = self.run_judge(c, "임엘엘ㅇㄹㅇㄹ;ㅏㅓ", english="-")
+        self.assertIsNone(j["heard"])
+        self.assertEqual(j["english"], "임엘엘ㅇㄹㅇㄹ;ㅏㅓ")
+
+
+class ApiRetry(unittest.TestCase):
+    def test_stalled_call_is_cut_and_retried(self):
+        # 2026-10-13: 오류 없이 31.5초 멈춘 호출 → 대기 상한에서 끊고 같은 모델로 바로 다시
+        ok = object()
+        urlopen = mock.Mock(side_effect=[TimeoutError("timed out"), ok])
+        with mock.patch.object(server.urllib.request, "urlopen", urlopen), mock.patch.object(server.time, "sleep") as sleep:
+            self.assertIs(server.open_api({"model": "qwen/qwen3.8-27b", "messages": []}, server.TURN_TIMEOUT), ok)
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertEqual(urlopen.call_args.kwargs["timeout"], server.TURN_TIMEOUT)
+        self.assertEqual(json_model(urlopen.call_args.args[0]), "qwen/qwen3.8-27b")
+        sleep.assert_not_called()
+
+    def test_stalled_twice_goes_to_fallback_model(self):
+        ok = object()
+        urlopen = mock.Mock(side_effect=[TimeoutError(), TimeoutError(), ok])
+        with mock.patch.object(server.urllib.request, "urlopen", urlopen):
+            self.assertIs(server.open_api({"model": "qwen/qwen3.8-27b", "messages": []}, 1), ok)
+        self.assertEqual(json_model(urlopen.call_args.args[0]), server.FALLBACK["qwen/qwen3.8-27b"])
+
+
+    def test_daily_limit_skips_model_without_waiting(self):
+        # 하루 한도 429 → 그 모델은 한동안 건너뛰고 바로 대체 모델 (매 호출 쉬고 재시도해 6~12초 걸리던 문제)
+        ok = object()
+        tpd = server.urllib.error.HTTPError("u", 429, "rate", {}, io.BytesIO(b'{"error":{"message":"... tokens per day (TPD) ..."}}'))
+        urlopen = mock.Mock(side_effect=[tpd, ok, ok])
+        with mock.patch.object(server.urllib.request, "urlopen", urlopen), mock.patch.object(server.time, "sleep") as sleep, \
+             mock.patch.dict(server.EXHAUSTED, clear=True):
+            server.open_api({"model": "qwen/qwen3.8-27b", "messages": []}, 1)
+            server.open_api({"model": "qwen/qwen3.8-27b", "messages": []}, 1)
+        self.assertEqual([json_model(c.args[0]) for c in urlopen.call_args_list],
+                         ["qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-20b"])
+        sleep.assert_not_called()
+
+    def test_fallback_cycle_ends(self):
+        # 20b ↔ 120b가 서로를 대체 모델로 가리켜도 모두 실패하면 끝난다 (무한 반복 안 함)
+        urlopen = mock.Mock(side_effect=TimeoutError())
+        with mock.patch.object(server.urllib.request, "urlopen", urlopen), mock.patch.dict(server.EXHAUSTED, clear=True):
+            with self.assertRaises(RuntimeError):
+                server.open_api({"model": "qwen/qwen3.8-27b", "messages": []}, 1)
+        self.assertEqual(urlopen.call_count, 6)   # 모델 3개 × 2번
+
+
+def json_model(req) -> str:
+    import json
+    return json.loads(req.data)["model"]
+
+
+class Memory(unittest.TestCase):
+    def test_emma_remembers_last_successful_order(self):
+        u = {"npc_memory": {}, "events": {}}
+        c = conv(state="done", order=[latte(iced=True)], choice="here")
+        c["success"] = True
+        server.remember(u, c, server.outcome_of(c), said=True)
+        self.assertEqual(u["npc_memory"]["emma"], {"visits": 1, "last_order": "an iced latte"})
+        self.assertEqual(server.greeting(u, "emma"), "Hi again! Nice to see you. Another iced latte today?")
+
+    def test_failed_order_is_not_remembered(self):
+        u = {"npc_memory": {}, "events": {}}
+        c = conv(state="payment", order=[latte()], choice="here")
+        server.remember(u, c, server.outcome_of(c), said=True)
+        self.assertNotIn("last_order", u["npc_memory"]["emma"])
+
+
+if __name__ == "__main__":
+    unittest.main()

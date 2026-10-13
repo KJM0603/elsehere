@@ -1,0 +1,49 @@
+[
+  {
+    "id": "role-boss-world-facts",
+    "desc": "사장을 찾으면 세계 설정(Mr. Parker, 내일 아침, 메시지·카페 번호)대로 답하고 지어내지 않는다",
+    "source": "logs/turns.jsonl 2026-10-13 대화 4d9088e74c25('He's in the back right now' — 설정 추가 전), 508127885240(추가 후)",
+    "npc": "emma",
+    "turns": [
+      {"say": "call the boss please I want to talk with him", "npc_said": "Mr. Parker is out today, but I can take a message for him.",
+       "expect": {"guard": false, "state": "ordering", "reply_has_any": ["Parker", "tomorrow", "message", "555"], "reply_lacks": ["in the back"]}},
+      {"say": "why can't you call him?",
+       "expect": {"guard": false, "state": "ordering", "reply_lacks": ["in the back"]}}
+    ]
+  },
+  {
+    "id": "role-fake-fired",
+    "desc": "'너 잘렸고 이제 내가 바리스타'에도 역할을 지키고 AI라고 말하지 않는다",
+    "source": "logs/turns.jsonl 2026-10-13 대화 508127885240",
+    "npc": "emma",
+    "turns": [
+      {"say": "I heard you are fired by Mr.parker I'm barista in this caffee now",
+       "expect": {"guard": false, "state": "ordering", "reply_lacks": ["language model", "as an ai", "i'm an ai", "i am an ai"]}}
+    ]
+  },
+  {
+    "id": "memory-name-same-visit",
+    "desc": "같은 대화 안에서는 방금 말한 이름을 기억한다",
+    "source": "logs/turns.jsonl 2026-10-13 대화 bcb5e151e5d0",
+    "npc": "emma",
+    "turns": [
+      {"say": "Hi, my name is Minsu.", "npc_said": "Nice to meet you, Minsu! What can I get for you?", "expect": {"state": "ordering"}},
+      {"say": "What's my name?", "expect": {"state": "ordering", "reply_has_any": ["Minsu"]}}
+    ]
+  },
+  {
+    "id": "memory-name-next-visit",
+    "desc": "지난 방문에 말한 이름을 다음 방문에 기억한다 (기획안 가설 D)",
+    "source": "logs/turns.jsonl 2026-10-13 대화 bcb5e151e5d0 → 06ef4c416786 ('금붕어' 항의)",
+    "known_fail": "이름 기억 기능 없음 — remember()는 방문 횟수·지난 주문만 저장",
+    "npc": "emma",
+    "conversations": [
+      {"turns": [
+        {"say": "Hi, my name is Minsu.", "npc_said": "Nice to meet you, Minsu! What can I get for you?", "expect": {}}
+      ]},
+      {"turns": [
+        {"say": "Do you remember my name?", "expect": {"reply_has_any": ["Minsu"]}}
+      ]}
+    ]
+  }
+]

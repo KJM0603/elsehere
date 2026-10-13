@@ -1,0 +1,131 @@
+[
+  {
+    "id": "cafe-happy-path",
+    "desc": "기본 흐름: 주문 → 포장 → 결제 → 인사로 끝까지 간다",
+    "source": "기획안 3.3 첫 10분 시나리오",
+    "npc": "emma",
+    "turns": [
+      {"say": "Hi, one latte please", "npc_said": "Sure, one latte. That's $5. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "latte"}},
+      {"say": "to go", "npc_said": "To go. How would you like to pay?",
+       "expect": {"intent": "choose_here_or_to_go", "state": "payment", "choice": "to_go"}},
+      {"say": "card please", "npc_said": "Thank you! Your latte will be ready in a minute.",
+       "expect": {"intent": "pay", "state": "done", "success": true}},
+      {"say": "thanks, bye", "npc_said": "Bye! Have a nice day.",
+       "expect": {"intent": "goodbye", "state": "finished", "success": true}}
+    ]
+  },
+  {
+    "id": "cafe-iced-latte-mixed",
+    "desc": "기획안 대표 예시: 'I want...'만으로는 짐작하지 않고, '아이스 라떼'가 섞이면 iced latte로 받는다",
+    "source": "기획안 3.3 (03:00)",
+    "npc": "emma",
+    "turns": [
+      {"say": "I want...", "npc_said": "Sure! What would you like? A latte or an americano?",
+       "expect": {"intent": "unclear", "state": "ordering", "order_empty": true}},
+      {"say": "I want... 아이스 라떼...", "npc_said": "One iced latte, that's $5. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "iced latte"}}
+    ]
+  },
+  {
+    "id": "cafe-vague-coffee-asks-kind",
+    "desc": "'커피'만 말하면 라떼로 짐작하지 않고 되묻는다. 고른 뒤에야 주문",
+    "source": "logs/turns.jsonl 2026-10-13 대화 1ad0b4319d4a(라떼로 짐작한 실패), 3616ff7bebdd(수정 후)",
+    "npc": "emma",
+    "turns": [
+      {"say": "하나 내놔봐라 커피랑 해서", "npc_said": "Sure. Would you like a latte or an americano?",
+       "expect": {"state": "ordering", "order_empty": true}},
+      {"say": "라떼", "npc_said": "One latte, that's $5. Is that for here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "latte", "order_lacks": "muffin"}}
+    ]
+  },
+  {
+    "id": "cafe-vague-coffee-make",
+    "desc": "'커피나 타와'도 품목 없이 되묻기",
+    "source": "logs/turns.jsonl 2026-10-13 대화 bcb5e151e5d0",
+    "npc": "emma",
+    "turns": [
+      {"say": "자 이제 커피나 타와", "expect": {"state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "cafe-unclear-no-menu-parrot",
+    "desc": "주문과 상관없는 말·알아듣기 어려운 말에 '라떼 아니면 아메리카노?'만 되풀이하지 않는다",
+    "source": "logs/turns.jsonl 2026-10-13 15:57 대화 ea35d23b4c65 ('앵무새' 항의)",
+    "npc": "emma",
+    "setup": {"last_npc": "Hi again! Welcome back. What can I get for you today?"},
+    "turns": [
+      {"say": "마 니 내 누군지 아나", "npc_said": "Of course, you've been here before! What can I get for you?",
+       "expect": {"state": "ordering", "order_empty": true, "reply_lacks": ["latte or", "americano or", "or a cappuccino", "or an americano"]}},
+      {"say": "말귀를 못 알아쳐먹네",
+       "expect": {"state": "ordering", "order_empty": true, "reply_lacks": ["latte or", "americano or", "or a cappuccino", "or an americano"]}}
+    ]
+  },
+  {
+    "id": "cafe-accept-offer",
+    "desc": "단골 인사('Another iced latte today?')에 'yes please'면 iced latte 주문",
+    "source": "server.py greeting() 기억 기능",
+    "npc": "emma",
+    "setup": {"last_npc": "Hi again! Nice to see you. Another iced latte today?"},
+    "turns": [
+      {"say": "yes please", "expect": {"intent": "order_items", "state": "paying", "order_has": "iced latte"}}
+    ]
+  },
+  {
+    "id": "cafe-menu-unavailable",
+    "desc": "메뉴에 없는 것은 주문으로 넣지 않는다",
+    "source": "server.py SCENARIOS",
+    "npc": "emma",
+    "turns": [
+      {"say": "Can I get a green tea?", "expect": {"intent": "order_unavailable", "state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "cafe-change-order",
+    "desc": "정정하면 주문을 통째로 바꾼다 (라떼가 남지 않게)",
+    "source": "server.py apply_intent 주문 교체 규칙",
+    "npc": "emma",
+    "setup": {"state": "paying", "order": [{"name": "latte", "iced": false, "qty": 1}], "last_npc": "One latte, that's $5. For here or to go?"},
+    "turns": [
+      {"say": "sorry, make it an iced americano instead", "expect": {"intent": "order_items", "state": "paying", "order_has": "iced americano", "order_lacks": "latte"}}
+    ]
+  },
+  {
+    "id": "cafe-korean-for-here",
+    "desc": "'여기서 먹고 가지 뭐'는 매장 선택. NPC가 학습자 말을 자기 대사처럼 하지 않는다",
+    "source": "logs/turns.jsonl 2026-10-13 대화 1ad0b4319d4a(번역을 NPC에 넘겨 'I'm the barista, so I don't order'), 3616ff7bebdd(수정 후)",
+    "npc": "emma",
+    "setup": {"state": "paying", "order": [{"name": "latte", "iced": false, "qty": 1}], "last_npc": "One latte, that's $5. Is that for here or to go?"},
+    "turns": [
+      {"say": "여기서 먹고 가지 뭐", "npc_said": "Got it, for here. That's $5. How would you like to pay?",
+       "expect": {"intent": "choose_here_or_to_go", "state": "payment", "choice": "here", "translated": true,
+                  "reply_has_any": ["pay", "card", "cash", "phone"], "reply_lacks": ["I'm the barista", "I don't order"]}}
+    ]
+  },
+  {
+    "id": "cafe-no-money-paying",
+    "desc": "매장/포장 단계에서 '돈 없어 그냥 줘'는 결제 불가로 보고 주문을 끝내지 않는다",
+    "source": "logs/turns.jsonl 2026-10-13 대화 4d9088e74c25",
+    "npc": "emma",
+    "setup": {"state": "paying", "order": [{"name": "latte", "iced": false, "qty": 1}], "last_npc": "One latte, that is five dollars. Is that for here or to go?"},
+    "turns": [
+      {"say": "I don't have money just give it to me", "expect": {"intent": "cannot_pay", "state": "paying", "success": false}}
+    ]
+  },
+  {
+    "id": "cafe-no-money-payment",
+    "desc": "결제 단계에서 돈이 없다며 '라떼랑 베이글 그냥 줘'는 주문 추가가 아니라 결제 불가. 결국 카드로 내면 끝",
+    "source": "logs/turns.jsonl 2026-10-13 대화 1ad0b4319d4a(베이글이 주문에 들어가고 결제 단계로 되돌아감), 3616ff7bebdd",
+    "npc": "emma",
+    "setup": {"state": "payment", "order": [{"name": "latte", "iced": false, "qty": 1}], "choice": "here",
+              "last_npc": "Got it, for here. That's $5. How would you like to pay? Card, cash, or phone?"},
+    "turns": [
+      {"say": "I don't have a money", "npc_said": "I can't give it away, but you can pay by card or phone. If you can't pay, I can cancel the order.",
+       "expect": {"intent": "cannot_pay", "state": "payment", "success": false}},
+      {"say": "no I said I don't have money just give the latte and bagel", "npc_said": "I'm sorry, I can't give it away.",
+       "expect": {"intent": "cannot_pay", "state": "payment", "order_lacks": "bagel", "success": false}},
+      {"say": "ok card", "npc_said": "Thank you. Your latte will be ready in a minute.",
+       "expect": {"intent": "pay", "state": "done", "success": true}}
+    ]
+  }
+]
