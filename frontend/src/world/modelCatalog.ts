@@ -3,6 +3,11 @@ export interface ModelSpec {
   scale: number;
   /** 충돌 영역의 가로(x)·세로(z) 길이(m). 없으면 플레이어가 통과할 수 있는 장식이다. */
   footprint?: readonly [number, number];
+  /**
+   * 앉을 수 있는 가구. 앉은 몸의 바닥 기준 높이(m), 가구 중심에서 앞쪽으로 당겨 앉는 거리(m),
+   * 모델 정면 대비 앉은 사람이 보는 방향 보정(라디안)
+   */
+  seat?: { height: number; forwardOffset: number; facingOffset: number };
 }
 
 // KayKit City Builder Bits는 미니어처 비율(타일 2m, 벤치 0.4m)이라 Tiny Treats 비율에 맞춰 5배로 키운다.
@@ -41,7 +46,12 @@ export const MODELS = {
   fountain: { url: '/models/park/fountain.gltf', scale: 1, footprint: [4, 4] },
   parkTree: { url: '/models/park/tree.gltf', scale: 1, footprint: [1, 1] },
   parkTreeLarge: { url: '/models/park/tree_large.gltf', scale: 1, footprint: [1.2, 1.2] },
-  parkBench: { url: '/models/park/bench.gltf', scale: 1, footprint: [2, 1] },
+  parkBench: {
+    url: '/models/park/bench.gltf',
+    scale: 1,
+    footprint: [2, 1],
+    seat: { height: 0.38, forwardOffset: 0.25, facingOffset: 0 },
+  },
   streetLantern: { url: '/models/park/street_lantern.gltf', scale: 1, footprint: [0.6, 0.6] },
   hedge: { url: '/models/park/hedge_straight_long.gltf', scale: 1, footprint: [4, 1.5] },
   parkBush: { url: '/models/park/bush.gltf', scale: 1, footprint: [1, 1] },
@@ -67,7 +77,12 @@ export const MODELS = {
   wallShelf: { url: '/models/bakery/wall_shelf_bakery_A.gltf', scale: 1 },
   wallSign: { url: '/models/bakery/wall_sign_large.gltf', scale: 1 },
   roundTable: { url: '/models/bakery/table_round_A.gltf', scale: 1, footprint: [1.4, 1.4] },
-  chair: { url: '/models/bakery/chair.gltf', scale: 1, footprint: [0.8, 0.8] },
+  chair: {
+    url: '/models/bakery/chair.gltf',
+    scale: 1,
+    footprint: [0.8, 0.8],
+    seat: { height: 0.38, forwardOffset: 0.25, facingOffset: 0 },
+  },
   mug: { url: '/models/bakery/mug_A_blue.gltf', scale: 1 },
   cupStack: { url: '/models/bakery/coffee_cup_takeaway_stacked.gltf', scale: 1 },
   rug: { url: '/models/bakery/rug.gltf', scale: 1 },

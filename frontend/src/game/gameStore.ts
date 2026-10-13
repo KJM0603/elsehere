@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { NpcId } from '../npc/npcProfiles';
 import type { SceneId } from '../world/scenes';
+import type { Seat } from '../world/seats';
 import { placePlayer } from './playerPose';
 
 /**
@@ -46,9 +47,13 @@ interface GameState {
   nearbyInteractionId: string | null;
   activeNpcId: NpcId | null;
   dialogueTrigger: DialogueTrigger | null;
+  /** 앉아 있는 의자·벤치. 앉아 있는 동안 이동하지 않고 둘러보기만 한다. */
+  seatedAt: Seat | null;
   rotateCamera: (deltaYaw: number, deltaPitch: number) => void;
   setPointerLocked: (isLocked: boolean) => void;
   toggleViewMode: () => void;
+  sitDown: (seat: Seat) => void;
+  standUp: () => void;
   setNearbyInteraction: (interactionId: string | null) => void;
   moveToScene: (sceneId: SceneId, spawn: SpawnPoint) => void;
   enterDialogue: (npcId: NpcId, trigger: DialogueTrigger) => void;
@@ -67,6 +72,7 @@ export const useGameStore = create<GameState>((set) => ({
   nearbyInteractionId: null,
   activeNpcId: null,
   dialogueTrigger: null,
+  seatedAt: null,
   rotateCamera: (deltaYaw, deltaPitch) =>
     set((state) => {
       const range = PITCH_RANGES[state.viewMode];
@@ -82,9 +88,23 @@ export const useGameStore = create<GameState>((set) => ({
       return { viewMode, cameraPitch: DEFAULT_PITCHES[viewMode] };
     }),
   setNearbyInteraction: (interactionId) => set({ nearbyInteractionId: interactionId }),
+  sitDown: (seat) => {
+    placePlayer(seat.x, seat.z, seat.facing);
+    // 앉으면 카메라가 앉은 사람 뒤에서 같은 방향을 보게 한다.
+    set({ seatedAt: seat, cameraYaw: seat.facing + Math.PI, nearbyInteractionId: null });
+  },
+  standUp: () =>
+    set((state) => {
+      const seat = state.seatedAt;
+      if (!seat) {
+        return state;
+      }
+      placePlayer(seat.standX, seat.standZ, seat.facing + Math.PI);
+      return { seatedAt: null };
+    }),
   moveToScene: (sceneId, spawn) => {
     placePlayer(spawn.x, spawn.z, spawn.facing);
-    set({ sceneId, cameraYaw: 0, nearbyInteractionId: null });
+    set({ sceneId, cameraYaw: 0, nearbyInteractionId: null, seatedAt: null });
   },
   enterDialogue: (npcId, trigger) =>
     set({

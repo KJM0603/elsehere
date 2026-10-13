@@ -2,6 +2,7 @@ import { npcPoses } from '../npc/npcPoses';
 import { startDialogue } from '../npc/startDialogue';
 import { CAFE_EXIT, CAFE_SPAWN } from '../world/cafeLayout';
 import type { SceneId } from '../world/scenes';
+import { SEATS } from '../world/seats';
 import { CAFE_FRONT } from '../world/streetLayout';
 import { useGameStore } from './gameStore';
 
@@ -68,6 +69,33 @@ export const INTERACTION_POINTS: InteractionPoint[] = [
   },
 ];
 
+// 의자·벤치마다 앉기 상호작용을 둔다.
+for (const seat of SEATS) {
+  INTERACTION_POINTS.push({
+    id: `sit-${seat.id}`,
+    sceneId: seat.sceneId,
+    getPosition: () => seat,
+    radius: 1.3,
+    label: seat.label,
+    run: () => useGameStore.getState().sitDown(seat),
+  });
+}
+
+/** 앉아 있는 동안에만 쓰는 일어나기. 장면과 상관없이 현재 자리에서 실행한다. */
+export const STAND_UP_INTERACTION_ID = 'stand-up';
+
+const STAND_UP_INTERACTION: InteractionPoint = {
+  id: STAND_UP_INTERACTION_ID,
+  sceneId: 'street',
+  getPosition: () => ({ x: 0, z: 0 }),
+  radius: 0,
+  label: '일어나기',
+  run: () => useGameStore.getState().standUp(),
+};
+
 export function findInteraction(interactionId: string | null): InteractionPoint | undefined {
+  if (interactionId === STAND_UP_INTERACTION_ID) {
+    return STAND_UP_INTERACTION;
+  }
   return INTERACTION_POINTS.find((point) => point.id === interactionId);
 }

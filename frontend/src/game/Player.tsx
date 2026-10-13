@@ -34,20 +34,36 @@ export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
   const isFirstPerson = useGameStore(
     (state) => state.phase === 'DIALOGUE_FIRST_PERSON' || state.viewMode === 'FIRST_PERSON',
   );
+  const isSitting = useGameStore((state) => state.seatedAt !== null);
 
   useFrame((_, delta) => {
     const group = groupRef.current;
     if (!group) {
       return;
     }
-    const { phase, cameraYaw } = useGameStore.getState();
+    const { phase, cameraYaw, seatedAt, standUp } = useGameStore.getState();
     const keys = getKeys();
     const canMove = phase === 'EXPLORE';
 
     // 카메라가 바라보는 방향을 기준으로 앞/옆 입력을 월드 방향으로 바꾼다.
     const inputForward = canMove ? Number(keys.forward) - Number(keys.backward) : 0;
     const inputRight = canMove ? Number(keys.right) - Number(keys.left) : 0;
-    const isMoving = inputForward !== 0 || inputRight !== 0;
+    const hasMoveInput = inputForward !== 0 || inputRight !== 0;
+
+    if (seatedAt) {
+      // 앉아 있는 동안에는 의자에 머물고, 이동 키를 누르면 일어선다.
+      if (hasMoveInput) {
+        standUp();
+      }
+      const seatY = groundHeightAt(seatedAt.x, seatedAt.z) + seatedAt.height;
+      group.position.set(playerPose.x, seatY, playerPose.z);
+      group.rotation.y = playerPose.facing;
+      if (animation !== 'idle') {
+        setAnimation('idle');
+      }
+      return;
+    }
+    const isMoving = hasMoveInput;
 
     if (isMoving) {
       const forwardX = -Math.sin(cameraYaw);
@@ -90,7 +106,7 @@ export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
 
   return (
     <group ref={groupRef} visible={!isFirstPerson}>
-      <CharacterModel model="student" animation={animation} />
+      <CharacterModel model="student" animation={animation} isSitting={isSitting} />
     </group>
   );
 }
