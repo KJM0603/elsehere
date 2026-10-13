@@ -9,7 +9,7 @@ import { useGameStore } from './gameStore';
 const MOUSE_SENSITIVITY = 0.0025;
 
 function canLockPointer(): boolean {
-  const isExploring = useGameStore.getState().phase === 'EXPLORE_THIRD_PERSON';
+  const isExploring = useGameStore.getState().phase === 'EXPLORE';
   const isPanelOpen = usePanelStore.getState().openPanel !== null;
   const isNoticeOpen = useUsageStore.getState().isNoticeOpen;
   return isExploring && !isPanelOpen && !isNoticeOpen;

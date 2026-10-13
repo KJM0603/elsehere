@@ -3,15 +3,28 @@ import type { NpcId } from '../npc/npcProfiles';
 import type { SceneId } from '../world/scenes';
 import { placePlayer } from './playerPose';
 
-/** 명세서 §3.1 카메라·대화 상태 중 프로토타입에서 화면 전환에 쓰는 단계 */
-export type GamePhase = 'EXPLORE_THIRD_PERSON' | 'DIALOGUE_FIRST_PERSON' | 'FEEDBACK_OPTIONAL';
+/**
+ * 명세서 §3.1 카메라·대화 상태 중 프로토타입에서 화면 전환에 쓰는 단계.
+ * 명세서의 EXPLORE_THIRD_PERSON은 탐험 중 시점 전환을 허용하면서 EXPLORE로 바꾸고,
+ * 시점은 viewMode로 따로 둔다. NPC 1:1 대화는 항상 1인칭이다.
+ */
+export type GamePhase = 'EXPLORE' | 'DIALOGUE_FIRST_PERSON' | 'FEEDBACK_OPTIONAL';
+
+/** 탐험 중 시점. V키로 바꾼다. */
+export type ViewMode = 'THIRD_PERSON' | 'FIRST_PERSON';
 
 /** 대화가 시작된 계기. 명세서 API-03의 trigger에 해당한다. */
 export type DialogueTrigger = 'PLAYER_INITIATED' | 'AMBIENT_TRIGGER';
 
-/** 카메라가 내려다보는 각도의 범위(라디안). 3인칭에서는 플레이어 위에서 내려다본다. */
-const PITCH_RANGE = { min: 0.08, max: 1.2 };
-export const DEFAULT_CAMERA_PITCH = 0.45;
+/**
+ * 카메라가 내려다보는 각도의 범위(라디안, 양수가 아래). 3인칭은 플레이어 위에서 내려다보고,
+ * 1인칭은 위아래를 둘러볼 수 있다.
+ */
+const PITCH_RANGES: Record<ViewMode, { min: number; max: number }> = {
+  THIRD_PERSON: { min: 0.08, max: 1.2 },
+  FIRST_PERSON: { min: -1.0, max: 1.2 },
+};
+const DEFAULT_PITCHES: Record<ViewMode, number> = { THIRD_PERSON: 0.45, FIRST_PERSON: 0.05 };
 
 export interface SpawnPoint {
   x: number;
@@ -28,38 +41,46 @@ interface GameState {
   cameraPitch: number;
   /** 마우스가 게임 화면에 잠겨 시점 회전에 쓰이는 중인지 */
   isPointerLocked: boolean;
+  viewMode: ViewMode;
   /** 플레이어 근처에서 F키로 실행할 수 있는 상호작용 ID */
   nearbyInteractionId: string | null;
   activeNpcId: NpcId | null;
   dialogueTrigger: DialogueTrigger | null;
   rotateCamera: (deltaYaw: number, deltaPitch: number) => void;
   setPointerLocked: (isLocked: boolean) => void;
+  toggleViewMode: () => void;
   setNearbyInteraction: (interactionId: string | null) => void;
   moveToScene: (sceneId: SceneId, spawn: SpawnPoint) => void;
   enterDialogue: (npcId: NpcId, trigger: DialogueTrigger) => void;
   /** 대화를 닫는다. 피드백을 보여줄 때는 탐험 전에 FEEDBACK_OPTIONAL 단계를 거친다. */
-  leaveDialogue: (nextPhase?: 'EXPLORE_THIRD_PERSON' | 'FEEDBACK_OPTIONAL') => void;
+  leaveDialogue: (nextPhase?: 'EXPLORE' | 'FEEDBACK_OPTIONAL') => void;
   closeFeedback: () => void;
 }
 
 export const useGameStore = create<GameState>((set) => ({
-  phase: 'EXPLORE_THIRD_PERSON',
+  phase: 'EXPLORE',
   sceneId: 'street',
   cameraYaw: 0,
-  cameraPitch: DEFAULT_CAMERA_PITCH,
+  cameraPitch: DEFAULT_PITCHES.THIRD_PERSON,
   isPointerLocked: false,
+  viewMode: 'THIRD_PERSON',
   nearbyInteractionId: null,
   activeNpcId: null,
   dialogueTrigger: null,
   rotateCamera: (deltaYaw, deltaPitch) =>
-    set((state) => ({
-      cameraYaw: state.cameraYaw + deltaYaw,
-      cameraPitch: Math.min(
-        PITCH_RANGE.max,
-        Math.max(PITCH_RANGE.min, state.cameraPitch + deltaPitch),
-      ),
-    })),
+    set((state) => {
+      const range = PITCH_RANGES[state.viewMode];
+      return {
+        cameraYaw: state.cameraYaw + deltaYaw,
+        cameraPitch: Math.min(range.max, Math.max(range.min, state.cameraPitch + deltaPitch)),
+      };
+    }),
   setPointerLocked: (isLocked) => set({ isPointerLocked: isLocked }),
+  toggleViewMode: () =>
+    set((state) => {
+      const viewMode = state.viewMode === 'THIRD_PERSON' ? 'FIRST_PERSON' : 'THIRD_PERSON';
+      return { viewMode, cameraPitch: DEFAULT_PITCHES[viewMode] };
+    }),
   setNearbyInteraction: (interactionId) => set({ nearbyInteractionId: interactionId }),
   moveToScene: (sceneId, spawn) => {
     placePlayer(spawn.x, spawn.z, spawn.facing);
@@ -72,7 +93,7 @@ export const useGameStore = create<GameState>((set) => ({
       dialogueTrigger: trigger,
       nearbyInteractionId: null,
     }),
-  leaveDialogue: (nextPhase = 'EXPLORE_THIRD_PERSON') =>
+  leaveDialogue: (nextPhase = 'EXPLORE') =>
     set({ phase: nextPhase, activeNpcId: null, dialogueTrigger: null }),
-  closeFeedback: () => set({ phase: 'EXPLORE_THIRD_PERSON' }),
+  closeFeedback: () => set({ phase: 'EXPLORE' }),
 }));

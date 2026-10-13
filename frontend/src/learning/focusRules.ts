@@ -6,7 +6,7 @@ import { isAutoCardHidden } from './recall';
 import { useVocabularyStore } from './vocabularyStore';
 
 export function canFocus(target: FocusTargetInfo): boolean {
-  const isExploring = useGameStore.getState().phase === 'EXPLORE_THIRD_PERSON';
+  const isExploring = useGameStore.getState().phase === 'EXPLORE';
   return isExploring && distanceFromPlayer(target.x, target.z) <= FOCUS_RANGE;
 }
 

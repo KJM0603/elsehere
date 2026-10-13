@@ -25,7 +25,7 @@ export function Npc({ npcId }: { npcId: NpcId }) {
       return;
     }
     const { phase, activeNpcId } = useGameStore.getState();
-    const isInDialogue = phase !== 'EXPLORE_THIRD_PERSON' && activeNpcId === npcId;
+    const isInDialogue = phase !== 'EXPLORE' && activeNpcId === npcId;
     const isGreetingPlayer = useAmbientGreetingStore.getState().greetingNpcId === npcId;
     const route = PATROL_ROUTES[npcId];
     const pose = npcPoses[npcId];

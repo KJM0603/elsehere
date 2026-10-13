@@ -31,7 +31,7 @@ export function AmbientTriggerWatcher() {
     }
 
     // 행인과의 대화는 AI 응답이 필요하므로 사용량이 없으면 대답할 수 없는 말걸기를 하지 않는다.
-    if (phase !== 'EXPLORE_THIRD_PERSON' || Date.now() < cooldownUntil || isAiExhausted()) {
+    if (phase !== 'EXPLORE' || Date.now() < cooldownUntil || isAiExhausted()) {
       return;
     }
     for (const npcId of PEDESTRIANS) {

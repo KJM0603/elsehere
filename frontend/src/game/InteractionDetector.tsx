@@ -14,7 +14,7 @@ export function InteractionDetector() {
     // 행인이 먼저 말을 건 동안에는 대답하기/무시하기 선택지가 F키를 쓴다.
     const isBeingGreeted = useAmbientGreetingStore.getState().greetingNpcId !== null;
 
-    if (phase === 'EXPLORE_THIRD_PERSON' && !isBeingGreeted) {
+    if (phase === 'EXPLORE' && !isBeingGreeted) {
       for (const point of INTERACTION_POINTS) {
         if (point.sceneId !== sceneId) {
           continue;

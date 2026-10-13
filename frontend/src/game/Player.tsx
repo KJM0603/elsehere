@@ -30,8 +30,10 @@ export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
   const groupRef = useRef<Group>(null);
   const [animation, setAnimation] = useState<CharacterAnimation>('idle');
   const [, getKeys] = useKeyboardControls<ControlName>();
-  // 1인칭 대화 중에는 카메라가 플레이어 머리 위치에 있으므로 몸을 숨긴다.
-  const isFirstPerson = useGameStore((state) => state.phase === 'DIALOGUE_FIRST_PERSON');
+  // 1인칭(대화 또는 1인칭 탐험)에서는 카메라가 플레이어 머리 위치에 있으므로 몸을 숨긴다.
+  const isFirstPerson = useGameStore(
+    (state) => state.phase === 'DIALOGUE_FIRST_PERSON' || state.viewMode === 'FIRST_PERSON',
+  );
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -40,7 +42,7 @@ export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
     }
     const { phase, cameraYaw } = useGameStore.getState();
     const keys = getKeys();
-    const canMove = phase === 'EXPLORE_THIRD_PERSON';
+    const canMove = phase === 'EXPLORE';
 
     // 카메라가 바라보는 방향을 기준으로 앞/옆 입력을 월드 방향으로 바꾼다.
     const inputForward = canMove ? Number(keys.forward) - Number(keys.backward) : 0;

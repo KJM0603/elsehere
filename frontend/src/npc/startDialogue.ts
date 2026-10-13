@@ -13,7 +13,7 @@ import { npcPoses } from './npcPoses';
  */
 export function startDialogue(npcId: NpcId, trigger: DialogueTrigger) {
   const { phase, enterDialogue, leaveDialogue } = useGameStore.getState();
-  if (phase !== 'EXPLORE_THIRD_PERSON') {
+  if (phase !== 'EXPLORE') {
     return;
   }
   if (isAiExhausted()) {
