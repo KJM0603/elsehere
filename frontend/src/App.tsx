@@ -1,4 +1,5 @@
 import { GameCanvas } from './game/GameCanvas';
+import { VocabularyCard } from './learning/VocabularyCard';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { SceneFade } from './ui/SceneFade';
 
@@ -7,6 +8,7 @@ export default function App() {
     <div className="app">
       <GameCanvas />
       <div className="hud">
+        <VocabularyCard />
         <InteractionPrompt />
       </div>
       <SceneFade />

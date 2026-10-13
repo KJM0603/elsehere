@@ -41,18 +41,24 @@ const counter: Placement[] = [
   { model: 'countertop', x: 1, z: COUNTER_Z },
   { model: 'displayCase', x: 3, z: COUNTER_Z },
   { model: 'counterTable', x: 5, z: COUNTER_Z },
-  { model: 'coffeeMachine', x: -3, y: COUNTER_TOP, z: COUNTER_Z - 0.2 },
+  {
+    model: 'coffeeMachine',
+    x: -3,
+    y: COUNTER_TOP,
+    z: COUNTER_Z - 0.2,
+    vocabularyId: 'coffeeMachine',
+  },
   { model: 'cupStack', x: -4.4, y: COUNTER_TOP, z: COUNTER_Z },
   { model: 'pastryStand', x: -1.2, y: COUNTER_TOP, z: COUNTER_Z },
-  { model: 'cashRegister', x: 1, y: COUNTER_TOP, z: COUNTER_Z - 0.1 },
-  { model: 'croissant', x: 2.5, y: 1.55, z: COUNTER_Z },
-  { model: 'cake', x: 3.4, y: 1.55, z: COUNTER_Z },
+  { model: 'cashRegister', x: 1, y: COUNTER_TOP, z: COUNTER_Z - 0.1, vocabularyId: 'cashRegister' },
+  { model: 'croissant', x: 2.5, y: 1.55, z: COUNTER_Z, vocabularyId: 'croissant' },
+  { model: 'cake', x: 3.4, y: 1.55, z: COUNTER_Z, vocabularyId: 'cake' },
   { model: 'muffin', x: 4.7, y: COUNTER_TOP, z: COUNTER_Z },
   { model: 'donut', x: 5.3, y: COUNTER_TOP, z: COUNTER_Z },
 ];
 
 const wallDecor: Placement[] = [
-  { model: 'wallSign', x: -1, y: 3.3, z: -4.7 },
+  { model: 'wallSign', x: -1, y: 3.3, z: -4.7, vocabularyId: 'menuBoard' },
   { model: 'wallShelf', x: -4, y: 2.4, z: -4.7 },
   { model: 'cupcake', x: -4.4, y: 2.42, z: -4.4 },
   { model: 'muffin', x: -3.6, y: 2.42, z: -4.4 },
@@ -63,12 +69,12 @@ const seating: Placement[] = [
   { model: 'roundTable', x: -3.6, z: 1.6 },
   { model: 'chair', x: -4.7, z: 1.6, turns: 1 },
   { model: 'chair', x: -2.5, z: 1.6, turns: 3 },
-  { model: 'mug', x: -3.6, y: 1, z: 1.6 },
+  { model: 'mug', x: -3.6, y: 1, z: 1.6, vocabularyId: 'mug' },
   { model: 'roundTable', x: 3.6, z: 1.6 },
   { model: 'chair', x: 2.5, z: 1.6, turns: 1 },
   { model: 'chair', x: 4.7, z: 1.6, turns: 3 },
-  { model: 'pottedPlant', x: -5, z: 4.4 },
-  { model: 'pottedPlant', x: 5, z: 4.4 },
+  { model: 'pottedPlant', x: -5, z: 4.4, vocabularyId: 'plant' },
+  { model: 'pottedPlant', x: 5, z: 4.4, vocabularyId: 'plant' },
 ];
 
 export const CAFE_PLACEMENTS: readonly Placement[] = [

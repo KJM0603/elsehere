@@ -1,6 +1,7 @@
 import { KeyboardControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
+import { FocusRangeWatcher } from '../learning/FocusRangeWatcher';
 import { CafeScene } from '../world/CafeScene';
 import { SCENES } from '../world/scenes';
 import { STREET_SPAWN } from '../world/streetLayout';
@@ -50,6 +51,7 @@ export function GameCanvas() {
         </Suspense>
         <CameraRig />
         <InteractionDetector />
+        <FocusRangeWatcher />
       </Canvas>
     </KeyboardControls>
   );

@@ -10,12 +10,11 @@ export const CAFE_FRONT = { x: 10, z: -9 };
 
 const ROAD_TILE_XS = [-40, -30, -20, -10, 0, 10, 20, 30, 40];
 
-const roadTiles: Placement[] = ROAD_TILE_XS.map((x) => ({
-  model: x === 0 ? 'crosswalk' : 'road',
-  x,
-  z: 0,
-  turns: 1,
-}));
+const roadTiles: Placement[] = ROAD_TILE_XS.map((x) =>
+  x === 0
+    ? { model: 'crosswalk', x, z: 0, turns: 1, vocabularyId: 'crosswalk' }
+    : { model: 'road', x, z: 0, turns: 1 },
+);
 
 const northBuildings: Placement[] = [
   { model: 'buildingC', x: -40, z: -14 },
@@ -31,14 +30,14 @@ const northBuildings: Placement[] = [
 ];
 
 const streetFurniture: Placement[] = [
-  { model: 'cityStreetlight', x: -25, z: -5.6 },
-  { model: 'cityStreetlight', x: 25, z: -5.6 },
-  { model: 'cityStreetlight', x: -25, z: 5.6, turns: 2 },
-  { model: 'cityStreetlight', x: 25, z: 5.6, turns: 2 },
-  { model: 'trafficLight', x: -5.8, z: -5.8 },
-  { model: 'trafficLight', x: 5.8, z: 5.8, turns: 2 },
-  { model: 'fireHydrant', x: -8, z: 6.2 },
-  { model: 'mailbox', x: 15, z: -7.2 },
+  { model: 'cityStreetlight', x: -25, z: -5.6, vocabularyId: 'streetLamp' },
+  { model: 'cityStreetlight', x: 25, z: -5.6, vocabularyId: 'streetLamp' },
+  { model: 'cityStreetlight', x: -25, z: 5.6, turns: 2, vocabularyId: 'streetLamp' },
+  { model: 'cityStreetlight', x: 25, z: 5.6, turns: 2, vocabularyId: 'streetLamp' },
+  { model: 'trafficLight', x: -5.8, z: -5.8, vocabularyId: 'trafficLight' },
+  { model: 'trafficLight', x: 5.8, z: 5.8, turns: 2, vocabularyId: 'trafficLight' },
+  { model: 'fireHydrant', x: -8, z: 6.2, vocabularyId: 'fireHydrant' },
+  { model: 'mailbox', x: 15, z: -7.2, vocabularyId: 'mailbox' },
   { model: 'doormat', x: CAFE_FRONT.x, z: -8.4 },
   { model: 'trashcan', x: -14, z: -6.2 },
   { model: 'cityBush', x: 4, z: -8.3 },
@@ -49,15 +48,15 @@ const streetFurniture: Placement[] = [
 ];
 
 const plaza: Placement[] = [
-  { model: 'fountain', x: 0, z: 22 },
-  { model: 'parkBench', x: -6, z: 22, turns: 1 },
-  { model: 'parkBench', x: 6, z: 22, turns: 3 },
-  { model: 'parkTreeLarge', x: -12, z: 14 },
-  { model: 'parkTree', x: 12, z: 14 },
-  { model: 'parkTree', x: -14, z: 28 },
-  { model: 'parkTreeLarge', x: 14, z: 29 },
-  { model: 'streetLantern', x: -4, z: 12 },
-  { model: 'streetLantern', x: 4, z: 12 },
+  { model: 'fountain', x: 0, z: 22, vocabularyId: 'fountain' },
+  { model: 'parkBench', x: -6, z: 22, turns: 1, vocabularyId: 'bench' },
+  { model: 'parkBench', x: 6, z: 22, turns: 3, vocabularyId: 'bench' },
+  { model: 'parkTreeLarge', x: -12, z: 14, vocabularyId: 'tree' },
+  { model: 'parkTree', x: 12, z: 14, vocabularyId: 'tree' },
+  { model: 'parkTree', x: -14, z: 28, vocabularyId: 'tree' },
+  { model: 'parkTreeLarge', x: 14, z: 29, vocabularyId: 'tree' },
+  { model: 'streetLantern', x: -4, z: 12, vocabularyId: 'streetLamp' },
+  { model: 'streetLantern', x: 4, z: 12, vocabularyId: 'streetLamp' },
   { model: 'hedge', x: -22, z: 11 },
   { model: 'hedge', x: -26, z: 11 },
   { model: 'hedge', x: 22, z: 11 },
