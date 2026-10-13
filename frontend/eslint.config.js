@@ -20,6 +20,8 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // 한 줄 if는 허용하되, 본문이 다음 줄로 넘어가면 중괄호를 쓴다.
+      curly: ['error', 'multi-line'],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },

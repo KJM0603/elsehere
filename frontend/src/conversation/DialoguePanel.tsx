@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../game/gameStore';
 import { NPC_PROFILES } from '../npc/npcProfiles';
-import { useConversationStore } from './conversationStore';
+import { endDialogue } from './endDialogue';
 import { HintBox } from './HintBox';
 import { LearnerInput } from './LearnerInput';
 import { MessageList } from './MessageList';
@@ -10,8 +10,6 @@ import { MessageList } from './MessageList';
 export function DialoguePanel() {
   const phase = useGameStore((state) => state.phase);
   const activeNpcId = useGameStore((state) => state.activeNpcId);
-  const leaveDialogue = useGameStore((state) => state.leaveDialogue);
-  const resetConversation = useConversationStore((state) => state.reset);
   const isOpen = phase === 'DIALOGUE_FIRST_PERSON' && activeNpcId !== null;
 
   useEffect(() => {
@@ -20,22 +18,17 @@ export function DialoguePanel() {
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.code === 'Escape') {
-        resetConversation();
-        leaveDialogue();
+        void endDialogue();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, leaveDialogue, resetConversation]);
+  }, [isOpen]);
 
   if (!isOpen) {
     return null;
   }
   const npc = NPC_PROFILES[activeNpcId];
-  const endDialogue = () => {
-    resetConversation();
-    leaveDialogue();
-  };
 
   return (
     <section className="dialogue-panel panel" aria-label={`${npc.name}와 대화`}>
@@ -46,7 +39,7 @@ export function DialoguePanel() {
             목업 AI
           </span>
         </div>
-        <button type="button" className="secondary-button" onClick={endDialogue}>
+        <button type="button" className="secondary-button" onClick={() => void endDialogue()}>
           대화 끝내기 <kbd>Esc</kbd>
         </button>
       </header>

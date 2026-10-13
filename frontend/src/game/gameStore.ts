@@ -28,7 +28,9 @@ interface GameState {
   setNearbyInteraction: (interactionId: string | null) => void;
   moveToScene: (sceneId: SceneId, spawn: SpawnPoint) => void;
   enterDialogue: (npcId: NpcId, trigger: DialogueTrigger) => void;
-  leaveDialogue: () => void;
+  /** 대화를 닫는다. 피드백을 보여줄 때는 탐험 전에 FEEDBACK_OPTIONAL 단계를 거친다. */
+  leaveDialogue: (nextPhase?: 'EXPLORE_THIRD_PERSON' | 'FEEDBACK_OPTIONAL') => void;
+  closeFeedback: () => void;
 }
 
 export const useGameStore = create<GameState>((set) => ({
@@ -51,6 +53,7 @@ export const useGameStore = create<GameState>((set) => ({
       dialogueTrigger: trigger,
       nearbyInteractionId: null,
     }),
-  leaveDialogue: () =>
-    set({ phase: 'EXPLORE_THIRD_PERSON', activeNpcId: null, dialogueTrigger: null }),
+  leaveDialogue: (nextPhase = 'EXPLORE_THIRD_PERSON') =>
+    set({ phase: nextPhase, activeNpcId: null, dialogueTrigger: null }),
+  closeFeedback: () => set({ phase: 'EXPLORE_THIRD_PERSON' }),
 }));

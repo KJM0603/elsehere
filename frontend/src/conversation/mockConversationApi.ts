@@ -1,10 +1,11 @@
 import type { DialogueTrigger } from '../game/gameStore';
 import type { NpcId } from '../npc/npcProfiles';
+import { summarizeConversation, type FeedbackSummary } from './mockFeedback';
 import { createBrain, hintFor, introLine, respondToLearner, type BrainState } from './mockNpcBrain';
 import type { Hint, NpcLine, TurnResult } from './types';
 
 /*
- * 명세서 §4 API-03·05·06을 흉내 내는 목업 클라이언트다. 실제 서버와 AI 게이트웨이가
+ * 명세서 §4 API-03·05·06·07을 흉내 내는 목업 클라이언트다. 실제 서버와 AI 게이트웨이가
  * 생기면 같은 함수 모양으로 fetch 호출을 바꿔 끼운다. 응답 지연은 처리 중 상태를
  * 화면에서 확인할 수 있도록 넣었다.
  */
@@ -48,4 +49,18 @@ export async function sendTurn(conversationId: string, learnerText: string): Pro
 export async function requestHint(conversationId: string): Promise<Hint> {
   await wait(SIMULATED_LATENCY_MS / 2);
   return hintFor(brainOf(conversationId).lastExpects);
+}
+
+/**
+ * API-07 POST /conversations/{id}/end — 대화를 닫고 짧은 피드백을 돌려준다.
+ * 사용자가 한 마디도 하지 않았으면 평가할 내용이 없으므로 null이다.
+ */
+export async function endConversation(conversationId: string): Promise<FeedbackSummary | null> {
+  const brain = brainOf(conversationId);
+  conversations.delete(conversationId);
+  if (brain.learnerTurns.length === 0) {
+    return null;
+  }
+  await wait(SIMULATED_LATENCY_MS);
+  return summarizeConversation(brain);
 }

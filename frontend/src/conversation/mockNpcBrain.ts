@@ -16,10 +16,20 @@ import type {
  * 대화가 끊기지 않게 하는 것(REQ-08·10)을 흉내 낸다. 문장은 예시 콘텐츠다.
  */
 
+export interface LearnerTurnRecord {
+  text: string;
+  intent: Intent;
+  usedKorean: boolean;
+  suggestion: string | null;
+}
+
 export interface BrainState {
   npcId: NpcId;
   order: OrderSlots;
+  /** 결제까지 마친 마지막 주문. 대화 후 피드백에서 의사소통 결과로 쓴다. */
+  completedOrder: OrderSlots | null;
   lastExpects: ExpectedReply;
+  learnerTurns: LearnerTurnRecord[];
 }
 
 const KOREAN_PATTERN = /[가-힣]/;
@@ -130,8 +140,9 @@ export function classifyIntent(text: string, slots: OrderSlots, expects: Expecte
   if (expects === 'TEMPERATURE' && slots.temperature) return 'ORDER_DRINK';
   if (expects === 'HERE_OR_TO_GO' && slots.place) return 'ORDER_DRINK';
   if (expects === 'DIRECTIONS') {
-    if (includesAny(text, ["don't know", 'not sure', 'no idea', '모르', '몰라']))
+    if (includesAny(text, ["don't know", 'not sure', 'no idea', '모르', '몰라'])) {
       return 'DONT_KNOW';
+    }
     if (
       includesAny(text, [
         'there',
@@ -366,10 +377,12 @@ export function suggestEnglish(analysis: AnalysisCandidate, order: OrderSlots): 
       if (analysis.slots.drink) {
         return `Can I get ${withArticle(describeDrink(order))}, please?`;
       }
-      if (analysis.slots.temperature)
+      if (analysis.slots.temperature) {
         return `${analysis.slots.temperature === 'iced' ? 'Iced' : 'Hot'}, please.`;
-      if (analysis.slots.place)
+      }
+      if (analysis.slots.place) {
         return `${analysis.slots.place === 'to go' ? 'To go' : 'For here'}, please.`;
+      }
       return null;
     case 'ORDER_FOOD':
       return `Can I get ${withArticle(order.food ?? 'croissant')}, please?`;
@@ -397,7 +410,13 @@ export function suggestEnglish(analysis: AnalysisCandidate, order: OrderSlots): 
 }
 
 export function createBrain(npcId: NpcId, firstLine: NpcLine): BrainState {
-  return { npcId, order: {}, lastExpects: firstLine.expects };
+  return {
+    npcId,
+    order: {},
+    completedOrder: null,
+    lastExpects: firstLine.expects,
+    learnerTurns: [],
+  };
 }
 
 /** 사용자 한 턴을 해석하고 NPC 대답을 만든다. state는 대화가 이어지도록 갱신된다. */
@@ -413,17 +432,21 @@ export function respondToLearner(state: BrainState, learnerText: string): TurnRe
   };
 
   const npcLine = state.npcId === 'emma' ? emmaReply(intent, state) : alexReply(intent, state);
+  const suggestion = analysis.usedKorean ? suggestEnglish(analysis, state.order) : null;
   if (intent === 'PAY') {
     // 결제가 끝난 주문은 비워 다음 주문을 새로 받을 수 있게 한다.
+    state.completedOrder = state.order;
     state.order = {};
   }
   state.lastExpects = npcLine.expects;
+  state.learnerTurns.push({
+    text: learnerText,
+    intent,
+    usedKorean: analysis.usedKorean,
+    suggestion,
+  });
 
-  return {
-    npcLine,
-    analysis,
-    suggestion: analysis.usedKorean ? suggestEnglish(analysis, { ...state.order, ...slots }) : null,
-  };
+  return { npcLine, analysis, suggestion };
 }
 
 const HINTS: Record<ExpectedReply, Hint> = {

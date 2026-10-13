@@ -3,6 +3,7 @@ import type { DialogueTrigger } from '../game/gameStore';
 import type { NpcId } from '../npc/npcProfiles';
 import { speakEnglish, stopSpeaking } from '../speech/speakEnglish';
 import * as conversationApi from './mockConversationApi';
+import type { FeedbackSummary } from './mockFeedback';
 import type { Hint } from './types';
 
 /** 명세서 §3.1 대화 내부 상태 */
@@ -36,7 +37,8 @@ interface ConversationState {
   submitLearnerText: (text: string) => Promise<void>;
   retryLastTurn: () => Promise<void>;
   showNextHint: () => Promise<void>;
-  reset: () => void;
+  /** 대화를 닫고 서버가 만든 짧은 피드백을 받는다. 사용자가 말하지 않았으면 null */
+  finish: () => Promise<FeedbackSummary | null>;
 }
 
 let turnSequence = 0;
@@ -151,9 +153,14 @@ export const useConversationStore = create<ConversationState>((set, get) => {
       const currentHint = hint ?? (await conversationApi.requestHint(conversationId));
       set({ hint: currentHint, hintStage: (hintStage + 1) as HintStage });
     },
-    reset: () => {
+    finish: async () => {
+      const { conversationId } = get();
       stopSpeaking();
       set({ ...INITIAL_STATE });
+      if (!conversationId) {
+        return null;
+      }
+      return conversationApi.endConversation(conversationId);
     },
   };
 });
