@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maple Town</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --ink: #24201c; --muted: #84786c; --line: #ece3d8; --panel: #fffdf9; --accent: #d1773c; --accent-2: #b8612b;
+    --ok: #2f8a57; --err: #c0473d; --blue: #3d6f99; --glass: rgba(28, 24, 20, .66); --glass-line: rgba(255, 255, 255, .14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9cbe8; color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+  button { font-family: inherit; }
+  body { user-select: none; -webkit-user-select: none; }   /* 끌어서 시점을 돌릴 때 글자가 선택되지 않게 */
+  input { user-select: text; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px;
+    background: #2a2622; z-index: 50; transition: opacity .4s; }
+
+  /* ---------- 3D 위 라벨 ---------- */
+  .lbl { pointer-events: none; }
+  .tag { font-size: 12px; font-weight: 700; color: #fff; background: rgba(28, 24, 20, .78); padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+  .tag small { font-weight: 500; opacity: .75; margin-left: 4px; }
+  .marker { font-size: 17px; font-weight: 900; color: #fff; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    background: #f0a33a; box-shadow: 0 4px 10px rgba(0,0,0,.35); animation: bob 1.4s ease-in-out infinite; }
+  .marker.done { background: var(--ok); animation: none; font-size: 14px; }
+  .marker.music { background: #7a5bd1; }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+  .prompt { font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); padding: 5px 11px; border-radius: 8px; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  .prompt kbd { font-family: inherit; background: rgba(255,255,255,.25); border-radius: 4px; padding: 0 5px; margin-right: 5px; }
+  .bubble { width: max-content; max-width: 220px; font-size: 13px; line-height: 1.4; background: #fff; padding: 7px 11px; border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.28); position: relative; }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
+  .spark { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #fff;
+    background: rgba(61, 111, 153, .9); box-shadow: 0 0 0 3px rgba(255,255,255,.55); animation: bob 1.8s ease-in-out infinite; }
+
+  /* ---------- HUD ---------- */
+  .glass { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--glass-line); color: #fff; border-radius: 16px; }
+  #hud { position: fixed; top: 16px; left: 16px; width: 272px; padding: 14px 16px; }
+  #hud h1 { margin: 0; font-size: 16px; }
+  #hud .sub { font-size: 11.5px; opacity: .7; margin: 2px 0 10px; }
+  .todo { display: flex; gap: 9px; align-items: center; font-size: 13px; padding: 5px 0; }
+  .todo .ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; flex: none; background: rgba(255,255,255,.14); }
+  .todo.ok .ic { background: var(--ok); }
+  .todo .t { flex: 1; min-width: 0; }
+  .todo small { display: block; font-size: 11px; opacity: .7; }
+  .todo .n { font-size: 12px; opacity: .8; }
+  .usage { margin-top: 10px; font-size: 11.5px; opacity: .85; }
+  .usage .bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); margin-top: 4px; overflow: hidden; }
+  .usage .bar i { display: block; height: 100%; background: #6fcf8f; transition: width .4s; }
+  #topright { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; }
+  #topright button { padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  #topright button:hover { background: rgba(28,24,20,.82); }
+  #controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 8px 14px; font-size: 12px; white-space: nowrap; }
+  #controls kbd { font-family: inherit; background: rgba(255,255,255,.18); border-radius: 5px; padding: 1px 6px; margin: 0 2px; }
+  body.talking #controls, body.talking #hud, body.talking #topright { display: none; }
+  #toast { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -140%); max-width: min(520px, calc(100vw - 32px));
+    padding: 11px 16px; font-size: 13.5px; line-height: 1.5; transition: transform .35s; z-index: 30; }
+  #toast.show { transform: translate(-50%, 0); }
+
+  /* ---------- 사물 학습 ---------- */
+  #tip { position: fixed; pointer-events: none; z-index: 5; display: none; background: #fff; border-radius: 12px; padding: 9px 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 13px; max-width: 260px; }
+  #tip b { font-size: 16px; }
+  #tip .ko { color: var(--muted); margin-left: 6px; }
+  #tip .ex { margin-top: 4px; color: #4b423a; line-height: 1.4; }
+  #tip .how { margin-top: 5px; font-size: 11px; color: var(--blue); }
+  #card { position: fixed; left: 16px; bottom: 16px; width: 300px; background: #fff; border-radius: 16px; padding: 14px 16px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.3); display: none; z-index: 6; }
+  #card .w { font-size: 22px; font-weight: 800; }
+  #card .ko { color: var(--muted); margin-left: 8px; font-size: 15px; font-weight: 500; }
+  #card .ex { margin: 8px 0 2px; line-height: 1.45; font-size: 14px; }
+  #card .exko { color: var(--muted); font-size: 12.5px; }
+  .row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .sbtn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 10px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
+  .sbtn:hover { background: #f7efe6; }
+  .sbtn.on { background: #fff4d6; border-color: #ecc66b; }
+  .sbtn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .x { position: absolute; top: 10px; right: 10px; border: 0; background: none; font-size: 16px; cursor: pointer; color: var(--muted); }
+
+  /* ---------- 대화 (1인칭) ---------- */
+  #goal { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 16px; font-size: 13.5px; display: none; white-space: nowrap; }
+  #goal b { color: #ffd38a; }
+  body.talking #goal { display: block; }
+  #event { position: fixed; top: 62px; left: 50%; transform: translateX(-50%) scale(.9); opacity: 0; padding: 7px 14px; border-radius: 99px;
+    background: var(--ok); color: #fff; font-size: 13px; font-weight: 700; transition: all .3s; white-space: nowrap; }
+  #event.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #sheet { position: fixed; left: 50%; bottom: 14px; transform: translate(-50%, 130%); width: min(760px, calc(100vw - 24px));
+    background: var(--panel); border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); transition: transform .35s cubic-bezier(.2,.8,.2,1);
+    display: flex; flex-direction: column; max-height: 50vh; }
+  body.talking #sheet { transform: translate(-50%, 0); }
+  .sh-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 6px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+  .sh-name { font-weight: 800; }
+  .sh-name small { font-weight: 500; color: var(--muted); margin-left: 5px; font-size: 12px; }
+  .sh-head .sp { flex: 1; }
+  #dlog { overflow-y: auto; padding: 4px 16px 8px; display: flex; flex-direction: column; gap: 8px; min-height: 90px; max-height: 21vh; }
+  .ln { max-width: 88%; padding: 9px 12px; border-radius: 14px; font-size: 15px; line-height: 1.45; animation: rise .25s ease-out; }
+  @keyframes rise { from { transform: translateY(6px); opacity: 0; } }
+  .ln.npc { background: #f3ebe0; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .ln.npc.last { font-size: 17px; }
+  .ln.me { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .ln.me.warn { background: var(--err); }
+  .ln .say { border: 0; background: none; cursor: pointer; padding: 0 0 0 6px; font-size: 13px; opacity: .55; }
+  .ln .say:hover { opacity: 1; }
+  .sub-card { align-self: flex-end; max-width: 88%; margin-top: -4px; font-size: 13px; background: #f1f7fd; border: 1.5px solid #9cc3e6;
+    border-radius: 12px; padding: 6px 10px; line-height: 1.45; }
+  .sub-card .lab { display: block; font-size: 11px; color: var(--blue); font-weight: 700; }
+  .sub-card.warn { background: #fbeeec; border-color: #e5aaa3; color: #8a2e26; }
+  .sub-card .say { border: 0; background: none; cursor: pointer; font-size: 12px; opacity: .6; }
+  .thinking { align-self: flex-start; background: #f3ebe0; border-radius: 14px; padding: 11px 14px; }
+  .thinking i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #b9a691; margin: 0 2px; animation: dots 1s infinite; }
+  .thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dots { 50% { transform: translateY(-4px); opacity: .5; } }
+  .err { align-self: stretch; color: var(--err); font-size: 12px; background: #fbeeec; border-radius: 10px; padding: 7px 10px; }
+  #hintbox { display: none; border-top: 1px solid var(--line); padding: 10px 16px; background: #fffaf3; }
+  #hintbox.show { display: block; }
+  .hint-title { font-size: 12px; font-weight: 800; color: var(--accent-2); margin-bottom: 6px; }
+  .hint-title span { font-weight: 500; color: var(--muted); }
+  .chips { display: flex; flex-direction: column; gap: 6px; }
+  .chip { text-align: left; border: 1px solid #ecd3bc; background: #fdf3ea; border-radius: 12px; padding: 7px 12px; font-size: 14.5px; cursor: pointer; color: var(--ink); }
+  .chip:hover { background: #f9e3cf; }
+  .chip small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .kws { margin-top: 7px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .kw { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 2px 8px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
+  .kw.on { background: #fff4d6; border-color: #ecc66b; }
+  .inputrow { display: flex; gap: 8px; align-items: center; padding: 10px 14px 12px; border-top: 1px solid var(--line); }
+  .inputrow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; font-size: 14.5px; outline: none;
+    background: #faf6f1; font-family: inherit; }
+  .inputrow input:focus { border-color: var(--accent); background: #fff; }
+  #mic { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 21px; cursor: pointer; flex: none;
+    box-shadow: 0 4px 12px rgba(209,119,60,.4); }
+  #mic.rec { background: var(--err); animation: pulse 1s infinite; }
+  #mic:disabled { opacity: .4; cursor: default; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(192,71,61,.2); } }
+  .btn { border: 0; border-radius: 12px; padding: 0 14px; height: 42px; font-size: 13.5px; font-weight: 700; cursor: pointer; background: var(--ink); color: #fff; white-space: nowrap; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  #micstate { font-size: 11.5px; color: var(--muted); padding: 0 16px 8px; min-height: 14px; display: flex; justify-content: space-between; gap: 8px; }
+
+  /* ---------- 피드백 · 학습 기록 (모달) ---------- */
+  .modal { position: fixed; inset: 0; background: rgba(20, 16, 12, .5); display: none; place-items: center; z-index: 20; padding: 16px; }
+  .modal.show { display: grid; }
+  .mbox { position: relative; background: var(--panel); border-radius: 20px; width: min(640px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
+    padding: 20px 22px; box-shadow: 0 24px 70px rgba(0,0,0,.45); animation: rise .3s ease-out; }
+  .mbox h2 { margin: 0; font-size: 19px; }
+  .mbox .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .badge { display: inline-block; font-size: 13px; font-weight: 800; padding: 5px 12px; border-radius: 99px; margin-top: 12px; background: #ece4d9; color: #6b5b4d; }
+  .badge.ok { background: var(--ok); color: #fff; }
+  .fsec { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); line-height: 1.55; font-size: 14.5px; }
+  .fsec h3 { margin: 0 0 4px; font-size: 13px; color: var(--accent-2); }
+  .said { color: var(--muted); font-size: 13.5px; }
+  .better { font-size: 16px; font-weight: 600; margin: 2px 0; }
+  .better mark { background: #ffe1a3; border-radius: 3px; padding: 0 2px; }
+  .why { font-size: 13px; color: #5b5047; }
+  .detail { display: none; margin-top: 14px; }
+  .detail.show { display: block; }
+  .dl { padding: 10px 12px; border-radius: 12px; margin-top: 8px; font-size: 14px; line-height: 1.5; }
+  .dl.npc { color: var(--muted); font-size: 13px; padding: 2px 12px; }
+  .dl.me { background: #fff; border: 1px solid var(--line); }
+  .dl .lab { font-size: 11px; color: var(--muted); display: block; }
+  .practice { margin-top: 6px; font-size: 13px; }
+  .practice.good { color: var(--ok); font-weight: 700; }
+  .foot { margin-top: 14px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .tabs { display: flex; gap: 6px; margin: 12px 0 4px; }
+  .tabs button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .en { font-weight: 700; }
+  .item .ko2 { color: var(--muted); font-size: 12.5px; }
+  .item .src { font-size: 11px; color: var(--blue); }
+  .conv { cursor: pointer; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff; margin-top: 8px; font-size: 14px; }
+  .conv:hover { background: #fbf5ee; }
+  .conv small { color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13.5px; padding: 18px 0; text-align: center; }
+  #intro .mbox { width: min(520px, 100%); }
+  #intro ul { padding-left: 18px; line-height: 1.8; font-size: 14px; margin: 12px 0; }
+  #intro kbd { font-family: inherit; background: #efe7dd; border-radius: 5px; padding: 1px 6px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="loading">Maple Town으로 가는 중…</div>
+
+<div id="hud" class="glass">
+  <h1>🍁 Maple Town</h1>
+  <div class="sub">오늘의 할 일 · 순서 없이 자유롭게 해도 돼요</div>
+  <div id="todos"></div>
+  <div class="usage"><span id="usageText"></span><div class="bar"><i id="usageBar"></i></div></div>
+</div>
+<div id="topright">
+  <button class="glass" id="openBook">📒 학습 기록 <span style="opacity:.6">B</span></button>
+  <button class="glass" id="ttsBtn" title="NPC 음성 켜기/끄기">🔊</button>
+</div>
+<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기</div>
+<div id="toast" class="glass"></div>
+<div id="tip"></div>
+<div id="card"></div>
+
+<!-- 대화 -->
+<div id="goal" class="glass">🎯 <b id="goalScenario"></b> · <span id="goalText"></span></div>
+<div id="event"></div>
+<div id="sheet" aria-label="대화">
+  <div class="sh-head">
+    <div class="avatar" id="tAvatar"></div>
+    <div class="sh-name" id="tName"></div>
+    <div class="sp"></div>
+    <button class="btn ghost" id="hintBtn" title="막히면 눌러 보세요">💡 힌트</button>
+    <button class="btn ghost" id="endBtn" title="대화 끝내기 (Esc)">대화 끝내기</button>
+  </div>
+  <div id="dlog"></div>
+  <div id="hintbox">
+    <div class="hint-title">💡 이렇게 말해 보세요 <span>(누르면 들려주고 입력창에 넣어요)</span></div>
+    <div class="chips" id="hintChips"></div>
+    <div class="kws" id="hintKws"></div>
+  </div>
+  <form class="inputrow" id="form">
+    <button type="button" id="mic" title="말하기 (Space)">🎤</button>
+    <input id="text" autocomplete="off" placeholder="🎤를 누르고 영어로 말해 보세요 · 타이핑도 OK · 한국어 섞어도 돼요">
+    <button class="btn" id="send">보내기</button>
+  </form>
+  <div id="micstate"><span id="micText">🎤 또는 Space를 누르고 말한 뒤, 다시 누르면 보내져요</span><span id="timing"></span></div>
+</div>
+
+<div class="modal" id="fb"><div class="mbox" id="fbBox"></div></div>
+<div class="modal" id="book"><div class="mbox" id="bookBox"></div></div>
+<div class="modal" id="intro"><div class="mbox">
+  <h2>🍁 Maple Town에 오신 걸 환영해요</h2>
+  <div class="meta">미국의 작은 마을에서 영어로 생활해 보는 프로토타입이에요</div>
+  <ul>
+    <li><kbd>W A S D</kbd>로 걷고, <b>마우스 왼쪽 버튼을 누른 채 끌어서</b> 둘러봐요 (휠로 확대·축소)</li>
+    <li>거리의 <b>사물에 마우스를 올리면</b> 영어 이름과 예문이 나와요. 클릭하면 단어장에 저장할 수 있어요</li>
+    <li>사람 가까이에서 <kbd>Space</kbd>를 누르면 대화가 시작돼요. 🎤로 <b>영어로 말하면</b> 돼요 (한국어를 섞어도 알아들어요)</li>
+    <li>막히면 <b>💡 힌트</b>, 대화가 끝나면 짧은 피드백이 나와요</li>
+  </ul>
+  <div class="foot">🎤 처음 말할 때 브라우저가 마이크 권한을 물어봐요. 녹음은 인식에만 쓰고 저장하지 않아요.</div>
+  <div class="row"><button class="btn" id="introGo">시작하기</button></div>
+</div></div>
+
+<script type="module">
+import * as THREE from "three";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------------------------------------------------------------- 게스트 사용자 (서버가 진행·학습 기록을 이 id로 저장)
+const qp = new URLSearchParams(location.search);
+const UID = (() => {
+  const make = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  try {
+    let u = localStorage.getItem("mvp_uid");
+    if (!u || qp.has("fresh")) { u = make(); localStorage.setItem("mvp_uid", u); localStorage.removeItem("mvp_intro"); }
+    return u;
+  } catch { return make(); }
+})();
+async function api(path, body, raw) {
+  const opt = body === undefined ? {headers: {"X-User": UID}} :
+    {method: "POST", headers: {"X-User": UID, "Content-Type": raw ? (body.type || "audio/webm") : "application/json"}, body: raw ? body : JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({error: r.statusText}));
+  if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; e.data = j; throw e; }
+  return j;
+}
+
+// =====================================================================
+// 3D 기본
+// =====================================================================
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+$("stage").appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+$("labels").appendChild(labelRenderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa9cbe8);
+scene.fog = new THREE.Fog(0xa9cbe8, 40, 90);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
+
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness: .8, ...o});
+function box(w, h, d, m, x, y, z, parent = scene) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
+function cyl(rt, rb, h, m, x, y, z, seg = 20, parent = scene) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
+function sphere(r, m, x, y, z, parent = scene, seg = 16) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg), m);
+  mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh;
+}
+function canvasTexture(w, h, paint) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  paint(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const hex = n => "#" + n.toString(16).padStart(6, "0");
+const group = (x = 0, y = 0, z = 0, parent = scene) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+
+// 충돌: 사각형 {x0,x1,z0,z1} 또는 원 {x,z,r}. 카메라는 벽을 뚫지 않게 camBlockers에 막힌다.
+const solids = [], camBlockers = [], vocabRoots = [], fadeables = [];   // fadeables: 카메라를 가리면 반투명해지는 것 (나무 잎)
+const rect = (x0, x1, z0, z1) => solids.push({x0, x1, z0, z1});
+const circle = (x, z, r) => solids.push({x, z, r});
+const SW = 0.12;   // 보도 높이
+const groundY = (x, z) => Math.abs(z) > 3 ? SW : 0;
+
+// ---------------------------------------------------------------- 조명
+scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x6a5f50, 0.85));
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80});
+sun.shadow.bias = -0.0004; scene.add(sun); scene.add(sun.target);
+
+// =====================================================================
+// 거리 (Main Street): 도로는 x축 방향, 북쪽(-z)에 카페, 남쪽(+z)에 출발점
+// =====================================================================
+await Promise.race([document.fonts.load("bold 40px Pretendard"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat(0x8a8f86, {roughness: 1}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
+// 도로
+const roadTex = canvasTexture(512, 64, (g, w, h) => {
+  g.fillStyle = "#3a3a3c"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+});
+roadTex.wrapS = THREE.RepeatWrapping; roadTex.repeat.set(10, 1);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(90, 6), mat(0xffffff, {map: roadTex, roughness: .95}));
+road.rotation.x = -Math.PI / 2; road.position.y = 0.001; road.receiveShadow = true; scene.add(road);
+const yellow = mat(0xf2c94c, {roughness: .7}), white = mat(0xf4f4f0, {roughness: .7});
+for (let x = -44; x < 44; x += 3) if (Math.abs(x) > 3) box(1.6, .01, .12, yellow, x, .006, 0).castShadow = false;
+// 횡단보도
+const crosswalk = group(0, 0, 0);
+for (let i = -2; i <= 2; i++) box(.5, .012, 5.4, white, i * .9, .007, 0, crosswalk).castShadow = false;
+crosswalk.userData.word = "crosswalk"; vocabRoots.push(crosswalk);
+// 보도·연석
+const walkTex = canvasTexture(256, 256, (g, w, h) => {
+  g.fillStyle = "#c9c3b8"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(90,80,70,.35)"; g.lineWidth = 2;
+  for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+});
+walkTex.wrapS = walkTex.wrapT = THREE.RepeatWrapping; walkTex.repeat.set(45, 2);
+[-1, 1].forEach(s => {
+  const walk = box(90, SW, 3.6, mat(0xffffff, {map: walkTex, roughness: .95}), 0, SW / 2, s * 4.8);
+  walk.castShadow = false;
+  box(90, SW + .02, .18, mat(0x9d978d), 0, (SW + .02) / 2, s * 3.05).castShadow = false;
+  const lot = box(90, SW, 20, mat(0xb9b3a8, {roughness: 1}), 0, SW / 2 - .001, s * 16.6); lot.castShadow = false;
+});
+
+// ---------------------------------------------------------------- 건물 (정면 텍스처 + 간판)
+function facadeTex(w, h, color, shop, brick) {
+  const P = 40;
+  return canvasTexture(Math.round(w * P), Math.round(h * P), (g, cw, ch) => {
+    g.fillStyle = hex(color); g.fillRect(0, 0, cw, ch);
+    if (brick) {
+      g.strokeStyle = "rgba(0,0,0,.10)"; g.lineWidth = 1;
+      for (let y = 0; y < ch; y += 10) { g.beginPath(); g.moveTo(0, y); g.lineTo(cw, y); g.stroke();
+        for (let x = (y / 10) % 2 * 12; x < cw; x += 24) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 10); g.stroke(); } }
+    }
+    const Y = m => ch - m * P;
+    for (let fy = 3.4; fy + 1.5 < h - .3; fy += 2.6)       // 위층 창문
+      for (let x = 1.0; x + 1.1 < w - .6; x += 2.1) {
+        g.fillStyle = "rgba(40,30,25,.55)"; g.fillRect(x * P - 3, Y(fy + 1.5) - 3, 1.1 * P + 6, 1.5 * P + 6);
+        const grad = g.createLinearGradient(0, Y(fy + 1.5), 0, Y(fy)); grad.addColorStop(0, "#cfe6f5"); grad.addColorStop(1, "#7fa8c4");
+        g.fillStyle = grad; g.fillRect(x * P, Y(fy + 1.5), 1.1 * P, 1.5 * P);
+        g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(x * P, Y(fy + .78), 1.1 * P, 2); g.fillRect(x * P + .55 * P - 1, Y(fy + 1.5), 2, 1.5 * P);
+      }
+    if (shop) {   // 1층 상점 유리 + 문
+      g.fillStyle = "#3b2f28"; g.fillRect(.5 * P, Y(2.75), (w - 1) * P, 2.45 * P);
+      const grad = g.createLinearGradient(0, Y(2.6), 0, Y(.4)); grad.addColorStop(0, "#d8ecf7"); grad.addColorStop(1, "#8fb3c9");
+      g.fillStyle = grad; g.fillRect(.7 * P, Y(2.6), (w - 1.4) * P, 2.2 * P);
+      g.fillStyle = "rgba(255,255,255,.35)";
+      for (let x = 1.2; x < w - 1; x += 3) { g.beginPath(); g.moveTo(x * P, Y(2.6)); g.lineTo(x * P + 30, Y(2.6)); g.lineTo(x * P - 20, Y(.4)); g.lineTo(x * P - 50, Y(.4)); g.fill(); }
+      g.fillStyle = "#4a3a30"; g.fillRect((w / 2 + 1.5) * P, Y(2.4), 1.1 * P, 2.4 * P);
+      g.fillStyle = "#9fc3d8"; g.fillRect((w / 2 + 1.62) * P, Y(2.25), .86 * P, 1.4 * P);
+    }
+  });
+}
+function signTex(lines, bg, fg, w = 512, h = 128) {
+  return canvasTexture(w, h, g => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    lines.forEach(([text, size, y]) => { g.font = `bold ${size}px Pretendard, sans-serif`; g.fillText(text, w / 2, y); });
+  });
+}
+function signBox(lines, w, h, x, y, z, faceIdx, bg, fg) {   // faceIdx: 글씨가 있는 면 (4: +z, 5: -z, 배열이면 여러 면)
+  const plain = mat(0x2b2b2b), mats = [plain, plain, plain, plain, plain, plain];
+  const face = new THREE.MeshStandardMaterial({map: signTex(lines, bg, fg), roughness: .6});
+  [faceIdx].flat().forEach(i => mats[i] = face);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .12), mats); m.position.set(x, y, z); m.castShadow = true; scene.add(m); return m;
+}
+function building({x0, x1, side, h, color, sign, bg = "#2b2b2b", fg = "#fff", shop = true, brick = false, depth = 11}) {
+  const w = x1 - x0, cx = (x0 + x1) / 2, front = side === "n" ? -6.6 : 6.6, dir = side === "n" ? -1 : 1;
+  const plain = mat(color, {roughness: .9}), mats = [plain, plain, mat(0x5a5550), plain, plain, plain];
+  mats[side === "n" ? 4 : 5] = new THREE.MeshStandardMaterial({map: facadeTex(w, h, color, shop, brick), roughness: .85});
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mats);
+  m.position.set(cx, h / 2 + SW, front + dir * depth / 2); m.castShadow = m.receiveShadow = true; scene.add(m);
+  camBlockers.push(m);
+  rect(x0, x1, Math.min(front, front + dir * depth), Math.max(front, front + dir * depth));
+  box(w + .1, .35, .5, mat(new THREE.Color(color).multiplyScalar(.7).getHex()), cx, h + SW - .17, front - dir * .1);   // 처마 장식
+  if (sign) signBox(sign, Math.min(w - 2, 6.5), 1.0, cx, 3.25, front - dir * .1, side === "n" ? 4 : 5, bg, fg);
+  if (shop) {   // 차양
+    const aw = box(w - 1.2, .08, 1.2, mat(new THREE.Color(color).multiplyScalar(.55).getHex()), cx, 2.95, front - dir * .6);
+    aw.rotation.x = dir * .18; camBlockers.push(aw);   // 카메라가 차양 위에서 내려다보면 화면을 가린다
+  }
+}
+building({x0: -36, x1: -23, side: "n", h: 9, color: 0x8b8f99, shop: false});
+building({x0: -23, x1: -12.2, side: "n", h: 7.5, color: 0xa4553d, sign: [["HARDWARE", 64, 64]], bg: "#f1e7d6", fg: "#7a2e1f", brick: true});
+building({x0: -12.2, x1: -1.2, side: "n", h: 6.5, color: 0xe6cfa8, sign: [["BAKERY", 70, 64]], bg: "#7a4a2a", fg: "#ffe9c2"});
+building({x0: 11.2, x1: 22, side: "n", h: 8, color: 0x4f6d8c, sign: [["BOOKS", 72, 64]], bg: "#f4efe3", fg: "#2e4660"});
+building({x0: 22, x1: 36, side: "n", h: 10, color: 0xb8a48a, shop: false, brick: true});
+building({x0: -36, x1: -24, side: "s", h: 8, color: 0x9a9da3, shop: false});
+building({x0: -24, x1: -14, side: "s", h: 7, color: 0xd9d4c7, sign: [["POST OFFICE", 58, 64]], bg: "#2c4f8c", fg: "#fff"});
+building({x0: -14, x1: -4, side: "s", h: 6, color: 0xe8b8b0, sign: [["FLOWERS", 66, 64]], bg: "#fff", fg: "#b04a6b"});
+building({x0: -4, x1: 7, side: "s", h: 11, color: 0xc28b5c, shop: false, brick: true});
+building({x0: 7, x1: 17, side: "s", h: 7, color: 0xdfe8e3, sign: [["PHARMACY", 62, 64]], bg: "#2f8a57", fg: "#fff"});
+building({x0: 17, x1: 27, side: "s", h: 8.5, color: 0x8f9ba6, sign: [["BANK", 72, 64]], bg: "#1f2d3d", fg: "#e7d29a"});
+building({x0: 27, x1: 36, side: "s", h: 9, color: 0xa88b6e, shop: false});
+// 길 양 끝 공사 바리케이드 (걸어갈 수 있는 범위)
+const stripe = canvasTexture(256, 64, (g, w, h) => { for (let i = -2; i < 10; i++) { g.fillStyle = i % 2 ? "#f2f2f2" : "#e2542c"; g.beginPath();
+  g.moveTo(i * 32, 0); g.lineTo(i * 32 + 32, 0); g.lineTo(i * 32 + 64, h); g.lineTo(i * 32 + 32, h); g.fill(); } });
+[-24.5, 24.5].forEach(x => {
+  for (let z = -5.6; z <= 5.6; z += 2.8) {
+    const b = box(.15, .35, 2.4, mat(0xffffff, {map: stripe}), x, .85, z); b.rotation.y = 0;
+    [-1, 1].forEach(o => box(.1, 1, .1, mat(0x666666), x, .5, z + o * 1.0));
+  }
+  rect(x - .3, x + .3, -7, 7);
+});
+
+// ---------------------------------------------------------------- 소품 (사물 학습 대상)
+const WORDS = {
+  bench: {en: "bench", ko: "벤치", ex: "Let's sit on the bench for a minute.", ex_ko: "잠깐 벤치에 앉자."},
+  tree: {en: "tree", ko: "나무", ex: "There is a big tree in front of the bakery.", ex_ko: "빵집 앞에 큰 나무가 있어요."},
+  streetlight: {en: "streetlight", ko: "가로등", ex: "The streetlight turns on at night.", ex_ko: "가로등은 밤에 켜져요."},
+  hydrant: {en: "fire hydrant", ko: "소화전", ex: "Don't park next to the fire hydrant.", ex_ko: "소화전 옆에 주차하지 마세요."},
+  mailbox: {en: "mailbox", ko: "우체통", ex: "I put the letter in the mailbox.", ex_ko: "편지를 우체통에 넣었어요."},
+  trash: {en: "trash can", ko: "쓰레기통", ex: "Can you throw this in the trash can?", ex_ko: "이거 쓰레기통에 버려 줄래요?"},
+  traffic: {en: "traffic light", ko: "신호등", ex: "Wait until the traffic light turns green.", ex_ko: "신호등이 초록불이 될 때까지 기다려요."},
+  crosswalk: {en: "crosswalk", ko: "횡단보도", ex: "Cross the street at the crosswalk.", ex_ko: "횡단보도에서 길을 건너세요."},
+  busstop: {en: "bus stop", ko: "버스 정류장", ex: "The bus stop is across from the bookstore.", ex_ko: "버스 정류장은 서점 건너편에 있어요."},
+  bicycle: {en: "bicycle", ko: "자전거", ex: "Someone left a bicycle by the store.", ex_ko: "누가 가게 옆에 자전거를 두고 갔어요."},
+  car: {en: "car", ko: "자동차", ex: "A red car is parked on the street.", ex_ko: "빨간 차가 길에 주차되어 있어요."},
+  menu: {en: "menu", ko: "메뉴판", ex: "Can I see the menu, please?", ex_ko: "메뉴 좀 볼 수 있을까요?"},
+  cup: {en: "cup", ko: "컵", ex: "Can I get a cup of coffee?", ex_ko: "커피 한 잔 주시겠어요?"},
+  muffin: {en: "muffin", ko: "머핀", ex: "I'd like a blueberry muffin, please.", ex_ko: "블루베리 머핀 하나 주세요."},
+  chair: {en: "chair", ko: "의자", ex: "Is this chair free?", ex_ko: "이 의자 비어 있나요?"},
+};
+const word = (g, key) => { g.userData.word = key; vocabRoots.push(g); return g; };
+const metal = mat(0x4a4f55, {metalness: .6, roughness: .4}), darkGreen = mat(0x2f4a3a, {roughness: .6});
+const wood = mat(0x9a6a43, {roughness: .7});
+
+function bench(x, z, face) {   // face: 앉는 방향 (-1: 북쪽 도로를 봄)
+  const g = word(group(x, SW, z), "bench");
+  for (let i = 0; i < 3; i++) box(2.2, .06, .14, wood, 0, .48, face * (-.2 + i * .17), g);
+  for (let i = 0; i < 2; i++) box(2.2, .14, .05, wood, 0, .68 + i * .2, face * -.3, g).rotation.x = face * .12;
+  [-0.95, .95].forEach(o => { box(.08, .48, .5, metal, o, .24, 0, g); box(.08, .5, .06, metal, o, .7, face * -.3, g); });
+  circle(x - .6, z, .45); circle(x + .6, z, .45);
+}
+function tree(x, z, s = 1) {
+  const g = word(group(x, SW, z), "tree");
+  box(1.2, .25, 1.2, mat(0x8c857a), 0, .12, 0, g); box(1.0, .05, 1.0, mat(0x5a4632, {roughness: 1}), 0, .26, 0, g);
+  cyl(.12 * s, .17 * s, 2.6 * s, mat(0x6b4a33), 0, 1.3 * s, 0, 10, g);
+  const leaf = [mat(0x4f8a4f, {flatShading: true, roughness: .9, transparent: true}), mat(0x6aa35f, {flatShading: true, roughness: .9, transparent: true})];
+  const meshes = [];
+  [[0, 3.3, 0, 1.25], [-.7, 2.8, .3, .85], [.7, 2.9, -.2, .9], [.1, 2.7, .7, .8], [-.2, 3.0, -.7, .85]].forEach(([a, b, c, r], i) => {
+    const l = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 1), leaf[i % 2]); l.position.set(a * s, b * s, c * s); l.castShadow = true; g.add(l); meshes.push(l);
+  });
+  fadeables.push({meshes, mats: leaf, fade: 1});
+  circle(x, z, .65);
+}
+function streetlight(x, z, dir) {   // dir: 팔이 뻗는 방향 (도로 쪽)
+  const g = word(group(x, SW, z), "streetlight");
+  cyl(.07, .1, 4.6, mat(0x2d3436, {metalness: .5, roughness: .4}), 0, 2.3, 0, 12, g);
+  box(.06, .06, 1.0, mat(0x2d3436), 0, 4.55, dir * .5, g);
+  box(.35, .14, .5, mat(0x2d3436), 0, 4.45, dir * 1.0, g);
+  box(.28, .04, .4, new THREE.MeshStandardMaterial({color: 0xfff6dd, emissive: 0xfff0c8, emissiveIntensity: .5}), 0, 4.37, dir * 1.0, g);
+  circle(x, z, .2);
+}
+function hydrant(x, z) {
+  const g = word(group(x, SW, z), "hydrant"), red = mat(0xc0392b, {roughness: .5});
+  cyl(.15, .17, .6, red, 0, .3, 0, 14, g); sphere(.16, red, 0, .62, 0, g, 12); cyl(.05, .05, .1, red, 0, .8, 0, 8, g);
+  [-1, 1].forEach(o => { const n = cyl(.06, .06, .14, red, o * .2, .42, 0, 8, g); n.rotation.z = Math.PI / 2; });
+  box(.36, .05, .36, red, 0, .025, 0, g);
+  circle(x, z, .3);
+}
+function mailbox(x, z) {
+  const g = word(group(x, SW, z), "mailbox"), blue = mat(0x2c5aa0, {roughness: .5});
+  box(.55, .7, .55, blue, 0, .75, 0, g);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(.275, .275, .55, 16, 1, false, 0, Math.PI), blue);
+  top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.set(0, 1.1, 0); top.castShadow = true; g.add(top);
+  box(.3, .04, .02, mat(0x1a2a44), 0, .95, -.28, g);
+  [[-.22, -.22], [.22, -.22], [-.22, .22], [.22, .22]].forEach(([a, b]) => box(.05, .42, .05, blue, a, .2, b, g));
+  circle(x, z, .4);
+}
+function trashcan(x, z) {
+  const g = word(group(x, SW, z), "trash");
+  cyl(.28, .24, .85, darkGreen, 0, .43, 0, 16, g); cyl(.31, .31, .07, darkGreen, 0, .88, 0, 16, g);
+  cyl(.18, .18, .05, mat(0x1d1d1d), 0, .92, 0, 12, g);
+  circle(x, z, .33);
+}
+function trafficLight(x, z, faceZ) {
+  const g = word(group(x, SW, z), "traffic"), black = mat(0x22272b, {roughness: .5});
+  cyl(.07, .08, 3.2, black, 0, 1.6, 0, 10, g);
+  box(.34, .95, .3, black, 0, 3.3, 0, g);
+  [[0xe74c3c, .3], [0xf1c40f, 0], [0x2ecc71, -.3]].forEach(([c, y], i) => {
+    const on = i === 2;
+    const l = new THREE.Mesh(new THREE.CircleGeometry(.1, 16), new THREE.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: on ? 1.6 : .1}));
+    l.position.set(0, 3.3 + y, faceZ * .16); if (faceZ < 0) l.rotation.y = Math.PI; g.add(l);
+  });
+  circle(x, z, .2);
+}
+function busStop(x, z) {
+  const g = word(group(x, SW, z), "busstop");
+  const frame = mat(0x34495e, {metalness: .4, roughness: .4});
+  [[-1.3, .6], [1.3, .6]].forEach(([a, b]) => box(.08, 2.4, .08, frame, a, 1.2, b, g));
+  box(2.8, .08, 1.4, frame, 0, 2.42, .2, g);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.8, .04), new THREE.MeshStandardMaterial({color: 0xcfe8f5, transparent: true, opacity: .35, roughness: .1}));
+  glass.position.set(0, 1.3, .62); g.add(glass);
+  box(2.0, .06, .4, wood, 0, .48, .35, g); [-.8, .8].forEach(o => box(.06, .45, .3, frame, o, .23, .35, g));
+  cyl(.04, .04, 2.8, frame, -1.9, 1.4, -.4, 8, g);
+  const s = signBox([["BUS", 54, 42], ["STOP 12", 44, 96]], .7, .7, x - 1.9, 2.6 + SW, z - .4, [4, 5], "#c0392b", "#fff");
+  s.userData.word = "busstop"; vocabRoots.push(s);
+  rect(x - 1.4, x + 1.4, z - .1, z + .7); circle(x - 1.9, z - .4, .15);
+}
+function bicycle(x, z, rot) {
+  const g = word(group(x, SW, z), "bicycle"); g.rotation.y = rot;
+  const tire = mat(0x1d1d1d), frameM = mat(0x2a7ab0, {metalness: .4, roughness: .4});
+  [-.55, .55].forEach(o => { const w = new THREE.Mesh(new THREE.TorusGeometry(.33, .035, 8, 24), tire); w.position.set(o, .35, 0); w.castShadow = true; g.add(w); });
+  const bar = (len, x, y, rz) => { const b = cyl(.025, .025, len, frameM, x, y, 0, 6, g); b.rotation.z = rz; };
+  bar(.7, -.2, .55, 1.2); bar(.62, .25, .55, -1.0); bar(.8, 0, .74, Math.PI / 2); bar(.5, .55, .55, .3);
+  box(.22, .05, .1, mat(0x222222), -.3, .82, 0, g); box(.05, .05, .45, mat(0x222222), .62, .92, 0, g);
+  circle(x, z, .5);
+}
+function car(x, z) {
+  const g = word(group(x, 0, z), "car"), red = mat(0xb83227, {metalness: .3, roughness: .35});
+  box(4.2, .65, 1.8, red, 0, .55, 0, g);
+  box(2.3, .55, 1.6, red, -.2, 1.15, 0, g);
+  const glassM = mat(0x22313d, {metalness: .2, roughness: .1});
+  box(2.32, .4, 1.5, glassM, -.2, 1.17, 0, g); box(.05, .4, 1.4, glassM, .96, 1.15, 0, g);
+  [[-1.35, .9], [1.35, .9], [-1.35, -.9], [1.35, -.9]].forEach(([a, b]) => { const w = cyl(.34, .34, .25, mat(0x1d1d1d), a, .34, b, 16, g); w.rotation.x = Math.PI / 2; });
+  [[2.1, .6], [2.1, -.6]].forEach(([a, b]) => box(.04, .14, .3, new THREE.MeshStandardMaterial({color: 0xfff7e0, emissive: 0xfff2c0, emissiveIntensity: .4}), a, .62, b, g));
+  rect(x - 2.2, x + 2.2, z - 1, z + 1);
+}
+bench(-9, 5.9, -1); trashcan(-7.2, 5.95);
+[-15.5, -4.8, 4, 12, 21.5].forEach(x => tree(x, 4.0));
+[-17, 19.5].forEach(x => tree(x, -4.0, .95));
+streetlight(-12.5, 3.5, -1); streetlight(7.5, 3.5, -1); streetlight(-7.5, -3.5, 1); streetlight(13.8, -3.5, 1);
+hydrant(-3.0, 3.55); mailbox(-19, 5.75);
+trafficLight(-2.6, 3.45, -1); trafficLight(2.6, -3.45, 1);
+busStop(16, 4.9); bicycle(9.6, 5.95, .1); car(-14, -1.6);
+
+// =====================================================================
+// Maple Cafe (x -1~11, z -18.5~-6.6) — 들어갈 수 있는 건물
+// =====================================================================
+const CAFE = {x0: -1, x1: 11, z0: -18.5, z1: -6.6, door0: 4, door1: 6};
+const inCafe = (x, z) => x > CAFE.x0 + .3 && x < CAFE.x1 - .3 && z < CAFE.z1 - .15 && z > CAFE.z0 + .3;
+{
+  const H = 4.4, T = .3, ext = mat(0x2f5d50, {roughness: .7}), cream = mat(0xf1e6d4, {roughness: .95}), trim = mat(0x6e4a36);
+  const wall = (w, h, d, m, x, y, z) => { const b = box(w, h, d, m, x, y, z); camBlockers.push(b); return b; };
+  const fz = CAFE.z1 - T / 2;
+  // 앞벽: 문 양옆 기둥 + 큰 창 (유리 아래위로 벽)
+  [[CAFE.x0, CAFE.door0], [CAFE.door1, CAFE.x1]].forEach(([a, b]) => {
+    const w = b - a, cx = (a + b) / 2;
+    wall(w, .85, T, ext, cx, SW + .42, fz); wall(w, H - 2.75, T, ext, cx, SW + 2.75 + (H - 2.75) / 2, fz);
+    wall(.4, H, T, ext, a + .2, SW + H / 2, fz); wall(.4, H, T, ext, b - .2, SW + H / 2, fz);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(w - .8, 1.9, .05), new THREE.MeshStandardMaterial({color: 0xd6ecf7, transparent: true, opacity: .28, roughness: .05}));
+    glass.position.set(cx, SW + 1.8, fz); scene.add(glass); camBlockers.push(glass);
+    rect(a, b, CAFE.z1 - T, CAFE.z1);
+  });
+  wall(CAFE.door1 - CAFE.door0, H - 2.6, T, ext, (CAFE.door0 + CAFE.door1) / 2, SW + 2.6 + (H - 2.6) / 2, fz);
+  const door = box(.06, 2.4, 1.5, mat(0x6e4a36), CAFE.door0 + .05, SW + 1.2, CAFE.z1 - .9);   // 열린 문
+  box(.02, 1.4, 1.1, mat(0xd6ecf7, {transparent: true, opacity: .4}), CAFE.door0 + .09, SW + 1.4, CAFE.z1 - .9);
+  // 옆·뒤 벽, 지붕
+  wall(T, H, CAFE.z1 - CAFE.z0, cream, CAFE.x0 + T / 2, SW + H / 2, (CAFE.z0 + CAFE.z1) / 2);
+  wall(T, H, CAFE.z1 - CAFE.z0, cream, CAFE.x1 - T / 2, SW + H / 2, (CAFE.z0 + CAFE.z1) / 2);
+  wall(CAFE.x1 - CAFE.x0, H, T, cream, (CAFE.x0 + CAFE.x1) / 2, SW + H / 2, CAFE.z0 + T / 2);
+  rect(CAFE.x0, CAFE.x0 + T, CAFE.z0, CAFE.z1); rect(CAFE.x1 - T, CAFE.x1, CAFE.z0, CAFE.z1); rect(CAFE.x0, CAFE.x1, CAFE.z0, CAFE.z0 + T);
+  wall(CAFE.x1 - CAFE.x0 + .4, .3, CAFE.z1 - CAFE.z0 + .4, ext, (CAFE.x0 + CAFE.x1) / 2, SW + H + .15, (CAFE.z0 + CAFE.z1) / 2);
+  box(CAFE.x1 - CAFE.x0, .04, CAFE.z1 - CAFE.z0, mat(0xf7f0e4, {roughness: 1}), (CAFE.x0 + CAFE.x1) / 2, SW + H - .02, (CAFE.z0 + CAFE.z1) / 2).castShadow = false;
+  // 간판, 차양, 입간판
+  signBox([["Maple Cafe", 70, 64]], 5.4, 1.0, 5, SW + 3.45, CAFE.z1 + .08, 4, "#f4ead8", "#2f5d50");
+  const awn = canvasTexture(256, 64, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "#f4ead8" : "#2f5d50"; g.fillRect(i * 16, 0, 16, h); } });
+  [[CAFE.x0 + .2, CAFE.door0 - .1], [CAFE.door1 + .1, CAFE.x1 - .2]].forEach(([a, b]) => {
+    const aw = box(b - a, .06, 1.3, mat(0xffffff, {map: awn}), (a + b) / 2, SW + 2.95, CAFE.z1 + .6); aw.rotation.x = .2;
+  });
+  const board = signBox([["TODAY", 40, 26], ["Iced Latte $5", 40, 76], ["Muffin $3", 36, 112]], .8, 1.0, 7.6, SW + .6, -5.4, 4, "#26302a", "#f3efe2");
+  board.rotation.x = -.12; circle(7.6, -5.4, .45);
+  // 바닥 (원목)
+  const floorTex = canvasTexture(1024, 1024, (g, w, h) => {
+    for (let y = 0; y < h; y += 48) { let x = -((y / 48) % 3) * 90;
+      while (x < w) { const len = 160 + ((x * 7 + y * 13) % 120), t = 168 + ((x * 31 + y * 17) % 28);
+        g.fillStyle = `rgb(${t + 30},${t - 2},${t - 42})`; g.fillRect(x, y, len, 48); g.fillStyle = "rgba(90,55,30,.35)"; g.fillRect(x, y, 2, 48); x += len; }
+      g.fillStyle = "rgba(80,50,28,.4)"; g.fillRect(0, y, w, 1.5); }
+  });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(CAFE.x1 - CAFE.x0 - .6, CAFE.z1 - CAFE.z0 - .6), mat(0xffffff, {map: floorTex, roughness: .65}));
+  fl.rotation.x = -Math.PI / 2; fl.position.set((CAFE.x0 + CAFE.x1) / 2, SW + .004, (CAFE.z0 + CAFE.z1) / 2); fl.receiveShadow = true; scene.add(fl);
+  box(1.8, .02, 1.0, mat(0x7b4a30), 5, SW + .01, -7.6).castShadow = false;
+  // 아래쪽 나무 벽판
+  const wains = mat(0x8a5a3c, {roughness: .7});
+  box(.1, 1.0, 11.4, wains, CAFE.x0 + .35, SW + .5, -12.55); box(.1, 1.0, 11.4, wains, CAFE.x1 - .35, SW + .5, -12.55);
+  // 카운터 (Emma는 뒤에)
+  const dark = mat(0x6e4430, {roughness: .7}), top = mat(0xc79a6b, {roughness: .45});
+  box(7, 1.05, 1.0, dark, 5.5, SW + .53, -14.9); box(7.2, .08, 1.15, top, 5.5, SW + 1.09, -14.9);
+  for (let i = 0; i < 14; i++) box(.05, .85, .03, mat(0x5a3726), 2.25 + i * .5, SW + .5, -14.38);
+  rect(2, 9, -15.4, -14.4);
+  box(1.3, 1.05, .3, dark, 1.35, SW + .53, -15.25); box(1.4, 1.05, .3, dark, 9.65, SW + .53, -15.25);   // 칸막이 (카운터 안쪽 출입 막기)
+  rect(CAFE.x0, 2, -15.45, -15.05); rect(9, CAFE.x1, -15.45, -15.05);
+  // 뒤 선반, 커피 머신
+  box(9, .9, .6, dark, 5.5, SW + .45, -17.85); box(9.1, .06, .7, top, 5.5, SW + .93, -17.85);
+  box(9, .06, .4, dark, 5.5, SW + 1.75, -18.1); box(9, .06, .4, dark, 5.5, SW + 2.25, -18.1);
+  for (let i = 0; i < 12; i++) cyl(.1, .08, .2, mat(i % 3 ? 0xf6f1e8 : 0x2f5d50), 1.6 + i * .7, SW + 1.88, -18.1, 12);
+  for (let i = 0; i < 9; i++) cyl(.13, .13, .3, mat([0x8b5a2b, 0xc9a26b, 0x4b3021][i % 3]), 1.9 + i * .9, SW + 2.43, -18.1, 12);
+  const steel = mat(0xcfd3d6, {metalness: .7, roughness: .3});
+  box(1.3, .75, .6, steel, 2.6, SW + 1.33, -17.85); box(1.3, .1, .65, mat(0x2b2b2b), 2.6, SW + 1.73, -17.85);
+  // 메뉴판 (뒷벽)
+  const menuG = word(group(5.8, SW + 2.95, -18.17), "menu");
+  const menuTex = canvasTexture(640, 300, (g, w, h) => {
+    g.fillStyle = "#26302a"; g.fillRect(0, 0, w, h); g.strokeStyle = "#a9805d"; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = "#f3efe2"; g.textAlign = "center"; g.font = "bold 44px Pretendard, sans-serif"; g.fillText("MENU", w / 2, 58);
+    g.font = "26px Pretendard, sans-serif";
+    const items = [["Americano (hot/iced)", "$4"], ["Latte (hot/iced)", "$5"], ["Cappuccino", "$5"], ["Hot Chocolate", "$4"], ["Muffin", "$3"], ["Bagel", "$3"]];
+    items.forEach(([a, b], i) => { const col = i % 2, row = Math.floor(i / 2), x0 = 40 + col * 300;
+      g.textAlign = "left"; g.fillText(a, x0, 120 + row * 58); g.textAlign = "right"; g.fillText(b, x0 + 270, 120 + row * 58); });
+  });
+  box(4.6, 2.1, .08, mat(0xffffff, {map: menuTex}), 0, 0, 0, menuG);
+  // 계산대, 컵, 진열장
+  box(.7, .1, .5, mat(0x2b2b2b), 4.1, SW + 1.18, -15.0);
+  box(.6, .42, .05, new THREE.MeshStandardMaterial({color: 0x1f3a4d, emissive: 0x2a6f99, emissiveIntensity: .7}), 4.1, SW + 1.42, -15.15).rotation.x = -.3;
+  const cups = word(group(3.3, SW + 1.13, -14.8), "cup");
+  [[0, 0], [.25, .05], [.12, -.18]].forEach(([a, b]) => { cyl(.09, .07, .2, mat(0xffffff), a, .1, b, 14, cups); cyl(.095, .095, .03, mat(0xc79a6b), a, .2, b, 14, cups); });
+  const caseG = word(group(7.6, SW + 1.13, -14.85), "muffin");
+  const caseGlass = new THREE.Mesh(new THREE.BoxGeometry(1.7, .55, .7), new THREE.MeshStandardMaterial({color: 0xdff2ff, transparent: true, opacity: .25, roughness: .05}));
+  caseGlass.position.y = .28; caseG.add(caseGlass);
+  [-.5, 0, .5].forEach(x => { cyl(.12, .09, .15, mat(0xc46a3a), x, .1, 0, 12, caseG); sphere(.14, mat(0xe8c27a, {roughness: .9}), x, .21, 0, caseG); });
+  // 테이블·의자
+  const tableTop = mat(0xefe4d3, {roughness: .5}), chairM = mat(0x8a5634, {roughness: .7});
+  [[1.7, -9.6], [9.3, -9.6], [9.3, -12.3], [1.7, -12.3]].forEach(([x, z], k) => {
+    cyl(.7, .7, .06, tableTop, x, SW + .78, z, 28); cyl(.05, .05, .75, metal, x, SW + .4, z, 10); cyl(.25, .3, .04, metal, x, SW + .02, z, 18);
+    cyl(.09, .07, .16, mat(0xffffff), x + .2, SW + .89, z - .1, 12);
+    circle(x, z, .75);
+    [-1, 1].forEach(o => {
+      const ch = group(x, SW, z + o * 1.0); ch.rotation.y = o > 0 ? Math.PI : 0;
+      if (k === 0 && o > 0) word(ch, "chair");
+      box(.55, .06, .55, chairM, 0, .47, 0, ch); box(.55, .6, .06, chairM, 0, .8, -.27, ch);
+      [[-.22, -.22], [.22, -.22], [-.22, .22], [.22, .22]].forEach(([a, b]) => box(.05, .45, .05, metal, a, .23, b, ch));
+      circle(x, z + o * 1.0, .32);
+    });
+  });
+  // 화분, 조명
+  [[0, -17.6], [10, -17.6], [0, -7.6]].forEach(([x, z]) => {
+    cyl(.3, .24, .5, mat(0xb4673f), x, SW + .25, z, 14);
+    [[0, .9, 0, .38], [-.2, .7, .1, .28], [.2, .75, -.1, .3]].forEach(([a, b, c, r]) => {
+      const l = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(0x4f8a55, {flatShading: true})); l.position.set(x + a, SW + b, z + c); l.castShadow = true; scene.add(l); });
+    circle(x, z, .4);
+  });
+  [[5.5, -13.2], [2, -10.8], [9, -10.8]].forEach(([x, z]) => {
+    const pl = new THREE.PointLight(0xffc98a, 8, 10, 2); pl.position.set(x, SW + 3.4, z); scene.add(pl);
+    cyl(.01, .01, .8, mat(0x222222), x, SW + 3.98, z, 4); cyl(.08, .28, .25, mat(0x2f5d50), x, SW + 3.5, z, 16).castShadow = false;
+  });
+  // 길 쪽 벽 액자
+  [[CAFE.x0 + .33, 2.2, -10.5, 0x6f9c8a], [CAFE.x1 - .33, 2.2, -11.5, 0xd9a35b]].forEach(([x, y, z, c]) => {
+    box(.05, 1.0, 1.3, mat(0x3a2a20), x, SW + y, z); box(.03, .86, 1.16, mat(c, {roughness: .9}), x + (x < 5 ? .03 : -.03), SW + y, z);
+  });
+}
+
+// 바닥 클릭용
+const clickPlane = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({visible: false}));
+clickPlane.rotation.x = -Math.PI / 2; clickPlane.position.y = .05; scene.add(clickPlane);
+const targetRing = new THREE.Mesh(new THREE.RingGeometry(.18, .27, 24), new THREE.MeshBasicMaterial({color: 0xd1773c, transparent: true, opacity: .85}));
+targetRing.rotation.x = -Math.PI / 2; targetRing.visible = false; scene.add(targetRing);
+
+// =====================================================================
+// 캐릭터
+// =====================================================================
+function makePerson({shirt, hair, skin = 0xf2d1b3, apron = false, pants = 0x3b3f4a}) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const shirtM = mat(shirt), skinM = mat(skin, {roughness: .6}), hairM = mat(hair, {roughness: .85}), pantsM = mat(pants);
+  const parts = {};
+  const legGeo = new THREE.CapsuleGeometry(.11, .26, 4, 10); legGeo.translate(0, -.2, 0);
+  parts.legL = new THREE.Mesh(legGeo, pantsM); parts.legR = new THREE.Mesh(legGeo, pantsM);
+  [parts.legL, parts.legR].forEach((l, i) => { l.position.set(i ? .12 : -.12, .48, 0); l.castShadow = true; body.add(l);
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(.18, .1, .26), mat(0x2a2420)); sh.position.set(0, -.42, .04); l.add(sh); });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.27, .26, 6, 16), shirtM); torso.position.y = .8; torso.castShadow = true; body.add(torso);
+  if (apron) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(.2, .2, 4, 12), mat(0xf6f1e8)); a.scale.set(1, 1, .35); a.position.set(0, .74, .2); body.add(a); }
+  const armGeo = new THREE.CapsuleGeometry(.08, .26, 4, 10); armGeo.translate(0, -.19, 0);
+  parts.armL = new THREE.Mesh(armGeo, shirtM); parts.armR = new THREE.Mesh(armGeo, shirtM);
+  [parts.armL, parts.armR].forEach((a, i) => { a.position.set(i ? .34 : -.34, 1.0, 0); a.rotation.z = i ? .12 : -.12; a.castShadow = true; body.add(a);
+    sphere(.075, skinM, 0, -.4, 0, a, 10); });
+  const head = new THREE.Group(); head.position.y = 1.36; body.add(head);
+  sphere(.34, skinM, 0, 0, 0, head, 24);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(.36, 24, 14, 0, Math.PI * 2, 0, Math.PI * .42), hairM);
+  cap.rotation.x = -.5; cap.position.set(0, .04, -.03); cap.castShadow = true; head.add(cap);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(.355, 20, 12, Math.PI * .15, Math.PI * .7, Math.PI * .25, Math.PI * .5), hairM);
+  back.rotation.y = Math.PI; head.add(back);
+  const eyeM = new THREE.MeshStandardMaterial({color: 0x1d1714, roughness: .3});
+  [-.12, .12].forEach(x => { const e = sphere(.055, eyeM, x, -.02, .3, head, 12); e.scale.set(1, 1.25, .6); });
+  [-.1, .14].forEach(x => sphere(.016, new THREE.MeshBasicMaterial({color: 0xffffff}), x, .01, .335, head, 6));
+  const blush = new THREE.MeshBasicMaterial({color: 0xff9b8a, transparent: true, opacity: .55});
+  [-.2, .2].forEach(x => { const b = sphere(.05, blush, x, -.11, .27, head, 10); b.scale.set(1.2, .6, .4); });
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 8), mat(0x7a3b2e)); mouth.scale.set(1.1, .35, .5);
+  mouth.position.set(0, -.13, .31); head.add(mouth);
+  root.userData = {parts, body, head, mouth};
+  scene.add(root);
+  return root;
+}
+function animatePerson(p, t, moving, talkingNow = false, phase = 0) {
+  const {parts, body, mouth} = p.userData;
+  const s = moving ? Math.sin(t * 10) * .6 : 0;
+  parts.legL.rotation.x += (s - parts.legL.rotation.x) * .3; parts.legR.rotation.x += (-s - parts.legR.rotation.x) * .3;
+  parts.armL.rotation.x += (-s * .8 - parts.armL.rotation.x) * .3; parts.armR.rotation.x += (s * .8 - parts.armR.rotation.x) * .3;
+  body.position.y = moving ? Math.abs(Math.sin(t * 10)) * .05 : Math.sin(t * 1.8 + phase) * .012;
+  mouth.scale.y = talkingNow ? .35 + Math.abs(Math.sin(t * 16 + phase)) * .9 : .35;
+}
+const div = (cls, html = "") => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
+function label3d(inner, parent, y) {   // CSS2DRenderer가 바깥 div의 transform을 덮어쓰므로 움직이는 표시는 안쪽 div에
+  const wrap = div("lbl"); wrap.appendChild(inner);
+  const o = new CSS2DObject(wrap); o.position.set(0, y, 0); parent.add(o); return o;
+}
+
+const player = makePerson({shirt: 0xd1773c, hair: 0x2b1d14, pants: 0x2f3a52});
+const me = {x: -8.6, z: 4.0, r: .33, dir: Math.PI / 2, moving: false, path: null};
+
+// NPC: Emma(카페, AI), Alex(돌발 이벤트, AI)
+const NPC = {
+  emma: {look: {shirt: 0x2f6b55, hair: 0x6b3a1f, apron: true, skin: 0xf2d1b3}, x: 5.5, z: -16.3, rest: 0, reach: 3.0,
+         approach: {x: 5.5, z: -13.7}, ai: true, color: "#2f6b55"},
+  alex: {look: {shirt: 0x3a7bd5, hair: 0x9a6a3a, skin: 0xe9c09a, pants: 0x4a4a52}, x: 0, z: 0, rest: 0, reach: 2.9, ai: true, hidden: true, color: "#3a7bd5"},
+};
+for (const [id, n] of Object.entries(NPC)) {
+  n.id = id; n.obj = makePerson(n.look); n.obj.userData.npcId = id; n.dir = n.rest;
+  n.obj.position.set(n.x, groundY(n.x, n.z), n.z); n.obj.rotation.y = n.rest; n.obj.visible = !n.hidden;
+  n.ui = {tag: label3d(div("tag", ""), n.obj, 2.05), marker: label3d(div("marker", "!"), n.obj, 2.6),
+          prompt: label3d(div("prompt", "<kbd>Space</kbd>말 걸기"), n.obj, 2.65), bubble: label3d(div("bubble", ""), n.obj, 2.6)};
+  n.ui.bubble.visible = false;
+}
+
+// =====================================================================
+// 상태 (서버에서 받은 사용자 기록)
+// =====================================================================
+const S = {world: null, user: {vocab: [], conversations: [], events: {}, turns: 0, daily_turns: 0},
+           seen: new Set(), playT: 0, lastTalkEnd: -99, talk: null, ttsOn: true};
+try { JSON.parse(localStorage.getItem("mvp_seen_" + UID) || "[]").forEach(k => S.seen.add(k)); } catch {}
+const saved = en => S.user.vocab.some(v => v.en.toLowerCase() === en.toLowerCase());
+
+// =====================================================================
+// 이동·충돌
+// =====================================================================
+const keys = {};
+function blocked(x, z) {
+  for (const o of solids) {
+    if (o.r !== undefined) { if (Math.hypot(x - o.x, z - o.z) < o.r + me.r) return true; continue; }
+    const nx = clamp(x, o.x0, o.x1), nz = clamp(z, o.z0, o.z1);
+    if ((x - nx) ** 2 + (z - nz) ** 2 < me.r * me.r) return true;
+  }
+  for (const n of Object.values(NPC)) if (n.obj.visible && Math.hypot(x - n.obj.position.x, z - n.obj.position.z) < me.r + .35) return true;
+  return false;
+}
+const DOOR_OUT = {x: 5, z: -5.6}, DOOR_IN = {x: 5, z: -7.9};
+function goTo(x, z, talkTo = null) {   // 카페 안팎을 오가면 문을 거쳐 간다
+  const path = [], from = inCafe(me.x, me.z), to = inCafe(x, z);
+  if (from !== to) path.push(...(from ? [DOOR_IN, DOOR_OUT] : [DOOR_OUT, DOOR_IN]));
+  path.push({x, z});
+  me.path = path.map(p => ({...p})); me.talkTo = talkTo; me.pathSteps = 0;
+}
+function camYawVec() { return [-Math.sin(cam.yaw), -Math.cos(cam.yaw)]; }   // 카메라가 보는 방향 (xz)
+function step(dt) {
+  me.moving = false;
+  if (S.talk || modalOpen()) return;
+  let f = 0, s = 0;
+  for (const [code, dir] of Object.entries(MOVE)) if (keys[code]) { if (dir === "f") f = 1; if (dir === "b") f = -1; if (dir === "l") s = -1; if (dir === "r") s = 1; }
+  const sp = 4.2 * dt;
+  let dx = 0, dz = 0;
+  if (f || s) {
+    me.path = null;
+    const [fx, fz] = camYawVec(), rx = -fz, rz = fx;
+    dx = fx * f + rx * s; dz = fz * f + rz * s;
+    const len = Math.hypot(dx, dz); dx = dx / len * sp; dz = dz / len * sp;
+  } else if (me.path) {
+    const p = me.path[0], tx = p.x - me.x, tz = p.z - me.z, d = Math.hypot(tx, tz);
+    const target = me.talkTo && NPC[me.talkTo];
+    if (target && near(me.talkTo)) { me.path = null; openTalk(me.talkTo); return; }
+    if (d < .15) { me.path.shift(); if (!me.path.length) { me.path = null; if (target && near(me.talkTo)) openTalk(me.talkTo); } return; }
+    const base = Math.atan2(tz, tx);
+    for (const off of [0, .5, -.5, 1, -1, 1.5, -1.5]) {   // 막히면 각도를 틀어 돌아간다
+      const a = base + off * (me.side || 1), nx = me.x + Math.cos(a) * Math.min(sp, d), nz = me.z + Math.sin(a) * Math.min(sp, d);
+      if (!blocked(nx, nz)) { if (off) me.side = Math.sign(off) * (me.side || 1); me.x = nx; me.z = nz; me.dir = Math.atan2(Math.cos(a), Math.sin(a)); me.moving = true; break; }
+    }
+    if (!me.moving || ++me.pathSteps > 2400) me.path = null;
+    return;
+  }
+  if (!dx && !dz) return;
+  me.dir = Math.atan2(dx, dz);
+  const ox = me.x, oz = me.z;
+  if (!blocked(me.x + dx, me.z)) me.x += dx;
+  if (!blocked(me.x, me.z + dz)) me.z += dz;
+  me.moving = me.x !== ox || me.z !== oz;
+}
+function dist(id) { const p = NPC[id].obj.position; return Math.hypot(me.x - p.x, me.z - p.z); }
+function near(id) { const n = NPC[id]; return n.obj.visible && dist(id) < n.reach && inCafe(me.x, me.z) === inCafe(n.obj.position.x, n.obj.position.z); }
+function nearestNpc() {
+  let best = null, bd = 1e9;
+  for (const id of Object.keys(NPC)) if (near(id) && dist(id) < bd && !(id === "alex" && alex.state !== "idle_near")) { best = id; bd = dist(id); }
+  return best;
+}
+
+// =====================================================================
+// 카메라: 탐험 = 3인칭(뒤에서 따라감), 대화 = 1인칭(상대를 바라봄)
+// =====================================================================
+// 시작 시점은 거리를 따라 동쪽(카페 쪽)을 보게: 등 뒤가 바로 건물이라 정면으로 두면 카메라가 머리에 붙는다
+const cam = {yaw: -1.4, pitch: .34, dist: 6.4, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false};
+const ray = new THREE.Raycaster();
+function updateCamera(dt) {
+  const gy = groundY(me.x, me.z) + (inCafe(me.x, me.z) ? 0 : 0);
+  const k = 1 - Math.exp(-dt * 8);
+  let wantPos, wantLook;
+  if (S.talk) {
+    const n = NPC[S.talk.id], np = n.obj.position;
+    const eye = new THREE.Vector3(me.x, gy + 1.55, me.z), head = new THREE.Vector3(np.x, np.y + 1.5, np.z);
+    const toward = head.clone().sub(eye).setY(0).normalize();
+    wantPos = eye.add(toward.multiplyScalar(-.3));   // 눈에서 반 걸음 뒤: 상대 상반신과 주변이 보이게
+    // 아래쪽 대화창에 가리지 않게 얼굴이 화면 위쪽에 오도록 (같은 각도가 되게 거리에 비례해 내려다봄)
+    wantLook = head.clone().add(new THREE.Vector3(0, -.24 * Math.hypot(np.x - me.x, np.z - me.z), 0));
+  } else {
+    const target = new THREE.Vector3(me.x, gy + 1.45, me.z);
+    const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
+    ray.set(target, dir); ray.far = cam.dist;
+    const hit = ray.intersectObjects(camBlockers, false)[0];
+    const d = hit ? Math.max(.5, hit.distance - .3) : cam.dist;
+    wantPos = target.clone().add(dir.multiplyScalar(d)); wantLook = target;
+  }
+  if (!cam.ready) { cam.pos.copy(wantPos); cam.look.copy(wantLook); cam.ready = true; }
+  cam.pos.lerp(wantPos, S.talk ? 1 - Math.exp(-dt * 5) : k); cam.look.lerp(wantLook, S.talk ? 1 - Math.exp(-dt * 5) : 1);
+  camera.position.copy(cam.pos); camera.lookAt(cam.look);
+  const head = new THREE.Vector3(me.x, gy + 1.4, me.z);
+  player.visible = camera.position.distanceTo(head) > .8;
+  // 카메라와 나 사이에 낀 나무 잎은 흐리게
+  const toMe = head.clone().sub(camera.position), len = toMe.length();
+  ray.set(camera.position, toMe.normalize()); ray.far = len;
+  const hits = new Set(ray.intersectObjects(fadeables.flatMap(f => f.meshes), false).map(h => h.object));
+  for (const f of fadeables) {
+    const want = f.meshes.some(m => hits.has(m)) ? .22 : 1;
+    f.fade += (want - f.fade) * (1 - Math.exp(-dt * 10));
+    f.mats.forEach(m => { m.opacity = f.fade; m.depthWrite = f.fade > .95; });
+  }
+}
+
+// =====================================================================
+// 돌발 이벤트: 길을 묻는 Alex (미리 정한 시나리오 — AI가 사건을 만들지 않음)
+// =====================================================================
+const alex = {state: "idle"};   // idle → approach → idle_near(대화) → leave → gone
+function alexReady() {
+  if (S.user.events.alex_directions && !qp.has("event")) return false;
+  return qp.get("event") === "alex" || S.user.events.cafe_order || S.playT > 150;
+}
+function spawnAlex() {
+  const n = NPC.alex, sideZ = me.z < 0 ? -4.7 : 4.7;
+  const sx = clamp(me.x + (me.x > 0 ? -9 : 9), -22, 22);
+  n.obj.position.set(sx, SW, sideZ); n.obj.visible = true; alex.state = "approach";
+}
+function updateAlex(dt) {
+  const n = NPC.alex, p = n.obj.position;
+  if (alex.state === "idle") {
+    if (!S.talk && !modalOpen() && S.playT - S.lastTalkEnd > 4 && !inCafe(me.x, me.z) && alexReady()) spawnAlex();
+    return;
+  }
+  if (alex.state === "approach") {
+    const tx = me.x - p.x, tz = me.z - p.z, d = Math.hypot(tx, tz);
+    if (inCafe(me.x, me.z)) { alex.state = "leave"; alex.leaveT = 0; return; }
+    if (d > 2.4) { const sp = Math.min(2.6 * dt, d - 2.3); p.x += tx / d * sp; p.z += tz / d * sp; n.dir = Math.atan2(tx, tz); n.walking = true; }
+    else { n.walking = false; alex.state = "idle_near"; bubble("alex", "Excuse me!"); speak("Excuse me!", "alex");
+           me.path = null; Object.keys(keys).forEach(k => keys[k] = false); setTimeout(() => { if (!S.talk) openTalk("alex"); }, 900); }
+    p.y = groundY(p.x, p.z);
+  }
+  if (alex.state === "leave") {
+    alex.leaveT += dt; n.walking = true;
+    const dirx = p.x > me.x ? 1 : -1; p.x += dirx * 2.4 * dt; n.dir = Math.atan2(dirx, 0);
+    if (alex.leaveT > 7) { n.obj.visible = false; n.walking = false; alex.state = "gone"; }
+  }
+}
+
+// =====================================================================
+// 렌더 루프
+// =====================================================================
+function resize() {
+  renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+const clock = new THREE.Clock();
+let acc = 0;
+const sparks = vocabRoots.map(r => {   // 아직 안 본 사물 위의 작은 표시
+  const b = new THREE.Box3().setFromObject(r), top = b.max.y;
+  const holder = new THREE.Object3D(); holder.position.set((b.min.x + b.max.x) / 2, top + .35, (b.min.z + b.max.z) / 2); scene.add(holder);
+  return {key: r.userData.word, obj: label3d(div("spark", "?"), holder, 0), pos: holder.position};
+});
+function frame() {
+  const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
+  if (!S.talk && !modalOpen()) S.playT += dt;
+  acc += dt;
+  while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
+  updateAlex(dt);
+  const gy = groundY(me.x, me.z);
+  player.position.set(me.x, gy, me.z);
+  let want = me.dir;
+  if (S.talk) { const p = NPC[S.talk.id].obj.position; want = Math.atan2(p.x - me.x, p.z - me.z); }
+  let d = want - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * (1 - Math.exp(-dt * 14));
+  animatePerson(player, t, me.moving);
+  const nearId = S.talk ? null : nearestNpc();
+  for (const [id, n] of Object.entries(NPC)) {
+    const p = n.obj.position;
+    const face = (S.talk?.id === id || nearId === id || (id === "alex" && alex.state === "idle_near")) ? Math.atan2(me.x - p.x, me.z - p.z) : n.dir;
+    let dd = face - n.obj.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); n.obj.rotation.y += dd * (1 - Math.exp(-dt * 6));
+    animatePerson(n.obj, t, !!n.walking, voice.npc === id, p.x);
+    const vis = n.obj.visible && !S.talk;
+    n.ui.tag.visible = vis; n.ui.prompt.visible = vis && nearId === id;
+    n.ui.bubble.visible = vis && !!n.bubbleUntil && performance.now() < n.bubbleUntil;
+    const done = id === "emma" ? !!S.user.events.cafe_order?.success : false;
+    n.ui.marker.visible = vis && !n.ui.prompt.visible && !n.ui.bubble.visible && id !== "alex";
+    const mk = n.ui.marker.element.firstChild;
+    mk.className = done ? "marker done" : "marker"; mk.textContent = done ? "✓" : "!";
+    if (!n.tagged && S.world) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}</small>`; n.tagged = true; }
+  }
+  for (const s of sparks) s.obj.visible = !S.talk && !S.seen.has(s.key) && Math.hypot(s.pos.x - me.x, s.pos.z - me.z) < 7;
+  if (me.path && !me.talkTo) { const l = me.path[me.path.length - 1]; targetRing.position.set(l.x, groundY(l.x, l.z) + .02, l.z); targetRing.visible = true; }
+  else targetRing.visible = false;
+  // 그림자 영역이 나를 따라오게
+  sun.position.set(me.x - 14, 26, me.z + 10); sun.target.position.set(me.x, 0, me.z);
+  updateCamera(dt);
+  renderer.render(scene, camera); labelRenderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// =====================================================================
+// 입력: 드래그 = 시점 회전, 클릭 = 걷기/말 걸기/단어 카드, 마우스 올리기 = 사물 영어 이름
+// =====================================================================
+const ptr = new THREE.Vector2();
+let drag = null;
+function pick(e, list, recursive = true) {
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera); ray.far = 60;
+  return ray.intersectObjects(list, recursive)[0];
+}
+function rootWith(o, key) { while (o && o.userData[key] === undefined) o = o.parent; return o; }
+// 시점: 왼쪽 버튼을 누른 채 끌면 회전, 휠은 확대·축소. 끌지 않고 클릭하면 걷기·말 걸기·단어 카드.
+// 우클릭은 쓰지 않는다 (브라우저 메뉴가 뜨고, 그 사이 키에서 손을 떼면 keyup을 놓쳐 캐릭터가 계속 걸었다).
+const canvasEl = renderer.domElement;
+const look = (mx, my) => { cam.yaw -= mx * .0042; cam.pitch = clamp(cam.pitch + my * .003, .08, 1.05); hideTip(); };
+document.addEventListener("contextmenu", e => { if (e.target.tagName !== "INPUT") e.preventDefault(); releaseKeys(); });
+canvasEl.addEventListener("pointerdown", e => {
+  if (S.talk) return;
+  if (e.button !== 0) return;
+  drag = {x: e.clientX, y: e.clientY, moved: false};
+  canvasEl.setPointerCapture(e.pointerId);
+});
+canvasEl.addEventListener("pointermove", e => {
+  if (drag) {
+    if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 5) drag.moved = true;
+    if (drag.moved) look(e.movementX, e.movementY);
+    return;
+  }
+  hover(e);
+});
+canvasEl.addEventListener("wheel", e => { e.preventDefault(); if (!S.talk) cam.dist = clamp(cam.dist + e.deltaY * .004, 3, 11); }, {passive: false});
+canvasEl.addEventListener("pointerup", e => {
+  const d = drag; drag = null;
+  if (!d || d.moved || S.talk) return;
+  const npcHit = pick(e, Object.values(NPC).filter(n => n.obj.visible).map(n => n.obj));
+  const wHit = pick(e, vocabRoots);
+  if (npcHit && (!wHit || npcHit.distance <= wHit.distance)) {
+    const id = rootWith(npcHit.object, "npcId").userData.npcId;
+    if (id === "alex" && alex.state !== "idle_near") return;
+    if (near(id)) return interact(id);
+    const n = NPC[id], a = n.approach || {x: n.obj.position.x + (me.x - n.obj.position.x) * .3, z: n.obj.position.z + (me.z - n.obj.position.z) * .3};
+    return goTo(a.x, a.z, id);
+  }
+  if (wHit && wHit.distance < 25) return showCard(rootWith(wHit.object, "word").userData.word);
+  const g = pick(e, [clickPlane], false);
+  if (g) goTo(g.point.x, g.point.z);
+});
+renderer.domElement.addEventListener("pointerleave", hideTip);
+
+let hoverKey = null, hoverT = 0;
+function hover(e) {
+  if (S.talk || modalOpen()) return hideTip();
+  const hit = pick(e, vocabRoots);
+  if (!hit || hit.distance > 25) { renderer.domElement.style.cursor = "default"; return hideTip(); }
+  const key = rootWith(hit.object, "word").userData.word, w = WORDS[key];
+  renderer.domElement.style.cursor = "pointer";
+  const tip = $("tip");
+  if (hoverKey !== key) {
+    hoverKey = key; hoverT = performance.now();
+    tip.innerHTML = `<b>${esc(w.en)}</b><span class="ko">${esc(w.ko)}</span><div class="ex">${esc(w.ex)}</div>
+      <div class="how">${saved(w.en) ? "⭐ 단어장에 있어요 · " : ""}클릭하면 발음 듣기·저장</div>`;
+    markSeen(key);
+  }
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 16, innerWidth - 280) + "px"; tip.style.top = Math.min(e.clientY + 16, innerHeight - 120) + "px";
+}
+function hideTip() { $("tip").style.display = "none"; hoverKey = null; }
+function markSeen(key) {
+  if (S.seen.has(key)) return;
+  S.seen.add(key);
+  try { localStorage.setItem("mvp_seen_" + UID, JSON.stringify([...S.seen])); } catch {}
+  renderHud();
+}
+function showCard(key) {
+  const w = WORDS[key]; markSeen(key); hideTip();
+  const c = $("card");
+  c.innerHTML = `<button class="x" title="닫기">✕</button>
+    <div><span class="w">${esc(w.en)}</span><span class="ko">${esc(w.ko)}</span></div>
+    <div class="ex">${esc(w.ex)}</div><div class="exko">${esc(w.ex_ko)}</div>
+    <div class="row"><button class="sbtn" data-a="w">🔊 단어</button><button class="sbtn" data-a="e">🔊 예문</button>
+    <button class="sbtn ${saved(w.en) ? "on" : ""}" data-a="s">${saved(w.en) ? "⭐ 저장됨" : "☆ 단어장에 저장"}</button></div>`;
+  c.style.display = "block";
+  c.querySelector(".x").onclick = () => c.style.display = "none";
+  c.querySelector('[data-a="w"]').onclick = () => speak(w.en, "model");
+  c.querySelector('[data-a="e"]').onclick = () => speak(w.ex, "model");
+  c.querySelector('[data-a="s"]').onclick = async () => { await toggleVocab({...w, source: "거리의 사물"}); showCard(key); };
+  speak(w.en, "model");
+}
+async function toggleVocab(item) {
+  try {
+    const r = await api("/api/vocab", {op: saved(item.en) ? "remove" : "add", item});
+    S.user.vocab = r.vocab; renderHud();
+    return saved(item.en);
+  } catch (e) { toast("저장하지 못했어요: " + e.message); }
+}
+
+// 이동 키는 e.code(물리 키 위치)로 본다: 한글 입력 상태에선 e.key가 "ㅈ"·"Process" 등으로 바뀌어 keydown/keyup이 어긋날 수 있다
+const MOVE = {KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r"};
+function releaseKeys() { Object.keys(keys).forEach(k => keys[k] = false); }
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase(), typing = document.activeElement === $("text");
+  if (S.talk) {
+    if (e.key === "Escape") { e.preventDefault(); endTalk(); }
+    else if (e.key === " " && !typing) { e.preventDefault(); toggleMic(); }
+    return;
+  }
+  if (e.key === "Escape") { closeModals(); $("card").style.display = "none"; return; }
+  if (modalOpen()) return;
+  if (MOVE[e.code]) keys[e.code] = true;
+  if (e.key === " ") { e.preventDefault(); const id = nearestNpc(); if (id) interact(id); }
+  if (e.code === "KeyB") openBook();
+  if (e.key.startsWith("Arrow")) e.preventDefault();
+});
+addEventListener("keyup", e => { keys[e.code] = false; });
+addEventListener("blur", releaseKeys);
+document.addEventListener("visibilitychange", releaseKeys);
+
+// =====================================================================
+// 음성 출력 (브라우저 TTS — 프로토타입. NPC마다 다른 목소리)
+// =====================================================================
+const voice = {npc: null, pending: 0};
+function pickVoice(kind) {
+  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]US/i.test(v.lang));
+  const F = /aria|jenny|zira|samantha|ava|allison|susan|female|google us english|michelle/i, M = /guy|david|mark|davis|tom|fred|male|christopher|eric|roger|steffan|andrew/i;
+  return (kind === "female" ? vs.find(v => F.test(v.name)) : kind === "male" ? vs.find(v => M.test(v.name)) : null) || vs[0] || null;
+}
+function speak(text, who, queue = false) {   // who: npc id 또는 "model"(모범 발화)
+  if (!("speechSynthesis" in window) || !text) return;
+  if (who !== "model" && !S.ttsOn) return;
+  if (!queue) { speechSynthesis.cancel(); voice.pending = 0; }
+  const u = new SpeechSynthesisUtterance(text);
+  const kind = who === "model" ? "female" : (S.world?.npcs[who]?.voice || "female");
+  u.lang = "en-US"; u.rate = who === "model" ? .9 : .97; u.pitch = who === "alex" ? 1.05 : 1;
+  const v = pickVoice(kind); if (v) u.voice = v;
+  if (who !== "model") { voice.npc = who; voice.pending++; u.onend = u.onerror = () => { if (--voice.pending <= 0) { voice.pending = 0; voice.npc = null; } }; }
+  speechSynthesis.speak(u);
+}
+// 말이 끝날 때까지 기다림. 브라우저에 따라 끝 신호가 안 오기도 해서 문장 길이로 상한을 둔다
+const speechDone = (text = "") => new Promise(res => { const t0 = performance.now(), cap = 1500 + 420 * text.split(/\s+/).length;
+  const iv = setInterval(() => { if ((!speechSynthesis.speaking && voice.pending <= 0) || performance.now() - t0 > cap) { clearInterval(iv); res(); } }, 150); });
+$("ttsBtn").onclick = () => { S.ttsOn = !S.ttsOn; $("ttsBtn").textContent = S.ttsOn ? "🔊" : "🔈"; if (!S.ttsOn) speechSynthesis.cancel(); };
+function bubble(id, text, ms = 3500) { const n = NPC[id]; n.ui.bubble.element.firstChild.textContent = text; n.bubbleUntil = performance.now() + Math.max(ms, text.length * 80); }
+
+// =====================================================================
+// 음성 입력 (녹음 → 서버 Whisper). 녹음은 인식 후 버림
+// =====================================================================
+const rec = {mr: null, chunks: [], stream: null, onText: null, timer: null, t0: 0};
+async function startRec(onText, onState) {
+  if (rec.mr) return;
+  try { rec.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); }
+  catch (e) { onState("error", "마이크를 쓸 수 없어요 (" + e.name + "). 브라우저 주소창의 마이크 권한을 확인하거나 타이핑해 주세요."); return; }
+  speechSynthesis.cancel();
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => window.MediaRecorder?.isTypeSupported?.(t)) || "";
+  rec.mr = new MediaRecorder(rec.stream, type ? {mimeType: type} : undefined); rec.chunks = []; rec.t0 = performance.now();
+  rec.mr.ondataavailable = e => e.data.size && rec.chunks.push(e.data);
+  rec.mr.onstop = async () => {
+    rec.stream.getTracks().forEach(t => t.stop()); clearTimeout(rec.timer);
+    const blob = new Blob(rec.chunks, {type: (rec.mr.mimeType || "audio/webm").split(";")[0]}); rec.mr = null;
+    if (performance.now() - rec.t0 < 400 || blob.size < 1500) { onState("error", "너무 짧았어요. 버튼을 누르고 말한 뒤 다시 눌러 주세요."); return; }
+    onState("stt");
+    try { const r = await api("/api/stt", blob, true); onText(r.text, r.latency_s); }
+    catch (e) { onState("error", "음성 인식 실패: " + e.message); }
+  };
+  rec.mr.start(); onState("rec");
+  rec.timer = setTimeout(() => stopRec(), 20000);
+}
+function stopRec() { if (rec.mr && rec.mr.state === "recording") rec.mr.stop(); }
+
+// =====================================================================
+// 대화
+// =====================================================================
+function interact(id) {
+  openTalk(id);
+}
+async function openTalk(id) {
+  if (S.talk || S.opening) return;
+  S.opening = true;
+  me.path = null; Object.keys(keys).forEach(k => keys[k] = false); hideTip(); $("card").style.display = "none";
+  let r;
+  try { r = await api("/api/talk/start", {npc: id}); }
+  catch (e) {
+    S.opening = false;
+    if (e.status === 429) {
+      toast(`오늘 AI 대화 한도(${e.data.daily_turns}턴)를 다 썼어요. 거리 탐험·사물 학습·단어장·지난 피드백은 계속 이용할 수 있어요.`, 6000);
+      if (id === "alex") { bubble("alex", "Oh, never mind. Thanks!"); alex.state = "leave"; alex.leaveT = 0; }
+    } else toast("대화를 시작하지 못했어요: " + e.message);
+    return;
+  }
+  S.opening = false;
+  const w = S.world.npcs[id];
+  S.talk = {id, conv: r.conv_id, said: 0, busy: false, ended: false, t0: performance.now()};
+  document.body.classList.add("talking");
+  $("tAvatar").style.background = NPC[id].color; $("tAvatar").textContent = w.name[0];
+  $("tName").innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}${r.remembered ? " · 나를 기억해요" : ""}</small>`;
+  $("goalScenario").textContent = r.title_ko; $("goalText").textContent = r.goal_ko;
+  $("dlog").innerHTML = ""; $("hintbox").classList.remove("show"); $("timing").textContent = "";
+  setMicText(); $("text").value = "";
+  addNpcLine(r.greeting);
+  speak(r.greeting, id);
+  S.user.turns = r.turns; renderHud();
+}
+function addNpcLine(text) {
+  $("dlog").querySelectorAll(".ln.npc.last").forEach(e => e.classList.remove("last"));
+  const el = div("ln npc last"); const span = document.createElement("span"); span.textContent = text; el.appendChild(span);
+  const b = document.createElement("button"); b.className = "say"; b.textContent = "🔊"; b.title = "다시 듣기"; b.type = "button";
+  b.onclick = () => speak(span.textContent, S.talk?.id || "model"); el.appendChild(b);
+  $("dlog").appendChild(el); scrollLog(); return span;
+}
+function addLine(cls, html) { const el = div(cls, html); $("dlog").appendChild(el); scrollLog(); return el; }
+const scrollLog = () => { $("dlog").scrollTop = $("dlog").scrollHeight; };
+function setMicText(state, msg) {
+  const m = $("mic");
+  m.classList.toggle("rec", state === "rec"); m.disabled = state === "stt" || !!S.talk?.busy;
+  $("micText").textContent = state === "rec" ? "🔴 듣는 중… 다 말했으면 🎤(또는 Space)를 다시 누르세요"
+    : state === "stt" ? "✍️ 알아듣는 중…" : state === "error" ? "⚠️ " + msg : "🎤 또는 Space를 누르고 말한 뒤, 다시 누르면 보내져요";
+}
+function toggleMic() {
+  if (!S.talk || S.talk.busy || S.talk.ended) return;
+  if (rec.mr) return stopRec();
+  startRec((text, lat) => {
+    setMicText();
+    if (!text) return setMicText("error", "잘 들리지 않았어요. 조금 더 크게 다시 말해 보세요.");
+    S.talk.sttS = lat; sendText(text);
+  }, setMicText);
+}
+$("mic").onclick = e => { e.currentTarget.blur(); toggleMic(); };   // 포커스가 남으면 Space가 버튼 클릭으로도 들어가 두 번 토글됨
+$("form").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (t) { $("text").value = ""; S.talk.sttS = null; sendText(t); } };
+
+async function sendText(text) {
+  const T = S.talk;
+  if (!T || T.busy || T.ended) return;
+  T.busy = true; $("send").disabled = true; setMicText(); $("hintbox").classList.remove("show");
+  const mine = addLine("ln me", esc(text)); T.said++;
+  const think = addLine("thinking", "<i></i><i></i><i></i>");
+  let span = null, shown = "", spoken = 0, terminal = false;
+  try {
+    const res = await fetch("/api/talk/turn", {method: "POST", headers: {"Content-Type": "application/json", "X-User": UID}, body: JSON.stringify({conv_id: T.conv, text})});
+    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (value) buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line || S.talk !== T) continue;
+        const m = JSON.parse(line);
+        if (m.error) throw new Error(m.error);
+        if (m.heard) {   // 한국어가 섞였으면: 영어로는 이렇게 (NPC 대답 전에 먼저)
+          const card = div("sub-card", `<span class="lab">🇺🇸 영어로는 이렇게 말해요</span>${esc(m.heard.english)} `);
+          const b = document.createElement("button"); b.className = "say"; b.type = "button"; b.textContent = "🔊"; b.onclick = () => speak(m.heard.english, "model");
+          card.appendChild(b); mine.after(card); scrollLog();
+        }
+        if (m.guard?.abusive) {
+          mine.classList.add("warn");
+          mine.after(div("sub-card warn", "⚠️ 방금 말은 상대에게 무례하게 들릴 수 있어요. 대화가 끝나면 정중한 표현을 알려 드릴게요."));
+        }
+        if (m.state) {
+          if (m.state.goal_ko) $("goalText").textContent = m.state.goal_ko;
+          if (m.state.event_ko) showEvent((m.state.success ? "✔ " : "• ") + m.state.event_ko);
+          terminal = m.state.terminal;
+        }
+        if (m.delta) {
+          if (!span) { think.remove(); span = addNpcLine(""); }
+          shown += m.delta; span.textContent = shown; scrollLog();
+          const s = shown.slice(spoken).match(/^.*?[.!?](\s|$)/);   // 문장이 끝날 때마다 바로 읽음
+          if (s && /\s$/.test(s[0])) { speak(s[0].trim(), T.id, true); spoken += s[0].length; }
+        }
+        if (m.done) {
+          think.remove(); if (!span) span = addNpcLine("");
+          span.textContent = m.done.text;
+          const rest = m.done.text.slice(spoken).trim(); if (rest) speak(rest, T.id, true);
+          S.user.turns = m.done.turns; renderHud();
+          $("timing").textContent = `${T.sttS != null ? `인식 ${T.sttS.toFixed(1)}s · ` : ""}판단 ${m.done.pre_s.toFixed(1)}s · NPC 첫 마디 ${m.done.first_word_s.toFixed(1)}s`;
+          window.lastTiming = {...m.done, stt_s: T.sttS};
+        }
+        if (m.limit) {
+          think.remove(); addNpcLine(m.limit.text); speak(m.limit.text, T.id);
+          addLine("err", `오늘 AI 대화 한도(${m.limit.daily_turns}턴)를 다 써서 대화를 마무리해요. 탐험·단어장·지난 피드백은 계속 쓸 수 있어요.`);
+          terminal = true;
+        }
+      }
+      if (done) break;
+    }
+  } catch (e) {
+    think.remove(); addLine("err", "응답을 받지 못했어요: " + esc(e.message)); T.said--;
+    $("text").value = text;
+  } finally {
+    T.busy = false; $("send").disabled = false; setMicText();
+  }
+  if (terminal && S.talk === T) {   // 사건이 끝났으면 NPC 말이 끝난 뒤 자동으로 마무리
+    T.ended = true; $("mic").disabled = true;
+    await speechDone(span?.textContent || ""); await new Promise(r => setTimeout(r, 700));
+    if (S.talk === T) endTalk();
+  }
+}
+let eventTimer = null;
+function showEvent(text) { const e = $("event"); e.textContent = text; e.classList.add("show"); clearTimeout(eventTimer); eventTimer = setTimeout(() => e.classList.remove("show"), 3200); }
+
+$("hintBtn").onclick = async () => {
+  const T = S.talk; if (!T || T.busy) return;
+  const box = $("hintbox"); box.classList.add("show");
+  $("hintChips").innerHTML = '<span class="kws">💭 지금 상황에 맞는 말을 고르는 중…</span>'; $("hintKws").innerHTML = "";
+  try {
+    const h = await api("/api/talk/hint", {conv_id: T.conv});
+    if (S.talk !== T) return;
+    $("hintChips").innerHTML = "";
+    h.say_this.forEach(s => {
+      const b = document.createElement("button"); b.className = "chip"; b.type = "button";
+      b.innerHTML = `${esc(s.en)}<small>${esc(s.ko)}</small>`;
+      b.onclick = () => { speak(s.en, "model"); $("text").value = s.en; };
+      $("hintChips").appendChild(b);
+    });
+    $("hintKws").innerHTML = "핵심 표현";
+    h.keywords.forEach(k => {
+      const b = document.createElement("button"); b.className = "kw" + (saved(k.en) ? " on" : ""); b.type = "button";
+      b.textContent = `${k.en} · ${k.ko}`; b.title = "눌러서 단어장에 저장";
+      b.onclick = async () => { const on = await toggleVocab({en: k.en, ko: k.ko, source: `${S.world.npcs[T.id].name}와의 대화 힌트`}); b.classList.toggle("on", !!on); };
+      $("hintKws").appendChild(b);
+    });
+    $("timing").textContent = `힌트 ${h.latency_s.toFixed(1)}s`;
+  } catch (e) { $("hintChips").innerHTML = `<div class="err">힌트를 받지 못했어요: ${esc(e.message)}</div>`; }
+};
+$("endBtn").onclick = () => endTalk();
+
+async function endTalk() {
+  const T = S.talk; if (!T) return;
+  stopRec(); speechSynthesis.cancel();
+  S.talk = null; S.lastTalkEnd = S.playT;
+  document.body.classList.remove("talking");
+  if (T.id === "alex") { alex.state = "leave"; alex.leaveT = 0; }
+  if (T.said > 0) openFeedback(null);
+  let rec;
+  try { rec = await api("/api/talk/end", {conv_id: T.conv}); }
+  catch (e) { if (T.said > 0) $("fbBox").innerHTML = `<div class="err">피드백을 만들지 못했어요: ${esc(e.message)}</div>`; return; }
+  await refreshUser();
+  if (!rec.empty) openFeedback(rec);
+}
+
+// =====================================================================
+// 피드백 (대화 종료 후 한 번 만들어 저장 · 학습 기록에서 다시 열면 저장본)
+// =====================================================================
+const norm = s => s.toLowerCase().replace(/[^a-z0-9가-힣' ]/g, " ").split(/\s+/).filter(Boolean);
+function lcsKeep(a, b) {
+  const L = Array.from({length: a.length + 1}, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const keep = new Set(); let i = 0, j = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { keep.add(j); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  return keep;
+}
+function diffHtml(before, after) {   // 자연스러운 표현에서 바뀐 단어를 <mark>로
+  const words = after.split(/\s+/).filter(Boolean), b = words.map(w => norm(w).join(" ")), keep = lcsKeep(norm(before), b);
+  return words.map((w, k) => keep.has(k) || !b[k] ? esc(w) : `<mark>${esc(w)}</mark>`).join(" ");
+}
+function similarity(said, target) { const a = norm(said), b = norm(target); return b.length ? lcsKeep(a, b).size / Math.max(a.length, b.length) : 0; }
+
+function openFeedback(r) {
+  $("fb").classList.add("show");
+  const box = $("fbBox");
+  if (!r) { box.innerHTML = `<h2>대화를 돌아보는 중…</h2><div class="meta">잘한 점과 더 자연스러운 표현을 정리하고 있어요</div>
+    <div class="thinking" style="margin-top:16px;display:inline-block"><i></i><i></i><i></i></div>`; return; }
+  const w = S.world.npcs[r.npc], f = r.feedback, mine = r.history.filter(h => h.who === "me");
+  const when = (r.ended || "").replace("T", " ").slice(0, 16);
+  let html = `<button class="x" title="닫기">✕</button><h2>${esc(w.name)}와의 대화</h2>
+    <div class="meta">${esc(r.title_ko)} · ${esc(when)}</div>
+    <span class="badge ${r.success ? "ok" : ""}">${r.success ? "✅" : "⏸"} ${esc(r.outcome_ko)}</span>`;
+  if (!f) {
+    html += `<div class="fsec"><div class="err">피드백을 만들지 못했어요: ${esc(r.feedback_error || "")}</div></div>`;
+  } else {
+    const imp = f.improve, said = mine[imp.line - 1];
+    html += `<div class="fsec"><h3>👍 잘한 점</h3>${esc(f.good)}</div>`;
+    if (said && norm(said.text).join(" ") !== norm(imp.better).join(" "))
+      html += `<div class="fsec"><h3>✏️ 이렇게 말하면 더 자연스러워요</h3>
+        <div class="said">내가 한 말: ${esc(said.text)}</div>
+        <div class="better">${diffHtml(said.english || said.text, imp.better)} <button class="sbtn" data-say="${esc(imp.better)}">🔊</button></div>
+        <div class="why">${esc(imp.why)}</div></div>`;
+  }
+  html += `<div class="row"><button class="btn" id="fbMore">상세 분석 더보기</button><button class="btn ghost" id="fbClose">닫고 계속 탐험하기</button></div>
+    <div class="detail" id="fbDetail">`;
+  let k = 0;
+  r.history.forEach(h => {
+    if (h.who === "npc") { html += `<div class="dl npc">${esc(w.name)}: ${esc(h.text)}</div>`; return; }
+    k++;
+    const L = f?.lines?.find(l => l.line === k) || f?.lines?.[k - 1];
+    const better = L?.better || h.english || h.text, same = !h.rude && norm(better).join(" ") === norm(h.english || h.text).join(" ");
+    html += `<div class="dl me"><span class="lab">내가 한 말${h.rude ? " · ⚠️ 무례하게 들렸어요" : ""}</span>${esc(h.text)}${h.english && h.english !== h.text ? `<div class="said">영어로: ${esc(h.english)}</div>` : ""}
+      <span class="lab" style="margin-top:6px">${h.rude ? "🙂 정중하게 말하면" : same ? "👍 자연스러워요" : "자연스러운 표현"}</span>
+      <div class="better">${same ? esc(better) : diffHtml(h.english || h.text, better)}</div>
+      ${L?.note ? `<div class="why">${esc(L.note)}</div>` : ""}
+      <div class="row"><button class="sbtn" data-say="${esc(better)}">🔊 모범 발화 듣기</button>
+        <button class="sbtn" data-practice="${esc(better)}">🗣 따라 말해 보기</button>
+        <button class="sbtn ${saved(better) ? "on" : ""}" data-save="${esc(better)}" data-ko="${esc(L?.note || "")}">${saved(better) ? "⭐ 저장됨" : "☆ 표현 저장"}</button></div>
+      <div class="practice"></div></div>`;
+  });
+  const tm = r.timings || [];
+  const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : "-";
+  html += `<div class="foot">🔒 내 목소리는 인식에만 쓰고 저장하지 않아서, 다시 듣기는 모범 발화만 제공해요. 발음 점수는 아직 매기지 않아요.<br>
+    응답 속도: NPC 첫 마디 평균 ${avg(tm.map(t => t.first_word_s))}s (판단 ${avg(tm.map(t => t.pre_s))}s 포함) · 피드백 생성 ${f?.latency_s ?? "-"}s</div></div>`;
+  box.innerHTML = html;
+  box.querySelector(".x").onclick = closeModals; $("fbClose").onclick = closeModals;
+  $("fbMore").onclick = () => { $("fbDetail").classList.toggle("show"); $("fbMore").textContent = $("fbDetail").classList.contains("show") ? "상세 분석 접기" : "상세 분석 더보기"; };
+  box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say, "model"));
+  box.querySelectorAll("[data-save]").forEach(b => b.onclick = async () => {
+    const on = await toggleVocab({en: b.dataset.save, ko: b.dataset.ko, source: `${w.name}와의 대화`});
+    b.classList.toggle("on", !!on); b.textContent = on ? "⭐ 저장됨" : "☆ 표현 저장";
+  });
+  box.querySelectorAll("[data-practice]").forEach(b => b.onclick = () => practice(b));
+}
+function practice(btn) {   // 다시 말해 보기: 녹음 → 인식 → 모범 문장과 단어 비교 (모델 호출 없음)
+  const out = btn.closest(".dl").querySelector(".practice"), target = btn.dataset.practice;
+  if (rec.mr) { stopRec(); return; }
+  document.querySelectorAll("[data-practice]").forEach(b => { if (b !== btn) b.disabled = true; });
+  const reset = () => { document.querySelectorAll("[data-practice]").forEach(b => b.disabled = false); btn.textContent = "🗣 따라 말해 보기"; };
+  startRec((text) => {
+    reset();
+    if (!text) { out.className = "practice"; out.textContent = "잘 들리지 않았어요. 다시 해 볼까요?"; return; }
+    const sim = similarity(text, target);
+    out.className = "practice" + (sim >= .8 ? " good" : "");
+    out.innerHTML = sim >= .8 ? `👍 좋아요! 들린 말: ${esc(text)}` : `들린 말: ${esc(text)} <span style="color:var(--muted)">(일치 ${Math.round(sim * 100)}% · 한 번 더 들어 보고 말해 볼까요?)</span>`;
+  }, (state, msg) => {
+    if (state === "rec") { btn.textContent = "⏹ 다 말했으면 누르기"; out.className = "practice"; out.textContent = "🔴 듣는 중…"; }
+    if (state === "stt") { btn.textContent = "✍️ 알아듣는 중…"; }
+    if (state === "error") { reset(); out.className = "practice"; out.textContent = "⚠️ " + msg; }
+  });
+}
+
+// =====================================================================
+// 학습 기록: 단어장 · 지난 대화
+// =====================================================================
+let bookTab = "vocab";
+async function openBook() {
+  await refreshUser();
+  $("book").classList.add("show"); renderBook();
+}
+function renderBook() {
+  const u = S.user, box = $("bookBox");
+  let html = `<button class="x" title="닫기">✕</button><h2>📒 학습 기록</h2>
+    <div class="meta">사물·대화에서 저장한 표현과 지난 대화 피드백 (다시 열 때 AI를 다시 부르지 않아요)</div>
+    <div class="tabs"><button data-tab="vocab" class="${bookTab === "vocab" ? "on" : ""}">단어장 ${u.vocab.length}</button>
+    <button data-tab="convs" class="${bookTab === "convs" ? "on" : ""}">지난 대화 ${u.conversations.length}</button></div>`;
+  if (bookTab === "vocab") {
+    html += u.vocab.length ? u.vocab.slice().reverse().map((v, i) => `<div class="item"><div class="main"><div class="en">${esc(v.en)} <span class="ko2">${esc(v.ko)}</span></div>
+      ${v.ex ? `<div class="ko2">${esc(v.ex)}</div>` : ""}<div class="src">${esc(v.source)}</div></div>
+      <button class="sbtn" data-say="${esc(v.en)}">🔊</button><button class="sbtn" data-del="${esc(v.en)}" title="삭제">✕</button></div>`).join("")
+      : `<div class="empty">아직 저장한 표현이 없어요. 거리의 사물을 클릭하거나 대화 피드백에서 ☆를 눌러 보세요.</div>`;
+  } else {
+    html += u.conversations.length ? u.conversations.map(c => `<div class="conv" data-conv="${esc(c.id)}">
+      <b>${esc(S.world.npcs[c.npc]?.name || c.npc)}</b> · ${esc(c.title_ko)} <span class="badge ${c.success ? "ok" : ""}" style="margin:0 0 0 6px;font-size:11px;padding:2px 8px">${esc(c.outcome_ko)}</span>
+      <br><small>${esc((c.ended || "").replace("T", " ").slice(0, 16))}</small></div>`).join("")
+      : `<div class="empty">아직 끝낸 대화가 없어요.</div>`;
+  }
+  html += `<div class="foot">게스트 id ${UID.slice(0, 8)}… · 처음부터 다시 해 보려면 주소 끝에 <code>?fresh</code>를 붙여 열어요 (새 게스트)</div>`;
+  box.innerHTML = html;
+  box.querySelector(".x").onclick = closeModals;
+  box.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { bookTab = b.dataset.tab; renderBook(); });
+  box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say, "model"));
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { await toggleVocab({en: b.dataset.del}); renderBook(); });
+  box.querySelectorAll("[data-conv]").forEach(b => b.onclick = async () => {
+    try { const r = await api("/api/conversation?id=" + encodeURIComponent(b.dataset.conv)); closeModals(); openFeedback(r); }
+    catch (e) { toast("불러오지 못했어요: " + e.message); }
+  });
+}
+$("openBook").onclick = openBook;
+function closeModals() { document.querySelectorAll(".modal").forEach(m => m.classList.remove("show")); stopRec(); }
+const modalOpen = () => !!document.querySelector(".modal.show");
+document.querySelectorAll(".modal").forEach(m => m.addEventListener("pointerdown", e => { if (e.target === m && m.id !== "intro") closeModals(); }));
+
+// =====================================================================
+// HUD
+// =====================================================================
+function renderHud() {
+  const u = S.user, ev = u.events || {};
+  const seenN = [...S.seen].filter(k => WORDS[k]).length;
+  const todo = (ok, ic, t, sub, n = "") => `<div class="todo ${ok ? "ok" : ""}"><div class="ic">${ok ? "✓" : ic}</div><div class="t">${t}${sub ? `<small>${sub}</small>` : ""}</div><span class="n">${n}</span></div>`;
+  let h = todo(seenN >= 3, "🔎", "거리의 사물 3개 알아보기", "마우스를 사물에 올려 보세요", `${Math.min(seenN, 3)}/3`);
+  h += todo(!!ev.cafe_order?.success, "☕", "Maple Cafe에서 주문하기", ev.cafe_order?.success ? "주문 성공" : "길 건너 초록 간판 카페");
+  h += ev.alex_directions ? todo(ev.alex_directions.success, "🚏", "길을 묻는 사람 만나기", ev.alex_directions.outcome_ko)
+                          : todo(false, "❔", "???", "거리를 걷다 보면 무슨 일이 생길지도");
+  h += todo(u.vocab.length > 0, "📒", "단어장에 표현 저장하기", "", `${u.vocab.length}개`);
+  $("todos").innerHTML = h;
+  if (!u.daily_turns) {   // 0 = 무제한
+    $("usageText").textContent = `AI 대화 무제한 · 오늘 ${u.turns}턴 사용`;
+    $("usageBar").style.width = "100%"; $("usageBar").style.background = "#6fcf8f"; return;
+  }
+  const left = Math.max(0, u.daily_turns - u.turns);
+  $("usageText").textContent = `오늘 남은 AI 대화 ${left} / ${u.daily_turns}턴`;
+  $("usageBar").style.width = `${100 * left / u.daily_turns}%`;
+  $("usageBar").style.background = left / u.daily_turns < .2 ? "#e2a53c" : "#6fcf8f";
+}
+async function refreshUser() { try { S.user = await api("/api/me"); renderHud(); } catch {} }
+let toastTimer = null;
+function toast(msg, ms = 4000) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms); }
+
+// =====================================================================
+// 시작
+// =====================================================================
+try {
+  S.world = await api("/api/world");
+  await refreshUser();
+  for (const [id, n] of Object.entries(NPC)) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}</small>`; }
+  const tp = qp.get("at");   // 확인용: ?at=cafe 면 카페 카운터 앞에서 시작
+  if (tp === "cafe") Object.assign(me, {x: 5.5, z: -13.5, dir: Math.PI}), cam.yaw = 0;
+  let introSeen = false; try { introSeen = !!localStorage.getItem("mvp_intro"); } catch {}
+  if (!introSeen && !qp.has("nointro")) $("intro").classList.add("show");
+  $("introGo").onclick = () => { $("intro").classList.remove("show"); try { localStorage.setItem("mvp_intro", "1"); } catch {} renderer.domElement.focus(); };
+  if (qp.get("talk") && NPC[qp.get("talk")]) {   // 확인용: ?talk=emma
+    const n = NPC[qp.get("talk")]; if (n.approach) Object.assign(me, {x: n.approach.x, z: n.approach.z});
+    cam.ready = false; setTimeout(() => openTalk(qp.get("talk")), 300);
+  }
+  $("loading").style.opacity = 0; setTimeout(() => $("loading").remove(), 400);
+} catch (e) {
+  $("loading").textContent = "서버에 연결하지 못했어요. prototype/mvp_web에서 python server.py로 실행했는지 확인하세요. (" + e.message + ")";
+}
+renderHud();
+requestAnimationFrame(frame);
+window.game = {me, NPC, S, alex, openTalk, endTalk, sendText, spawnAlex, goTo, cam, inCafe,
+               teleport: (x, z) => { Object.assign(me, {x, z, path: null}); cam.ready = false; },
+               // 탭이 가려지면 requestAnimationFrame이 멈추므로, 테스트에서는 게임 시간을 직접 흘린다
+               tick: n => { for (let i = 0; i < n; i++) { step(1 / 60); if (!S.talk && !modalOpen()) S.playT += 1 / 60; updateAlex(1 / 60); } }};
+</script>
+</body>
+</html>
