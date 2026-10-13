@@ -6,6 +6,7 @@ import { ReviewQuiz } from './learning/ReviewQuiz';
 import { VocabularyCard } from './learning/VocabularyCard';
 import { VocabularyNotebook } from './learning/VocabularyNotebook';
 import { AmbientGreeting } from './npc/AmbientGreeting';
+import { ControlsHint } from './ui/ControlsHint';
 import { HudMenu } from './ui/HudMenu';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { SceneFade } from './ui/SceneFade';
@@ -28,6 +29,7 @@ export default function App() {
         <FeedbackPanel />
         <QuotaNotice />
         <DemoUsageControls />
+        <ControlsHint />
       </div>
       <SceneFade />
     </div>
