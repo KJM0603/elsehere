@@ -11,6 +11,7 @@ export function FeedbackPanel() {
   const closeFeedback = useGameStore((state) => state.closeFeedback);
   const report = useFeedbackStore((state) => state.currentReport);
   const isGenerating = useFeedbackStore((state) => state.isGenerating);
+  const unavailableMessage = useFeedbackStore((state) => state.unavailableMessage);
   const closeReport = useFeedbackStore((state) => state.closeReport);
   const isOpen = phase === 'FEEDBACK_OPTIONAL';
 
@@ -46,6 +47,7 @@ export function FeedbackPanel() {
         </button>
       </header>
       {isGenerating && <p className="feedback-panel__pending">피드백을 정리하는 중…</p>}
+      {unavailableMessage && <p className="feedback-panel__pending">{unavailableMessage}</p>}
       {report && (
         <dl className="feedback-panel__items">
           <div>

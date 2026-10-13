@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type LearningPanel = 'vocabulary' | 'review';
+export type LearningPanel = 'vocabulary' | 'review' | 'history';
 
 interface PanelState {
   openPanel: LearningPanel | null;

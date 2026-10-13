@@ -1,5 +1,6 @@
 import { DialoguePanel } from './conversation/DialoguePanel';
 import { GameCanvas } from './game/GameCanvas';
+import { FeedbackHistory } from './learning/FeedbackHistory';
 import { FeedbackPanel } from './learning/FeedbackPanel';
 import { ReviewQuiz } from './learning/ReviewQuiz';
 import { VocabularyCard } from './learning/VocabularyCard';
@@ -8,6 +9,8 @@ import { AmbientGreeting } from './npc/AmbientGreeting';
 import { HudMenu } from './ui/HudMenu';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { SceneFade } from './ui/SceneFade';
+import { DemoUsageControls } from './usage/DemoUsageControls';
+import { QuotaNotice } from './usage/QuotaNotice';
 
 export default function App() {
   return (
@@ -17,11 +20,14 @@ export default function App() {
         <HudMenu />
         <VocabularyNotebook />
         <ReviewQuiz />
+        <FeedbackHistory />
         <VocabularyCard />
         <InteractionPrompt />
         <AmbientGreeting />
         <DialoguePanel />
         <FeedbackPanel />
+        <QuotaNotice />
+        <DemoUsageControls />
       </div>
       <SceneFade />
     </div>

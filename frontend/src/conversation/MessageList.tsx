@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SaveExpressionButton } from '../learning/SaveExpressionButton';
 import { speakEnglish } from '../speech/speakEnglish';
 import { useConversationStore } from './conversationStore';
+import { endDialogue } from './endDialogue';
 
 export function MessageList({ npcName }: { npcName: string }) {
   const turns = useConversationStore((state) => state.turns);
@@ -66,6 +67,14 @@ export function MessageList({ npcName }: { npcName: string }) {
       )}
       {status === 'AI_PROCESSING' && (
         <li className="message message--npc message--pending">{npcName}가 대답을 생각하는 중…</li>
+      )}
+      {status === 'QUOTA_EXHAUSTED' && (
+        <li className="message message--quota" role="alert">
+          {errorMessage} 대화를 끝내면 마을 탐험·단어장·복습을 계속할 수 있어요.
+          <button type="button" className="text-button" onClick={() => void endDialogue()}>
+            대화 끝내기
+          </button>
+        </li>
       )}
       {status === 'ERROR_RECOVERABLE' && (
         <li className="message message--error" role="alert">

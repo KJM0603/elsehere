@@ -588,3 +588,81 @@ kbd {
   background: #fde2e2;
   color: #8a2a2a;
 }
+
+.hud-menu {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.usage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: var(--panel-background);
+  border: 1px solid var(--panel-border);
+  font-size: 0.85rem;
+}
+
+.usage-badge--exhausted {
+  background: #fde2e2;
+  border-color: #f0b4b4;
+  color: #8a2a2a;
+}
+
+.usage-badge__note {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.quota-notice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100% - 2rem));
+  padding: 1.1rem 1.3rem;
+}
+
+.quota-notice h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.quota-notice p {
+  margin: 0 0 0.5rem;
+}
+
+.quota-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.message--quota {
+  align-self: stretch;
+  max-width: none;
+  background: #fff1d6;
+  color: #6b4b16;
+}
+
+.notebook-item--column {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.demo-controls {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--muted);
+  font-size: 0.75rem;
+}

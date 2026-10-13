@@ -25,6 +25,8 @@ export function LearnerInput() {
   const submitLearnerText = useConversationStore((state) => state.submitLearnerText);
   const showNextHint = useConversationStore((state) => state.showNextHint);
   const isProcessing = status === 'AI_PROCESSING';
+  // 사용량이 없으면 새 음성 인식·응답·힌트 요청을 막는다(REQ-29).
+  const isQuotaExhausted = status === 'QUOTA_EXHAUSTED';
 
   const handleTranscript = useCallback((transcript: string) => {
     setDraft(transcript);
@@ -70,7 +72,7 @@ export function LearnerInput() {
           type="button"
           className={isListening ? 'primary-button' : 'secondary-button'}
           onClick={() => (isListening ? recognition.stop() : recognition.start(language))}
-          disabled={recognition.status === 'unsupported' || isProcessing}
+          disabled={recognition.status === 'unsupported' || isProcessing || isQuotaExhausted}
         >
           {isListening ? '■ 멈추기' : '🎤 말하기'}
         </button>
@@ -93,17 +95,22 @@ export function LearnerInput() {
           placeholder="영어로 말해 보세요. 한국어를 섞어도 괜찮아요."
           rows={2}
           aria-label="NPC에게 할 말"
+          disabled={isQuotaExhausted}
         />
         <div className="learner-input__actions">
           <button
             type="button"
             className="secondary-button"
             onClick={() => void showNextHint()}
-            disabled={hintStage === LAST_HINT_STAGE}
+            disabled={hintStage === LAST_HINT_STAGE || isQuotaExhausted}
           >
             도움 받기 {hintStage}/{LAST_HINT_STAGE}
           </button>
-          <button type="submit" className="primary-button" disabled={isProcessing || !draft.trim()}>
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={isProcessing || isQuotaExhausted || !draft.trim()}
+          >
             보내기
           </button>
         </div>

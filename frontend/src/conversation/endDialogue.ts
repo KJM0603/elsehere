@@ -1,5 +1,6 @@
 import { useGameStore } from '../game/gameStore';
 import { useFeedbackStore } from '../learning/feedbackStore';
+import { AiQuotaExhaustedError } from '../usage/mockUsageServer';
 import { useConversationStore } from './conversationStore';
 
 /**
@@ -22,7 +23,18 @@ export async function endDialogue() {
   const feedback = useFeedbackStore.getState();
   feedback.startGenerating();
   leaveDialogue('FEEDBACK_OPTIONAL');
-  const summary = await conversation.finish();
+  let summary;
+  try {
+    summary = await conversation.finish();
+  } catch (error) {
+    if (error instanceof AiQuotaExhaustedError) {
+      feedback.showUnavailable(
+        'AI 사용량을 모두 사용해 이번 대화의 피드백은 만들지 않았어요. 대화는 정상적으로 끝났어요.',
+      );
+      return;
+    }
+    throw error;
+  }
   if (!summary) {
     feedback.closeReport();
     closeFeedback();

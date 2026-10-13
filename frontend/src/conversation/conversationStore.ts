@@ -2,13 +2,17 @@ import { create } from 'zustand';
 import type { DialogueTrigger } from '../game/gameStore';
 import type { NpcId } from '../npc/npcProfiles';
 import { speakEnglish, stopSpeaking } from '../speech/speakEnglish';
+import { AiQuotaExhaustedError } from '../usage/mockUsageServer';
 import * as conversationApi from './mockConversationApi';
 import type { FeedbackSummary } from './mockFeedback';
 import type { Hint } from './types';
 
-/** 명세서 §3.1 대화 내부 상태 */
+/**
+ * 명세서 §3.1 대화 내부 상태. QUOTA_EXHAUSTED는 일시적 오류(ERROR_RECOVERABLE)와 달리
+ * 다시 시도해도 풀리지 않으므로 대화를 정상 종료하도록 안내한다.
+ */
 export type ConversationStatus =
-  'AWAIT_SPEECH' | 'AI_PROCESSING' | 'NPC_SPEAKING' | 'ERROR_RECOVERABLE';
+  'AWAIT_SPEECH' | 'AI_PROCESSING' | 'NPC_SPEAKING' | 'ERROR_RECOVERABLE' | 'QUOTA_EXHAUSTED';
 
 export interface ConversationTurn {
   id: number;
@@ -107,11 +111,19 @@ export const useConversationStore = create<ConversationState>((set, get) => {
       }));
       speakNpcLine(result.npcLine.text);
     } catch (error) {
-      set({
-        status: 'ERROR_RECOVERABLE',
-        errorMessage: error instanceof Error ? error.message : '응답을 받지 못했습니다.',
-      });
+      handleRequestError(error);
     }
+  }
+
+  function handleRequestError(error: unknown) {
+    if (error instanceof AiQuotaExhaustedError) {
+      set({ status: 'QUOTA_EXHAUSTED', errorMessage: error.message, pendingLearnerText: null });
+      return;
+    }
+    set({
+      status: 'ERROR_RECOVERABLE',
+      errorMessage: error instanceof Error ? error.message : '응답을 받지 못했습니다.',
+    });
   }
 
   return {
@@ -130,7 +142,8 @@ export const useConversationStore = create<ConversationState>((set, get) => {
     },
     submitLearnerText: async (text) => {
       const trimmed = text.trim();
-      if (!trimmed || get().status === 'AI_PROCESSING') {
+      const { status } = get();
+      if (!trimmed || status === 'AI_PROCESSING' || status === 'QUOTA_EXHAUSTED') {
         return;
       }
       stopSpeaking();
@@ -150,8 +163,12 @@ export const useConversationStore = create<ConversationState>((set, get) => {
       if (!conversationId || hintStage === 3) {
         return;
       }
-      const currentHint = hint ?? (await conversationApi.requestHint(conversationId));
-      set({ hint: currentHint, hintStage: (hintStage + 1) as HintStage });
+      try {
+        const currentHint = hint ?? (await conversationApi.requestHint(conversationId));
+        set({ hint: currentHint, hintStage: (hintStage + 1) as HintStage });
+      } catch (error) {
+        handleRequestError(error);
+      }
     },
     finish: async () => {
       const { conversationId } = get();
