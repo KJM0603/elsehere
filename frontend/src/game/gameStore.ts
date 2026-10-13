@@ -1,9 +1,13 @@
 import { create } from 'zustand';
+import type { NpcId } from '../npc/npcProfiles';
 import type { SceneId } from '../world/scenes';
 import { placePlayer } from './playerPose';
 
 /** 명세서 §3.1 카메라·대화 상태 중 프로토타입에서 화면 전환에 쓰는 단계 */
 export type GamePhase = 'EXPLORE_THIRD_PERSON' | 'DIALOGUE_FIRST_PERSON' | 'FEEDBACK_OPTIONAL';
+
+/** 대화가 시작된 계기. 명세서 API-03의 trigger에 해당한다. */
+export type DialogueTrigger = 'PLAYER_INITIATED' | 'AMBIENT_TRIGGER';
 
 export interface SpawnPoint {
   x: number;
@@ -18,9 +22,13 @@ interface GameState {
   cameraYaw: number;
   /** 플레이어 근처에서 F키로 실행할 수 있는 상호작용 ID */
   nearbyInteractionId: string | null;
+  activeNpcId: NpcId | null;
+  dialogueTrigger: DialogueTrigger | null;
   rotateCamera: (deltaRadians: number) => void;
   setNearbyInteraction: (interactionId: string | null) => void;
   moveToScene: (sceneId: SceneId, spawn: SpawnPoint) => void;
+  enterDialogue: (npcId: NpcId, trigger: DialogueTrigger) => void;
+  leaveDialogue: () => void;
 }
 
 export const useGameStore = create<GameState>((set) => ({
@@ -28,10 +36,21 @@ export const useGameStore = create<GameState>((set) => ({
   sceneId: 'street',
   cameraYaw: 0,
   nearbyInteractionId: null,
+  activeNpcId: null,
+  dialogueTrigger: null,
   rotateCamera: (deltaRadians) => set((state) => ({ cameraYaw: state.cameraYaw + deltaRadians })),
   setNearbyInteraction: (interactionId) => set({ nearbyInteractionId: interactionId }),
   moveToScene: (sceneId, spawn) => {
     placePlayer(spawn.x, spawn.z, spawn.facing);
     set({ sceneId, cameraYaw: 0, nearbyInteractionId: null });
   },
+  enterDialogue: (npcId, trigger) =>
+    set({
+      phase: 'DIALOGUE_FIRST_PERSON',
+      activeNpcId: npcId,
+      dialogueTrigger: trigger,
+      nearbyInteractionId: null,
+    }),
+  leaveDialogue: () =>
+    set({ phase: 'EXPLORE_THIRD_PERSON', activeNpcId: null, dialogueTrigger: null }),
 }));

@@ -149,3 +149,57 @@ kbd {
   padding-top: 0.5rem;
   border-top: 1px dashed var(--panel-border);
 }
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.secondary-button:hover {
+  background: #f6efe3;
+}
+
+.primary-button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary-button:hover {
+  background: var(--accent-dark);
+}
+
+.primary-button:disabled,
+.secondary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dialogue-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 2rem));
+  padding: 0.9rem 1.1rem;
+}
+
+.dialogue-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dialogue-panel__role {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

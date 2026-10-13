@@ -28,6 +28,8 @@ export function Player({ colliders, bounds }: PlayerProps) {
   const groupRef = useRef<Group>(null);
   const [animation, setAnimation] = useState<CharacterAnimation>('idle');
   const [, getKeys] = useKeyboardControls<ControlName>();
+  // 1인칭 대화 중에는 카메라가 플레이어 머리 위치에 있으므로 몸을 숨긴다.
+  const isFirstPerson = useGameStore((state) => state.phase === 'DIALOGUE_FIRST_PERSON');
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -83,7 +85,7 @@ export function Player({ colliders, bounds }: PlayerProps) {
   });
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} visible={!isFirstPerson}>
       <CharacterModel model="student" animation={animation} />
     </group>
   );

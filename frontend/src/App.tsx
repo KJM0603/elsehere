@@ -1,3 +1,4 @@
+import { DialoguePanel } from './conversation/DialoguePanel';
 import { GameCanvas } from './game/GameCanvas';
 import { VocabularyCard } from './learning/VocabularyCard';
 import { InteractionPrompt } from './ui/InteractionPrompt';
@@ -10,6 +11,7 @@ export default function App() {
       <div className="hud">
         <VocabularyCard />
         <InteractionPrompt />
+        <DialoguePanel />
       </div>
       <SceneFade />
     </div>

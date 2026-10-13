@@ -1,3 +1,5 @@
+import { npcPoses } from '../npc/npcPoses';
+import { startDialogue } from '../npc/startDialogue';
 import { CAFE_EXIT, CAFE_SPAWN } from '../world/cafeLayout';
 import type { SceneId } from '../world/scenes';
 import { CAFE_FRONT } from '../world/streetLayout';
@@ -6,8 +8,8 @@ import { useGameStore } from './gameStore';
 export interface InteractionPoint {
   id: string;
   sceneId: SceneId;
-  x: number;
-  z: number;
+  /** 걸어 다니는 NPC처럼 위치가 바뀔 수 있어 매번 계산한다. */
+  getPosition: () => { x: number; z: number };
   /** 이 거리(m) 안에 들어오면 안내가 뜬다. */
   radius: number;
   label: string;
@@ -17,12 +19,14 @@ export interface InteractionPoint {
 const FACING_NORTH = Math.PI;
 const FACING_SOUTH = 0;
 
+// 카운터 앞, 직원 정면에서 말을 걸 수 있다.
+const EMMA_TALK_SPOT = { x: npcPoses.emma.x, z: -0.9 };
+
 export const INTERACTION_POINTS: InteractionPoint[] = [
   {
     id: 'enter-cafe',
     sceneId: 'street',
-    x: CAFE_FRONT.x,
-    z: CAFE_FRONT.z + 0.6,
+    getPosition: () => ({ x: CAFE_FRONT.x, z: CAFE_FRONT.z + 0.6 }),
     radius: 2.2,
     label: '카페 들어가기',
     run: () =>
@@ -33,14 +37,29 @@ export const INTERACTION_POINTS: InteractionPoint[] = [
   {
     id: 'exit-cafe',
     sceneId: 'cafe',
-    x: CAFE_EXIT.x,
-    z: CAFE_EXIT.z,
+    getPosition: () => CAFE_EXIT,
     radius: 1.2,
     label: '거리로 나가기',
     run: () =>
       useGameStore
         .getState()
         .moveToScene('street', { x: CAFE_FRONT.x, z: CAFE_FRONT.z + 3.2, facing: FACING_SOUTH }),
+  },
+  {
+    id: 'talk-emma',
+    sceneId: 'cafe',
+    getPosition: () => EMMA_TALK_SPOT,
+    radius: 1.6,
+    label: 'Emma에게 말 걸기',
+    run: () => startDialogue('emma', 'PLAYER_INITIATED'),
+  },
+  {
+    id: 'talk-alex',
+    sceneId: 'street',
+    getPosition: () => npcPoses.alex,
+    radius: 2.2,
+    label: 'Alex에게 말 걸기',
+    run: () => startDialogue('alex', 'PLAYER_INITIATED'),
   },
 ];
 

@@ -2,8 +2,10 @@ import { KeyboardControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
 import { FocusRangeWatcher } from '../learning/FocusRangeWatcher';
+import { Npc } from '../npc/Npc';
+import type { NpcId } from '../npc/npcProfiles';
 import { CafeScene } from '../world/CafeScene';
-import { SCENES } from '../world/scenes';
+import { SCENES, type SceneId } from '../world/scenes';
 import { STREET_SPAWN } from '../world/streetLayout';
 import { StreetScene } from '../world/StreetScene';
 import { CameraRig } from './CameraRig';
@@ -14,6 +16,7 @@ import { Player } from './Player';
 import { placePlayer } from './playerPose';
 
 const SKY_COLOR = '#bfe3f2';
+const NPCS_BY_SCENE: Record<SceneId, NpcId[]> = { street: ['alex'], cafe: ['emma'] };
 
 placePlayer(STREET_SPAWN.x, STREET_SPAWN.z, Math.PI);
 
@@ -47,6 +50,9 @@ export function GameCanvas() {
         <Lights />
         <Suspense fallback={null}>
           {sceneId === 'street' ? <StreetScene /> : <CafeScene />}
+          {NPCS_BY_SCENE[sceneId].map((npcId) => (
+            <Npc key={npcId} npcId={npcId} />
+          ))}
           <Player colliders={scene.colliders} bounds={scene.bounds} />
         </Suspense>
         <CameraRig />
