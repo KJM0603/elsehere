@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { useGameStore } from '../game/gameStore';
 import { NPC_PROFILES } from '../npc/npcProfiles';
 import { endDialogue } from './endDialogue';
-import { HintBox } from './HintBox';
 import { LearnerInput } from './LearnerInput';
 import { MessageList } from './MessageList';
+import { RecommendationBox } from './RecommendationBox';
 
 /** 1인칭 대화 화면. ESC 또는 종료 버튼으로 언제든 3인칭 탐험으로 돌아간다(REQ-04). */
 export function DialoguePanel() {
@@ -44,7 +44,7 @@ export function DialoguePanel() {
         </button>
       </header>
       <MessageList npcName={npc.name} />
-      <HintBox />
+      <RecommendationBox />
       <LearnerInput />
     </section>
   );

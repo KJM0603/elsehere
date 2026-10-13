@@ -5,7 +5,7 @@ import { speakEnglish, stopSpeaking } from '../speech/speakEnglish';
 import { AiQuotaExhaustedError } from '../usage/mockUsageServer';
 import * as conversationApi from './mockConversationApi';
 import type { FeedbackSummary } from './mockFeedback';
-import type { Hint } from './types';
+import type { Recommendation } from './types';
 
 /**
  * 명세서 §3.1 대화 내부 상태. QUOTA_EXHAUSTED는 일시적 오류(ERROR_RECOVERABLE)와 달리
@@ -24,23 +24,22 @@ export interface ConversationTurn {
   suggestion?: string | null;
 }
 
-/** 단계형 힌트: 0은 닫힘, 1 키워드, 2 문장 시작, 3 전체 예문 */
-export type HintStage = 0 | 1 | 2 | 3;
-
 interface ConversationState {
   conversationId: string | null;
   npcId: NpcId | null;
   status: ConversationStatus;
   turns: ConversationTurn[];
-  hint: Hint | null;
-  hintStage: HintStage;
+  /** NPC의 마지막 대사에 대답할 때 쓸 추천 단어·문장. 대사마다 자동으로 바뀐다. */
+  recommendation: Recommendation | null;
+  /** 입력창의 말. 추천 문장을 눌러 채울 수 있도록 저장소에 둔다. */
+  draftText: string;
   errorMessage: string | null;
   /** 실패한 요청을 다시 보낼 수 있도록 마지막 입력을 보관한다. */
   pendingLearnerText: string | null;
   begin: (npcId: NpcId, trigger: DialogueTrigger) => Promise<void>;
   submitLearnerText: (text: string) => Promise<void>;
   retryLastTurn: () => Promise<void>;
-  showNextHint: () => Promise<void>;
+  setDraftText: (text: string) => void;
   /** 대화를 닫고 서버가 만든 짧은 피드백을 받는다. 사용자가 말하지 않았으면 null */
   finish: () => Promise<FeedbackSummary | null>;
 }
@@ -67,8 +66,8 @@ const INITIAL_STATE = {
   npcId: null,
   status: 'AWAIT_SPEECH' as ConversationStatus,
   turns: [],
-  hint: null,
-  hintStage: 0 as HintStage,
+  recommendation: null,
+  draftText: '',
   errorMessage: null,
   pendingLearnerText: null,
 };
@@ -104,9 +103,7 @@ export const useConversationStore = create<ConversationState>((set, get) => {
             korean: result.npcLine.korean,
           },
         ],
-        // NPC가 새 질문을 했으므로 이전 질문의 힌트는 닫는다.
-        hint: null,
-        hintStage: 0,
+        recommendation: result.recommendation,
         pendingLearnerText: null,
       }));
       speakNpcLine(result.npcLine.text);
@@ -129,11 +126,15 @@ export const useConversationStore = create<ConversationState>((set, get) => {
   return {
     ...INITIAL_STATE,
     begin: async (npcId, trigger) => {
-      const { conversationId, introLine } = await conversationApi.startConversation(npcId, trigger);
+      const { conversationId, introLine, recommendation } = await conversationApi.startConversation(
+        npcId,
+        trigger,
+      );
       set({
         ...INITIAL_STATE,
         conversationId,
         npcId,
+        recommendation,
         turns: [
           { id: nextTurnId(), speaker: 'npc', text: introLine.text, korean: introLine.korean },
         ],
@@ -158,18 +159,7 @@ export const useConversationStore = create<ConversationState>((set, get) => {
         await sendToNpc(pendingLearnerText);
       }
     },
-    showNextHint: async () => {
-      const { conversationId, hint, hintStage } = get();
-      if (!conversationId || hintStage === 3) {
-        return;
-      }
-      try {
-        const currentHint = hint ?? (await conversationApi.requestHint(conversationId));
-        set({ hint: currentHint, hintStage: (hintStage + 1) as HintStage });
-      } catch (error) {
-        handleRequestError(error);
-      }
-    },
+    setDraftText: (text) => set({ draftText: text }),
     finish: async () => {
       const { conversationId } = get();
       stopSpeaking();

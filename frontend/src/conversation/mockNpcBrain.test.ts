@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBrain, hintFor, introLine, respondToLearner } from './mockNpcBrain';
+import { createBrain, introLine, recommendationFor, respondToLearner } from './mockNpcBrain';
 
 function emmaConversation() {
   return createBrain('emma', introLine('emma', 'PLAYER_INITIATED'));
@@ -57,9 +57,16 @@ describe('respondToLearner', () => {
   });
 });
 
-describe('hintFor', () => {
-  it('NPC가 기대하는 대답 종류에 맞는 힌트를 준다', () => {
-    expect(hintFor('TEMPERATURE').keywords).toEqual(['hot', 'iced']);
-    expect(hintFor('ORDER').example).toBe('Can I get an iced latte, please?');
+describe('추천 단어·문장', () => {
+  it('NPC가 기대하는 대답 종류에 맞는 단어와 서로 다른 문장을 추천한다', () => {
+    const temperature = recommendationFor('TEMPERATURE');
+    expect(temperature.words.map((word) => word.english)).toEqual(['hot', 'iced']);
+    expect(temperature.sentences.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('NPC가 대답할 때마다 새 질문에 맞는 추천을 함께 돌려준다', () => {
+    const result = respondToLearner(emmaConversation(), 'Can I get a latte?');
+    expect(result.npcLine.expects).toBe('TEMPERATURE');
+    expect(result.recommendation).toEqual(recommendationFor('TEMPERATURE'));
   });
 });

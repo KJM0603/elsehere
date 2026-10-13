@@ -26,14 +26,15 @@ describe('AI 사용량 소진 정책', () => {
     });
   });
 
-  it('대화 도중 소진되면 NPC 응답·힌트·피드백 생성을 모두 거절한다', async () => {
+  it('대화 도중 소진되면 NPC 응답과 피드백 생성을 모두 거절한다', async () => {
     const { conversationId } = await conversationApi.startConversation('emma', 'PLAYER_INITIATED');
+    await conversationApi.sendTurn(conversationId, 'Hello!');
     setRemainingForDemo(0);
 
     await expect(conversationApi.sendTurn(conversationId, 'Can I get a latte?')).rejects.toThrow(
       AiQuotaExhaustedError,
     );
-    await expect(conversationApi.requestHint(conversationId)).rejects.toThrow(
+    await expect(conversationApi.endConversation(conversationId)).rejects.toThrow(
       AiQuotaExhaustedError,
     );
   });

@@ -6,8 +6,6 @@ import {
 } from '../speech/useSpeechRecognition';
 import { useConversationStore } from './conversationStore';
 
-const LAST_HINT_STAGE = 3;
-
 const RECOGNITION_NOTICES: Partial<Record<RecognitionStatus, string>> = {
   listening: '듣고 있어요… 말을 마치면 자동으로 멈춰요.',
   unsupported: '이 브라우저는 음성 인식을 지원하지 않아요. 텍스트로 입력해 주세요.',
@@ -15,23 +13,25 @@ const RECOGNITION_NOTICES: Partial<Record<RecognitionStatus, string>> = {
   error: '음성을 인식하지 못했어요. 다시 말하거나 텍스트로 입력해 주세요.',
 };
 
-/** 음성 또는 텍스트로 말하기(REQ-09·12)와 힌트 요청. 음성 전사는 보내기 전에 고칠 수 있다. */
+/** 음성 또는 텍스트로 말하기(REQ-09·12). 음성 전사와 추천 문장은 보내기 전에 고칠 수 있다. */
 export function LearnerInput() {
-  const [draft, setDraft] = useState('');
+  const draft = useConversationStore((state) => state.draftText);
+  const setDraft = useConversationStore((state) => state.setDraftText);
   const [isDraftFromSpeech, setIsDraftFromSpeech] = useState(false);
   const [language, setLanguage] = useState<RecognitionLanguage>('en-US');
   const status = useConversationStore((state) => state.status);
-  const hintStage = useConversationStore((state) => state.hintStage);
   const submitLearnerText = useConversationStore((state) => state.submitLearnerText);
-  const showNextHint = useConversationStore((state) => state.showNextHint);
   const isProcessing = status === 'AI_PROCESSING';
-  // 사용량이 없으면 새 음성 인식·응답·힌트 요청을 막는다(REQ-29).
+  // 사용량이 없으면 새 음성 인식·응답 요청을 막는다(REQ-29).
   const isQuotaExhausted = status === 'QUOTA_EXHAUSTED';
 
-  const handleTranscript = useCallback((transcript: string) => {
-    setDraft(transcript);
-    setIsDraftFromSpeech(true);
-  }, []);
+  const handleTranscript = useCallback(
+    (transcript: string) => {
+      setDraft(transcript);
+      setIsDraftFromSpeech(true);
+    },
+    [setDraft],
+  );
   const recognition = useSpeechRecognition(handleTranscript);
   const isListening = recognition.status === 'listening';
 
@@ -98,14 +98,6 @@ export function LearnerInput() {
           disabled={isQuotaExhausted}
         />
         <div className="learner-input__actions">
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void showNextHint()}
-            disabled={hintStage === LAST_HINT_STAGE || isQuotaExhausted}
-          >
-            도움 받기 {hintStage}/{LAST_HINT_STAGE}
-          </button>
           <button
             type="submit"
             className="primary-button"

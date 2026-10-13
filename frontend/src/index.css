@@ -300,33 +300,6 @@ kbd {
   margin-top: 0.2rem;
 }
 
-.hint-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 0.6rem;
-  padding: 0.6rem 0.8rem;
-  border-radius: 12px;
-  background: #fff7e0;
-}
-
-.hint-box p {
-  margin: 0;
-}
-
-.hint-box__keywords {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.hint-box__label {
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
 .learner-input {
   display: flex;
   flex-direction: column;
@@ -719,4 +692,68 @@ kbd {
 
 .taxi-hud p {
   margin: 0;
+}
+
+.recommendation-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: #fff7e0;
+}
+
+.recommendation-box__words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.recommendation-box__label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.chip__meaning {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.recommendation-box__sentences {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recommendation-box__sentences li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.recommendation-box__sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+}
+
+.recommendation-box__sentence:hover {
+  border-color: var(--accent);
+}
+
+.recommendation-box__meaning {
+  color: var(--muted);
+  font-size: 0.8rem;
 }

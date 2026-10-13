@@ -3,10 +3,10 @@ import type { NpcId } from '../npc/npcProfiles';
 import type {
   AnalysisCandidate,
   ExpectedReply,
-  Hint,
   Intent,
   NpcLine,
   OrderSlots,
+  Recommendation,
   TurnResult,
 } from './types';
 
@@ -446,48 +446,81 @@ export function respondToLearner(state: BrainState, learnerText: string): TurnRe
     suggestion,
   });
 
-  return { npcLine, analysis, suggestion };
+  return { npcLine, analysis, suggestion, recommendation: recommendationFor(npcLine.expects) };
 }
 
-const HINTS: Record<ExpectedReply, Hint> = {
+function word(english: string, korean: string) {
+  return { english, korean };
+}
+
+const sentence = word;
+
+/**
+ * NPC가 지금 기대하는 대답에 맞춰 대답할 때마다 자동으로 보여 주는 추천 단어·문장(REQ-11).
+ * 하나의 정답을 강요하지 않도록 서로 다른 대답을 두 가지 이상 둔다. 문장은 예시 콘텐츠다.
+ */
+const RECOMMENDATIONS: Record<ExpectedReply, Recommendation> = {
   ORDER: {
-    keywords: ['latte', 'americano', 'croissant', 'please'],
-    starter: 'Can I get ...',
-    example: 'Can I get an iced latte, please?',
+    words: [
+      word('latte', '라테'),
+      word('americano', '아메리카노'),
+      word('croissant', '크루아상'),
+      word('please', '부탁해요'),
+    ],
+    sentences: [
+      sentence('Can I get an iced latte, please?', '아이스 라테 한 잔 주시겠어요?'),
+      sentence('What do you recommend?', '뭘 추천하세요?'),
+    ],
   },
   TEMPERATURE: {
-    keywords: ['hot', 'iced'],
-    starter: "I'd like it ...",
-    example: 'Iced, please.',
+    words: [word('hot', '따뜻한'), word('iced', '얼음을 넣은')],
+    sentences: [
+      sentence('Iced, please.', '아이스로 주세요.'),
+      sentence('Hot, please.', '따뜻하게 주세요.'),
+    ],
   },
   HERE_OR_TO_GO: {
-    keywords: ['for here', 'to go'],
-    starter: "It's ...",
-    example: 'To go, please.',
+    words: [word('for here', '먹고 갈게요'), word('to go', '포장')],
+    sentences: [
+      sentence('To go, please.', '포장해 주세요.'),
+      sentence('For here, please.', '먹고 갈게요.'),
+    ],
   },
   PAYMENT: {
-    keywords: ['card', 'cash'],
-    starter: "I'll pay by ...",
-    example: "I'll pay by card.",
+    words: [word('card', '카드'), word('cash', '현금'), word('pay', '계산하다')],
+    sentences: [
+      sentence("I'll pay by card.", '카드로 계산할게요.'),
+      sentence('Can I pay in cash?', '현금으로 내도 되나요?'),
+    ],
   },
   SMALL_TALK: {
-    keywords: ['great', 'today', 'weather'],
-    starter: "It's ...",
-    example: "It's a really nice day today!",
+    words: [word('great', '아주 좋은'), word('today', '오늘'), word('weather', '날씨')],
+    sentences: [
+      sentence("It's a really nice day today!", '오늘 날씨 정말 좋네요!'),
+      sentence("I'm doing great, thanks.", '저는 잘 지내요, 고마워요.'),
+    ],
   },
   DIRECTIONS: {
-    keywords: ['fountain', 'park', 'over there', 'straight'],
-    starter: "It's in ...",
-    example: "It's in the park, just over there.",
+    words: [
+      word('fountain', '분수'),
+      word('park', '공원'),
+      word('over there', '저쪽에'),
+      word('straight', '똑바로'),
+    ],
+    sentences: [
+      sentence("It's in the park, just over there.", '저기 공원 안에 있어요.'),
+      sentence("Sorry, I'm not sure.", '미안해요, 잘 모르겠어요.'),
+    ],
   },
   OPEN: {
-    keywords: ['thank you', 'see you'],
-    starter: 'Have a ...',
-    example: 'Thanks! Have a nice day.',
+    words: [word('thank you', '고마워요'), word('see you', '또 봐요')],
+    sentences: [
+      sentence('Thanks! Have a nice day.', '고마워요! 좋은 하루 보내세요.'),
+      sentence('See you next time!', '다음에 또 봬요!'),
+    ],
   },
 };
 
-/** NPC가 지금 기대하는 대답에 맞는 단계형 힌트(REQ-11) */
-export function hintFor(expects: ExpectedReply): Hint {
-  return HINTS[expects];
+export function recommendationFor(expects: ExpectedReply): Recommendation {
+  return RECOMMENDATIONS[expects];
 }

@@ -14,7 +14,7 @@ export type Intent =
   | 'GOODBYE'
   | 'UNKNOWN';
 
-/** NPC가 직전 대사에서 기대하는 대답 종류. 힌트를 고를 때 쓴다. */
+/** NPC가 직전 대사에서 기대하는 대답 종류. 추천 단어·문장을 고를 때 쓴다. */
 export type ExpectedReply =
   'OPEN' | 'ORDER' | 'TEMPERATURE' | 'HERE_OR_TO_GO' | 'PAYMENT' | 'SMALL_TALK' | 'DIRECTIONS';
 
@@ -44,10 +44,16 @@ export interface TurnResult {
   analysis: AnalysisCandidate;
   /** 한국어가 섞였거나 불완전한 발화를 영어로 바꿔 말하는 예시. 없으면 null */
   suggestion: string | null;
+  /** NPC의 새 대사에 대답할 때 쓸 추천 단어·문장. 명세서 API-05 응답의 hint에 해당한다. */
+  recommendation: Recommendation;
 }
 
-export interface Hint {
-  keywords: string[];
-  starter: string;
-  example: string;
+export interface RecommendedExpression {
+  english: string;
+  korean: string;
+}
+
+export interface Recommendation {
+  words: RecommendedExpression[];
+  sentences: RecommendedExpression[];
 }

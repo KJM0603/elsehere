@@ -5,12 +5,12 @@
  * 예약·정산·멱등성 원장은 백엔드 연동 단계에서 구현한다.
  */
 
-/** 시연용 한도: AI 호출(대화 응답·첫 힌트·피드백) 1회를 1로 센다. */
+/** 시연용 한도: AI 호출(대화 시작·응답·피드백) 1회를 1로 센다. 추천 표현은 응답에 함께 온다. */
 const DEMO_ALLOWANCE = 20;
 
 export type AiAccessStatus = 'AI_AVAILABLE' | 'AI_EXHAUSTED';
 
-export type AiOperation = 'CONVERSATION_START' | 'NPC_REPLY' | 'HINT' | 'FEEDBACK';
+export type AiOperation = 'CONVERSATION_START' | 'NPC_REPLY' | 'FEEDBACK';
 
 export interface UsageSnapshot {
   accessStatus: AiAccessStatus;
