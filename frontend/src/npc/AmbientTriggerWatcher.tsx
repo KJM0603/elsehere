@@ -1,0 +1,46 @@
+import { useFrame } from '@react-three/fiber';
+import { useGameStore } from '../game/gameStore';
+import { distanceFromPlayer } from '../game/playerPose';
+import { useAmbientGreetingStore } from './ambientGreetingStore';
+import { NPC_PROFILES, type NpcId } from './npcProfiles';
+import { npcPoses } from './npcPoses';
+
+/** 이 거리 안에 들어오면 행인이 먼저 말을 건다. */
+const GREETING_RADIUS = 4.5;
+/** 말을 건 뒤 플레이어가 이만큼 멀어지면 무시한 것으로 본다. */
+const IGNORE_RADIUS = 8;
+const PEDESTRIANS: NpcId[] = ['alex'];
+
+/** 조건을 만족하면 거리의 행인이 먼저 말을 걸게 하고, 지나치면 거절로 처리한다. */
+export function AmbientTriggerWatcher() {
+  useFrame(() => {
+    const { phase, sceneId } = useGameStore.getState();
+    const { greetingNpcId, cooldownUntil, offerGreeting, dismissGreeting } =
+      useAmbientGreetingStore.getState();
+
+    if (greetingNpcId) {
+      const pose = npcPoses[greetingNpcId];
+      if (
+        sceneId !== NPC_PROFILES[greetingNpcId].sceneId ||
+        distanceFromPlayer(pose.x, pose.z) > IGNORE_RADIUS
+      ) {
+        dismissGreeting();
+      }
+      return;
+    }
+
+    if (phase !== 'EXPLORE_THIRD_PERSON' || Date.now() < cooldownUntil) {
+      return;
+    }
+    for (const npcId of PEDESTRIANS) {
+      const pose = npcPoses[npcId];
+      const isInScene = NPC_PROFILES[npcId].sceneId === sceneId;
+      if (isInScene && distanceFromPlayer(pose.x, pose.z) <= GREETING_RADIUS) {
+        offerGreeting(npcId);
+        return;
+      }
+    }
+  });
+
+  return null;
+}

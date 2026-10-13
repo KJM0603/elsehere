@@ -2,6 +2,7 @@ import { KeyboardControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
 import { FocusRangeWatcher } from '../learning/FocusRangeWatcher';
+import { AmbientTriggerWatcher } from '../npc/AmbientTriggerWatcher';
 import { Npc } from '../npc/Npc';
 import type { NpcId } from '../npc/npcProfiles';
 import { CafeScene } from '../world/CafeScene';
@@ -58,6 +59,7 @@ export function GameCanvas() {
         <CameraRig />
         <InteractionDetector />
         <FocusRangeWatcher />
+        <AmbientTriggerWatcher />
       </Canvas>
     </KeyboardControls>
   );

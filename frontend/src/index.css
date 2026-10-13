@@ -177,6 +177,10 @@ kbd {
   background: var(--accent-dark);
 }
 
+.primary-button kbd {
+  color: var(--accent-dark);
+}
+
 .primary-button:disabled,
 .secondary-button:disabled {
   opacity: 0.5;
@@ -369,4 +373,39 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+}
+
+.ambient-greeting {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 2rem));
+  padding: 0.9rem 1.1rem;
+}
+
+.ambient-greeting p {
+  margin: 0 0 0.4rem;
+}
+
+.ambient-greeting__line {
+  font-size: 1.05rem;
+}
+
+.ambient-greeting__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.speech-mark {
+  font-size: 1.6rem;
+  animation: speech-mark-bounce 1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes speech-mark-bounce {
+  50% {
+    transform: translateY(-6px);
+  }
 }

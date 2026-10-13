@@ -1,4 +1,5 @@
 import { useFrame } from '@react-three/fiber';
+import { useAmbientGreetingStore } from '../npc/ambientGreetingStore';
 import { useGameStore } from './gameStore';
 import { INTERACTION_POINTS } from './interactions';
 import { distanceFromPlayer } from './playerPose';
@@ -10,7 +11,10 @@ export function InteractionDetector() {
     let nearestId: string | null = null;
     let nearestDistance = Infinity;
 
-    if (phase === 'EXPLORE_THIRD_PERSON') {
+    // 행인이 먼저 말을 건 동안에는 대답하기/무시하기 선택지가 F키를 쓴다.
+    const isBeingGreeted = useAmbientGreetingStore.getState().greetingNpcId !== null;
+
+    if (phase === 'EXPLORE_THIRD_PERSON' && !isBeingGreeted) {
       for (const point of INTERACTION_POINTS) {
         if (point.sceneId !== sceneId) {
           continue;
