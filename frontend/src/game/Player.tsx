@@ -6,6 +6,7 @@ import { CharacterModel, type CharacterAnimation } from '../characters/Character
 import type { BoxCollider } from '../world/placement';
 import { resolveCollisions, type Bounds } from './collision';
 import type { ControlName } from './controls';
+import { clampFrameDelta } from './frameDelta';
 import { useGameStore } from './gameStore';
 import { playerPose } from './playerPose';
 
@@ -24,9 +25,10 @@ interface PlayerProps {
   colliders: readonly BoxCollider[];
   bounds: Bounds;
   groundHeightAt: (x: number, z: number) => number;
+  movingColliders: () => BoxCollider[];
 }
 
-export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
+export function Player({ colliders, bounds, groundHeightAt, movingColliders }: PlayerProps) {
   const groupRef = useRef<Group>(null);
   const [animation, setAnimation] = useState<CharacterAnimation>('idle');
   const [, getKeys] = useKeyboardControls<ControlName>();
@@ -36,7 +38,8 @@ export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
   );
   const isSitting = useGameStore((state) => state.seatedAt !== null);
 
-  useFrame((_, delta) => {
+  useFrame((_, frameDelta) => {
+    const delta = clampFrameDelta(frameDelta);
     const group = groupRef.current;
     if (!group) {
       return;
@@ -81,7 +84,7 @@ export function Player({ colliders, bounds, groundHeightAt }: PlayerProps) {
         playerPose.x + moveX * speed * delta,
         playerPose.z + moveZ * speed * delta,
         PLAYER_RADIUS,
-        colliders,
+        [...colliders, ...movingColliders()],
         bounds,
       );
       playerPose.x = next.x;

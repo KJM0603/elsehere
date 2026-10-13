@@ -41,6 +41,12 @@ export const MODELS = {
   sedan: { url: '/models/city/car_sedan.gltf', scale: CITY_SCALE, footprint: [2.1, 4.7] },
   taxi: { url: '/models/city/car_taxi.gltf', scale: CITY_SCALE, footprint: [2.1, 4.7] },
   hatchback: { url: '/models/city/car_hatchback.gltf', scale: CITY_SCALE, footprint: [2.1, 4.2] },
+  stationwagon: {
+    url: '/models/city/car_stationwagon.gltf',
+    scale: CITY_SCALE,
+    footprint: [2.1, 4.7],
+  },
+  policeCar: { url: '/models/city/car_police.gltf', scale: CITY_SCALE, footprint: [2.1, 4.7] },
   cityBush: { url: '/models/city/bush.gltf', scale: CITY_SCALE, footprint: [1, 1] },
   trashBag: { url: '/models/city/trash_A.gltf', scale: CITY_SCALE },
   fountain: { url: '/models/park/fountain.gltf', scale: 1, footprint: [4, 4] },

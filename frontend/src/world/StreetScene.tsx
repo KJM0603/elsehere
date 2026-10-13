@@ -37,7 +37,7 @@ export function StreetScene() {
       <GroundPatch
         centerX={0}
         centerZ={10}
-        width={140}
+        width={200}
         depth={90}
         color={GRASS_COLOR}
         height={-0.02}
@@ -45,7 +45,7 @@ export function StreetScene() {
       <GroundPatch
         centerX={0}
         centerZ={-7}
-        width={100}
+        width={180}
         depth={4}
         color={SIDEWALK_COLOR}
         height={0.01}
@@ -53,7 +53,7 @@ export function StreetScene() {
       <GroundPatch
         centerX={0}
         centerZ={7}
-        width={100}
+        width={180}
         depth={4}
         color={SIDEWALK_COLOR}
         height={0.01}

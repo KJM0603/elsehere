@@ -17,7 +17,8 @@ export function streetGroundHeight(_x: number, z: number): number {
 /** 카페 건물 앞면 중앙(출입문) 좌표와 받침 높이. 출입구와 간판 위치의 기준이다. */
 export const CAFE_FRONT = { x: 10, z: -10, floorHeight: BUILDING_BASE.height };
 
-const ROAD_TILE_XS = [-40, -30, -20, -10, 0, 10, 20, 30, 40];
+// 차가 화면 밖에서 돌아 들어오도록 도로는 건물 줄보다 길게 깐다.
+const ROAD_TILE_XS = Array.from({ length: 17 }, (_, index) => (index - 8) * 10);
 
 const roadTiles: Placement[] = ROAD_TILE_XS.map((x) =>
   x === 0
@@ -51,9 +52,10 @@ const streetFurniture: Placement[] = [
   { model: 'trashcan', x: -14, z: -6.2 },
   { model: 'cityBush', x: 4, z: -8.3 },
   { model: 'cityBush', x: 16, z: -8.3 },
-  { model: 'sedan', x: -18, z: 3.2, turns: 1 },
-  { model: 'taxi', x: 22, z: -3.2, turns: 3 },
-  { model: 'hatchback', x: -34, z: -3.2, turns: 3 },
+  // 주차된 차는 주행 차선(±1.8)과 겹치지 않도록 도로 가장자리에 세운다.
+  { model: 'sedan', x: -18, z: 3.95, turns: 1 },
+  { model: 'taxi', x: 22, z: -3.95, turns: 3 },
+  { model: 'hatchback', x: -34, z: -3.95, turns: 3 },
 ];
 
 const plaza: Placement[] = [
