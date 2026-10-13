@@ -325,6 +325,33 @@ kbd {
 
 .learner-input {
   display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.learner-input__voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.learner-input__voice select {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.learner-input__notice {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.learner-input__row {
+  display: flex;
   gap: 0.6rem;
   align-items: stretch;
 }
