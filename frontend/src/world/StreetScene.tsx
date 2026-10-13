@@ -1,5 +1,8 @@
 import { PlacedModel } from './PlacedModel';
-import { STREET_PLACEMENTS } from './streetLayout';
+import { SignBoard } from './SignBoard';
+import { CAFE_FRONT, STREET_PLACEMENTS } from './streetLayout';
+
+const CAFE_SIGN_LINES = ['CAFE', 'Coffee & Bakery'];
 
 const GRASS_COLOR = '#a8d68a';
 const SIDEWALK_COLOR = '#d9d4cc';
@@ -66,6 +69,12 @@ export function StreetScene() {
       {STREET_PLACEMENTS.map((placement, index) => (
         <PlacedModel key={`${placement.model}-${index}`} placement={placement} />
       ))}
+      <SignBoard
+        lines={CAFE_SIGN_LINES}
+        width={4}
+        height={1.4}
+        position={[CAFE_FRONT.x, 5.2, CAFE_FRONT.z + 0.05]}
+      />
     </group>
   );
 }

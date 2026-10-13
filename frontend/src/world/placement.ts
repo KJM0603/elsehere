@@ -7,6 +7,8 @@ export interface Placement {
   model: ModelName;
   x: number;
   z: number;
+  /** 바닥이 아닌 곳(카운터 위 등)에 올려둘 때의 높이 */
+  y?: number;
   turns?: QuarterTurns;
 }
 

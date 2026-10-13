@@ -18,7 +18,7 @@ export function PlacedModel({ placement }: { placement: Placement }) {
   return (
     <primitive
       object={instance}
-      position={[placement.x, 0, placement.z]}
+      position={[placement.x, placement.y ?? 0, placement.z]}
       rotation-y={rotationOf(placement)}
       scale={spec.scale}
     />
