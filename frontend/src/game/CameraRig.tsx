@@ -12,6 +12,8 @@ const LOOK_HEIGHT = 1.6;
 const FOLLOW_SMOOTHING = 6;
 /** 1인칭 대화 시 플레이어 눈높이(m) */
 const EYE_HEIGHT = 1.45;
+/** 대화창이 화면 아래를 덮으므로 얼굴보다 조금 아래를 조준해 얼굴이 화면 위쪽에 오게 한다. */
+const FACE_FRAMING_OFFSET = 0.45;
 
 /**
  * 탐험 중에는 플레이어 뒤에서 따라가는 3인칭, NPC와 대화 중에는
@@ -30,7 +32,11 @@ export function CameraRig() {
     if (isFirstPerson) {
       const npc = npcPoses[activeNpcId];
       desiredPosition.current.set(playerPose.x, EYE_HEIGHT, playerPose.z);
-      desiredLook.current.set(npc.x, NPC_PROFILES[activeNpcId].faceHeight, npc.z);
+      desiredLook.current.set(
+        npc.x,
+        NPC_PROFILES[activeNpcId].faceHeight - FACE_FRAMING_OFFSET,
+        npc.z,
+      );
     } else {
       desiredPosition.current.set(
         playerPose.x + Math.sin(cameraYaw) * FOLLOW_DISTANCE,

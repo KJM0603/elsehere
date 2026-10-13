@@ -188,8 +188,8 @@ kbd {
   left: 50%;
   bottom: 1rem;
   transform: translateX(-50%);
-  width: min(760px, calc(100% - 2rem));
-  padding: 0.9rem 1.1rem;
+  width: min(680px, calc(100% - 2rem));
+  padding: 0.8rem 1rem;
 }
 
 .dialogue-panel__header {
@@ -202,4 +202,144 @@ kbd {
 .dialogue-panel__role {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: #efe6d6;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.text-button {
+  padding: 0.1rem 0.3rem;
+  border: none;
+  background: none;
+  color: var(--accent-dark);
+  font-size: 0.85rem;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--panel-border);
+  font-size: 0.85rem;
+}
+
+.message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 22vh;
+  margin: 0.75rem 0;
+  padding: 0 0.25rem 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.message {
+  max-width: 85%;
+  padding: 0.55rem 0.8rem;
+  border-radius: 14px;
+}
+
+.message p {
+  margin: 0;
+}
+
+.message--npc {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid var(--panel-border);
+}
+
+.message--learner {
+  align-self: flex-end;
+  background: #ffe7de;
+}
+
+.message--pending {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.message--error {
+  align-self: stretch;
+  max-width: none;
+  background: #fde2e2;
+  color: #8a2a2a;
+}
+
+.message__korean {
+  margin-top: 0.25rem !important;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.message__suggestion {
+  margin-top: 0.35rem !important;
+  font-size: 0.85rem;
+  color: #6b4b16;
+}
+
+.message__actions {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+
+.hint-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: #fff7e0;
+}
+
+.hint-box p {
+  margin: 0;
+}
+
+.hint-box__keywords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hint-box__label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.learner-input {
+  display: flex;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+.learner-input textarea {
+  flex: 1;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  font: inherit;
+  resize: none;
+}
+
+.learner-input__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }

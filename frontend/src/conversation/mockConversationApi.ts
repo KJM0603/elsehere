@@ -1,0 +1,51 @@
+import type { DialogueTrigger } from '../game/gameStore';
+import type { NpcId } from '../npc/npcProfiles';
+import { createBrain, hintFor, introLine, respondToLearner, type BrainState } from './mockNpcBrain';
+import type { Hint, NpcLine, TurnResult } from './types';
+
+/*
+ * 명세서 §4 API-03·05·06을 흉내 내는 목업 클라이언트다. 실제 서버와 AI 게이트웨이가
+ * 생기면 같은 함수 모양으로 fetch 호출을 바꿔 끼운다. 응답 지연은 처리 중 상태를
+ * 화면에서 확인할 수 있도록 넣었다.
+ */
+
+const SIMULATED_LATENCY_MS = 600;
+
+const conversations = new Map<string, BrainState>();
+let conversationSequence = 0;
+
+function wait(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function brainOf(conversationId: string): BrainState {
+  const brain = conversations.get(conversationId);
+  if (!brain) {
+    throw new Error(`Unknown conversation: ${conversationId}`);
+  }
+  return brain;
+}
+
+/** API-03 POST /conversations */
+export async function startConversation(
+  npcId: NpcId,
+  trigger: DialogueTrigger,
+): Promise<{ conversationId: string; introLine: NpcLine }> {
+  conversationSequence += 1;
+  const conversationId = `conv_mock_${conversationSequence}`;
+  const firstLine = introLine(npcId, trigger);
+  conversations.set(conversationId, createBrain(npcId, firstLine));
+  return { conversationId, introLine: firstLine };
+}
+
+/** API-05 POST /conversations/{id}/turns */
+export async function sendTurn(conversationId: string, learnerText: string): Promise<TurnResult> {
+  await wait(SIMULATED_LATENCY_MS);
+  return respondToLearner(brainOf(conversationId), learnerText);
+}
+
+/** API-06 POST /conversations/{id}/hints — 같은 질문에는 앞서 만든 힌트를 재사용한다. */
+export async function requestHint(conversationId: string): Promise<Hint> {
+  await wait(SIMULATED_LATENCY_MS / 2);
+  return hintFor(brainOf(conversationId).lastExpects);
+}

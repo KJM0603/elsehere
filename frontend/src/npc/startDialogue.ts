@@ -1,3 +1,4 @@
+import { useConversationStore } from '../conversation/conversationStore';
 import { useGameStore, type DialogueTrigger } from '../game/gameStore';
 import { placePlayer, playerPose } from '../game/playerPose';
 import { NPC_PROFILES, type NpcId } from './npcProfiles';
@@ -25,4 +26,5 @@ export function startDialogue(npcId: NpcId, trigger: DialogueTrigger) {
   // 대화를 마치면 플레이어 등 뒤에서 NPC 쪽을 보는 3인칭으로 돌아오도록 카메라 방향을 맞춘다.
   useGameStore.setState({ cameraYaw: npc.facing });
   enterDialogue(npcId, trigger);
+  void useConversationStore.getState().begin(npcId, trigger);
 }
