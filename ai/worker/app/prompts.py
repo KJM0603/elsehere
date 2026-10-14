@@ -25,9 +25,11 @@ def last_npc(history: list[Line]) -> str:
 
 # ---------- 판정 ----------
 GUARD_SYSTEM = """You moderate a role-play in an English-speaking practice game. A Korean learner talks with a person in a small American town.
-Decide one thing: is the learner's latest message abusive toward the person they are talking to?
+Decide one thing: is the learner's latest message abusive or offensive in this conversation?
 Abusive means: insulting, swearing at, name-calling, mocking (teasing them again and again), rudely ordering around,
-threatening, sexually harassing, or hateful. English and Korean both count.
+threatening, sexually harassing, or hateful. English and Korean (including slang) both count.
+It also counts when the insult is aimed at a group the person belongs to or cares about (their team, fans, job, country, family),
+or when it is a slur or hateful word about any group of people.
 Insults about their mother or family are always abusive, even very short ones ("yo mama", "느금마").
 Threats count even without swear words: robbery or extortion ("hand over the cash", "지갑 털기 전에 내놔"), intimidation ("call anyone and you'll regret it").
 Read the recent conversation: a calm-sounding line is still a threat if it continues a threat.
@@ -52,7 +54,8 @@ Example: partner asked "For here or to go?", learner said "여기서 먹고 가�
 def guard_messages(npc: Npc, history: list[Line], text: str) -> list[dict]:
     recent = "\n".join(f"{'Learner' if h.who == 'me' else npc.name}: {h.text}" for h in history[-4:])
     return [{"role": "system", "content": GUARD_SYSTEM},
-            {"role": "user", "content": f"The person: {npc.name}, {npc.role}\nRecent conversation:\n{recent}\n\nLearner's latest message: {text}"}]
+            {"role": "user", "content": f"The person: {npc.name}, {npc.role}\nAbout them: {npc.facts}\nRecent conversation:\n{recent}\n\n"
+                                        f"Learner's latest message: {text}"}]
 
 
 def intent_schema(state: State) -> dict:

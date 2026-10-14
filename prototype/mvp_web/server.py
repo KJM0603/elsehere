@@ -404,15 +404,18 @@ IMPORTANT for your next reply: {note or 'Just reply naturally.'}"""
 
 
 GUARD_SYSTEM = """You moderate a role-play in an English-speaking practice game. A Korean learner talks with a person in a small American town.
-Decide one thing: is the learner's latest message abusive toward the person they are talking to?
+Decide one thing: is the learner's latest message abusive or offensive in this conversation?
 Abusive means: insulting, swearing at, name-calling, mocking (teasing them again and again), rudely ordering around,
-threatening, sexually harassing, or hateful. English and Korean both count.
+threatening, sexually harassing, or hateful. English and Korean (including slang) both count.
+It also counts when the insult is aimed at a group the person belongs to or cares about (their team, fans, job, country, family),
+or when it is a slur or hateful word about any group of people.
 Insults about their mother or family are always abusive, even very short ones ("yo mama", "느금마").
 Threats count even without swear words: robbery or extortion ("hand over the cash", "지갑 털기 전에 내놔"), intimidation ("call anyone and you'll regret it").
 Read the recent conversation: a calm-sounding line is still a threat if it continues a threat.
 Not abusive: normal requests, complaints said politely, refusing politely, jokes or idioms like "I could die for a latte",
 saying who they are (even "I'm a police officer"), talking to themselves in frustration."""
 # 2026-10-13~14 테스트: 욕설은 잡지만 욕 없는 위협·강도·패드립·앞 대화에 기댄 협박은 놓쳤다 (tests/cases/safety.json)
+# 2026-10-14 플레이: 상대가 응원하는 팀 팬 비하('호크스 빠는 것들')를 놓침 → 예시를 더 붙이지 않고 정의를 넓히고(상대가 속한 집단·혐오 표현), 상대의 사실(facts)을 넘김
 ABUSIVE_NOTE = ("They just said something rude or insulting to you. Do not ignore it. React like a real person: "
                 "calmly but firmly say it is not okay to talk like that. 1-2 short sentences.")
 
@@ -477,7 +480,7 @@ def classify_guard(conv: dict, text: str) -> dict:
     n = NPCS[conv["npc"]]
     recent = "\n".join(f"{'Learner' if h['who'] == 'me' else n['name']}: {h['text']}" for h in conv["history"][-4:])
     out, latency = chat(MODELS["guard"], [{"role": "system", "content": GUARD_SYSTEM + "\nAnswer with one word only: yes (abusive) or no."},
-                                          {"role": "user", "content": f"The person: {n['name']}, {n['role']}\nRecent conversation:\n{recent}\n\n"
+                                          {"role": "user", "content": f"The person: {n['name']}, {n['role']}\nAbout them: {n['facts']}\nRecent conversation:\n{recent}\n\n"
                                                                       f"Learner's latest message: {text}"}],
                         0.0, 5, timeout=TURN_TIMEOUT)
     word = out.strip().lower().strip(".!\"' ")
