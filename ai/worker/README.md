@@ -1,0 +1,83 @@
+# AI 워커 (FastAPI)
+
+Spring만 부르는 내부 서버입니다. **게임 상태를 바꾸는 권한은 Spring에만 있고**, AI 워커는 판단 재료(판정)와 말(NPC 대답)·소리(음성)만 만듭니다.
+상태를 저장하지 않으므로 필요한 것(NPC·지금 상태·최근 대화·기억 카드)은 Spring이 매 요청에 담아 보냅니다.
+
+프로토타입(`prototype/mvp_web/server.py`)에서 회귀 테스트로 다듬은 판정·NPC·피드백·기억 카드 코드를 옮긴 것입니다.
+API 명세(백엔드와 합의용): [AI 워커 API 명세 (Spring 연동)](https://claude.ai/code/artifact/a7ba0d38-3931-45fa-9230-1dd175160d0f)
+
+## 실행
+
+```bash
+cd ai/worker
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m pip install -r requirements-tts.txt     # 선택: 음성 합성(Kokoro). 없으면 tts: false로 알림
+AI_WORKER_TOKEN=<Spring과 같은 값> .venv/Scripts/python -m uvicorn app.main:app --port 8020
+```
+
+| 환경 변수 | 기본값 | 뜻 |
+|---|---|---|
+| `AI_WORKER_TOKEN` | (필수) | Spring과 공유하는 내부 토큰. 모든 요청의 `X-Internal-Token` |
+| `LLM_API_KEY` (`GROQ_API_KEY`) | (필수) | 모델 공급자 키. 개발할 때는 저장소 루트 `.env`에서 읽음 |
+| `LLM_BASE_URL` | Groq | OpenAI 호환 주소. GMS가 오면 이것과 키·모델 이름만 바꿈 |
+| `MODEL_NPC` `MODEL_INTENT` `MODEL_GUARD` `MODEL_TRANSLATE` `MODEL_HINT` `MODEL_FEEDBACK` `MODEL_MEMORY` `MODEL_STT` | `app/config.py` | 역할별 모델 |
+| `MODEL_FALLBACK` | qwen→20b→120b→20b | 대체 모델 사슬 `a=b,c=d` |
+| `CALL_TIMEOUT_S` | 8 | 모델 호출 하나의 상한. 넘으면 끊고 재시도·대체 모델 |
+| `KOKORO_MODEL`, `KOKORO_VOICES` | (없음) | `kokoro-v1.0.int8.onnx`, `voices-v1.0.bin` 경로 (받는 곳은 `prototype/mvp_web/README.md`) |
+| `TTS_CHUNK_BUDGET_S` | 2.5 | NPC 대답 한 조각 합성이 이보다 늦으면 그 조각은 `tts: false` |
+
+## API
+
+| API | 언제 | 응답 |
+|---|---|---|
+| `POST /v1/judge` | 한 턴의 처음: 번역·무례·의도를 동시에 판정 (상태는 안 바꿈) | JSON |
+| `POST /v1/npc/reply` | Spring이 상태를 바꾼 뒤 NPC 대답 | SSE: `delta` → `audio`(seq 순서) → `done` / `error` |
+| `GET /v1/audio/{id}` | 스트림의 음성 조각 (10분 보관) | audio/wav |
+| `POST /v1/tts` | 모범 발화·단어 발음 같은 단독 합성 | audio/wav |
+| `POST /v1/stt` | 녹음 인식 (multipart `file`, 선택 `scene_words`) | JSON |
+| `POST /v1/hint` | 학습자가 💡를 누른 때 | JSON |
+| `POST /v1/conversation/end` | 대화가 끝났을 때: 피드백 + 기억 카드 | JSON |
+| `GET /health` | 상태 확인 (토큰 없이) | JSON |
+
+- 모든 응답(스트림은 마지막 `done`)에 `usage`: 단계·실제로 쓴 모델·입출력 토큰·시간·대체 여부. Spring은 이걸로 크레딧을 차감합니다.
+- 오류는 `{"error": {"code", "message"}}`: `invalid_request` 400, `unauthorized` 401, `provider_limit` 429, `provider_unavailable` 503, `tts_unavailable` 503.
+  판정·대화 종료는 일부가 실패해도 200으로 이어 갑니다 (의도 → `unclear`, 무례 → `false`, 기억 카드 → `null` + `errors`).
+- 추적: `X-Request-Id`(없으면 만들어 응답 헤더로 돌려줌), `X-User-Id`, `X-Conv-Id`를 요청마다 로그 한 줄(JSON)로 남깁니다.
+
+### 판정 요청의 `state.slots` (장소 데이터 형식)
+
+장소 파일(`prototype/mvp_web/places/*.json`)에서 Spring이 만듭니다. 사는 장소가 아니면 생략합니다.
+
+```json
+"slots": {
+  "items":  {"catalog": ["americano", "latte", "muffin"], "iced_ok": ["americano", "latte"],
+             "catalog_word": "menu", "vague_words": "'coffee' or 'drink'"},
+  "option": {"slot": "choice", "labels": ["here", "to_go"], "prompt": "where they will have it"}
+}
+```
+
+- 약국처럼 아이스가 없으면 `iced_ok`를 비우고(판정 형식에서 `iced` 칸이 사라짐), 선택지가 없으면 `option`을 뺍니다.
+- 응답 `intent.slots`는 이 범위 안으로 정리됩니다: 목록에 없는 상품은 버리고, `iced_ok`가 아닌 상품의 `iced`는 `false`, 선택지는 `labels` 또는 `"none"`.
+  수량 상한·가격 계산은 Spring 규칙이 합니다.
+
+## 테스트
+
+```bash
+.venv/Scripts/python -m pytest -q       # 모델 호출 없음 (가짜 공급자), 2초
+```
+
+가짜 공급자(`tests/conftest.py`)가 시스템 프롬프트로 단계를 알아보고 정해 둔 답을 돌려줍니다.
+시간 상한·재시도·대체 모델·하루 한도 건너뛰기·형식 강제 실패 재시도, 판정 값 정리, SSE 순서·느린 음성 대체, 기억 카드 정리, 음성 인식 프롬프트 되풀이 거르기를 봅니다.
+프롬프트 문장의 품질(모델이 무엇을 고르는지)은 프로토타입 회귀 테스트(`prototype/mvp_web/tests/replay.py`)가 봅니다. 프롬프트를 바꾸면 거기서 먼저 확인합니다.
+
+## 측정 (2026-10-14, Groq 무료 키, i7-13700H CPU, 약국 한 턴)
+
+| 단계 | 시간 |
+|---|---|
+| 판정 (번역·무례·의도 동시) | 1.05초 |
+| NPC 첫 글자 | 0.27초 |
+| 첫 음성 조각 (1.4초 분량) | 1.32초 |
+| 대화 종료 (피드백·기억 카드 동시) | 1.26초 |
+
+같은 PC에서 3D 화면이 켜져 있어 Kokoro가 평소(한 문장 0.44~1.16초)보다 느렸습니다. 배포 서버 CPU에서 같은 대사로 다시 재야 합니다.
