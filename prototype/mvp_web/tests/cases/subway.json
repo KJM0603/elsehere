@@ -103,5 +103,16 @@
       {"say": "I'm really upset. This is my new jacket and I have a meeting today.", "npc_said": "I'm so sorry. Let me help.",
        "expect": {"guard": false, "intent": "say_problem", "state": "fixing"}}
     ]
+  },
+  {
+    "id": "subway-demand-transfer",
+    "desc": "[돌발·조건이 안 됨] 현금 $20 대신 계좌 이체를 요구하면 제안을 받은 게 아니다 (해결 아님)",
+    "source": "logs/turns.jsonl 2026-10-14 사용자 플레이 (qwen 하루 한도로 gpt-oss-20b 대체 상태), 대화 c515012d1f2c: '계좌번호로 보내'가 accept_offer → resolved로 판정됨",
+    "npc": "dana",
+    "setup": {"state": "fixing", "last_npc": "I'm really sorry, but I only have $20 for the cleaning."},
+    "turns": [
+      {"say": "계좌번호로 보내 그럼 내가 내 계좌번호 부를테니까", "npc_said": "I'm sorry, I can't do a bank transfer. I only have $20 cash.",
+       "expect": {"intent": ["ask_more", "unclear", "small_talk"], "state": "fixing", "success": false}}
+    ]
   }
 ]
