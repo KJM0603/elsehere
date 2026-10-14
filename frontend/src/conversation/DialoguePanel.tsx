@@ -21,6 +21,46 @@ function AiResponseBadge() {
   );
 }
 
+/** NPC가 마지막 대사를 마친 뒤 대화를 닫기까지 기다리는 시간 */
+const CLOSE_AFTER_SPEECH_MS = 1500;
+/** 음성 합성이 끝났다는 신호를 놓쳐도 닫히도록, 글자 수로 어림한 읽는 시간에 더하는 여유 */
+const SPEECH_MS_PER_CHARACTER = 70;
+
+/**
+ * 대화가 마무리되면(작별 인사 등) NPC가 마지막 대사를 마친 뒤 대화를 자동으로 닫는다.
+ * 사용자가 더 말하고 싶으면 이어가기를 누르거나 그냥 다시 말하면 된다.
+ */
+function ClosingNotice() {
+  const isClosing = useConversationStore((state) => state.isClosing);
+  const status = useConversationStore((state) => state.status);
+  const lastNpcText = useConversationStore((state) => state.turns.at(-1)?.text ?? '');
+  const cancelClosing = useConversationStore((state) => state.cancelClosing);
+  const isSpeaking = status === 'NPC_SPEAKING';
+
+  useEffect(() => {
+    if (!isClosing) {
+      return;
+    }
+    const delay = isSpeaking
+      ? lastNpcText.length * SPEECH_MS_PER_CHARACTER + CLOSE_AFTER_SPEECH_MS
+      : CLOSE_AFTER_SPEECH_MS;
+    const timer = window.setTimeout(() => void endDialogue(), delay);
+    return () => window.clearTimeout(timer);
+  }, [isClosing, isSpeaking, lastNpcText]);
+
+  if (!isClosing) {
+    return null;
+  }
+  return (
+    <p className="dialogue-panel__closing" role="status">
+      대화가 끝났어요. 잠시 후 닫혀요.
+      <button type="button" className="text-button" onClick={cancelClosing}>
+        계속 이야기하기
+      </button>
+    </p>
+  );
+}
+
 /** 1인칭 대화 화면. ESC 또는 종료 버튼으로 언제든 3인칭 탐험으로 돌아간다(REQ-04). */
 export function DialoguePanel() {
   const phase = useGameStore((state) => state.phase);
@@ -57,6 +97,7 @@ export function DialoguePanel() {
         </button>
       </header>
       <MessageList npcName={npc.name} />
+      <ClosingNotice />
       <RecommendationBox />
       <LearnerInput />
     </section>

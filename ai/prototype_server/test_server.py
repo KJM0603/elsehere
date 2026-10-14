@@ -245,6 +245,15 @@ class ServerTests(unittest.TestCase):
             npc_dialogue.Conversation("alex", "AMBIENT_TRIGGER"), '공원에 있어, "길 건너편"')
         self.assertTrue(instruction.endswith('"공원에 있어, \\"길 건너편\\""'))
 
+    def test_goodbye_or_model_flag_closes_conversation(self):
+        def closing(**changes):
+            return npc_dialogue.normalize_turn({**TURN_OUTPUT, **changes}, "bye")["closing"]
+
+        self.assertFalse(closing())
+        self.assertTrue(closing(intent="GOODBYE"))
+        self.assertTrue(closing(closing=True))
+        self.assertFalse(closing(closing="yes"))
+
     def test_suggestion_label_is_removed(self):
         result = npc_dialogue.normalize_turn(
             {**TURN_OUTPUT, "suggestion": "You said: 'One iced americano to go.'"}, "아이스 아메리카노")

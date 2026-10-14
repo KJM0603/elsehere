@@ -48,6 +48,8 @@ export interface TurnResult {
   recommendation: Recommendation;
   /** AI가 NPC 대사와 함께 보낸 단어 뜻(소문자 단어 → 한국어 뜻). 고정 첫 대사는 사전을 쓴다. */
   glossary?: Readonly<Record<string, string>>;
+  /** NPC의 이 대사로 대화가 자연스럽게 끝났는지(작별 인사 등). 화면이 잠시 뒤 대화를 닫는다. */
+  closing?: boolean;
 }
 
 /** 대화 직후 보여 주는 짧은 피드백(REQ-13). 명세서 API-07의 summary feedback에 해당한다. */

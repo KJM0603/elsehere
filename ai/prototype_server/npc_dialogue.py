@@ -92,6 +92,7 @@ Return only one JSON object with these keys:
 "suggestion": looking ONLY at the learner's last message (not earlier ones): if it used Korean or had a clear English mistake, the natural English sentence the LEARNER could have said to mean the same thing, from the learner's point of view. It is not your reply. Example: learner "너 진짜 pretty 하다" -> "You're really pretty." No label such as "You said:". Otherwise null.
 "recommendation": {{"words": 2-4 items, "sentences": 2 items}}. Each item is {{"english": ..., "korean": ...}}. Words are short English expressions useful for answering your reply. Sentences are different natural answers the learner could say next.
 "glossary": an object mapping every lowercase English word in "reply" (except names) to its Korean meaning in this context.
+"closing": true only if the conversation has naturally come to an end with your reply (for example you both said goodbye, or the task is done and your reply is a farewell such as "Have a great day!"); otherwise false. Never close while you are still asking a question.
 
 The learner's last message, which "suggestion", "intent" and "usedKorean" must describe: {last_message}"""
 
@@ -408,6 +409,8 @@ def normalize_turn(output, learner_text):
         "recommendation": {"words": _expressions(recommendation.get("words"), 4),
                            "sentences": _expressions(recommendation.get("sentences"), 3)},
         "glossary": _glossary(output.get("glossary")),
+        # 작별 인사를 했거나 모델이 대화를 마무리했다고 표시하면 화면이 대화를 닫는다.
+        "closing": intent == "GOODBYE" or output.get("closing") is True,
     }
 
 

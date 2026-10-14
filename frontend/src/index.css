@@ -832,3 +832,15 @@ kbd {
   font-size: 1.05rem;
   pointer-events: none;
 }
+
+.dialogue-panel__closing {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  background: #fbf3e3;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

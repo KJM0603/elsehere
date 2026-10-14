@@ -10,8 +10,18 @@ export function RecommendationBox() {
   const status = useConversationStore((state) => state.status);
   const setDraftText = useConversationStore((state) => state.setDraftText);
 
+  const isClosing = useConversationStore((state) => state.isClosing);
+
   // NPC가 대답을 만드는 동안에는 지난 질문의 추천을 감춰 헷갈리지 않게 한다.
-  if (!recommendation || status === 'AI_PROCESSING' || status === 'QUOTA_EXHAUSTED') {
+  // 대화가 마무리되는 중이거나 AI가 추천을 주지 않았으면 빈 상자를 띄우지 않는다.
+  const isEmpty = !recommendation?.words.length && !recommendation?.sentences.length;
+  if (
+    !recommendation ||
+    isEmpty ||
+    isClosing ||
+    status === 'AI_PROCESSING' ||
+    status === 'QUOTA_EXHAUSTED'
+  ) {
     return null;
   }
   return (

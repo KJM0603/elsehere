@@ -45,6 +45,10 @@ interface ConversationState {
   pendingLearnerText: string | null;
   /** 대화를 열지 못했을 때 다시 시도할 NPC와 계기 */
   pendingStart: { npcId: NpcId; trigger: DialogueTrigger } | null;
+  /** 대화가 마무리되어 NPC의 마지막 대사가 끝나면 자동으로 닫을 예정인지 */
+  isClosing: boolean;
+  /** 자동 종료를 취소하고 대화를 이어간다. */
+  cancelClosing: () => void;
   begin: (npcId: NpcId, trigger: DialogueTrigger) => Promise<void>;
   submitLearnerText: (text: string) => Promise<void>;
   retryLastTurn: () => Promise<void>;
@@ -82,6 +86,7 @@ const INITIAL_STATE = {
   errorMessage: null,
   pendingLearnerText: null,
   pendingStart: null,
+  isClosing: false,
 };
 
 export const useConversationStore = create<ConversationState>((set, get) => {
@@ -119,6 +124,7 @@ export const useConversationStore = create<ConversationState>((set, get) => {
         recommendation: result.recommendation,
         lastResponseMeta: result.meta,
         pendingLearnerText: null,
+        isClosing: result.closing === true,
       }));
       // AI는 의도 후보만 고르고, 퀘스트 진행·완료는 퀘스트 규칙이 정한다.
       useQuestStore
@@ -186,7 +192,9 @@ export const useConversationStore = create<ConversationState>((set, get) => {
         return;
       }
       stopSpeaking();
+      // 마무리 중에 다시 말하면 대화를 이어가는 것으로 본다.
       set((state) => ({
+        isClosing: false,
         turns: [...state.turns, { id: nextTurnId(), speaker: 'learner', text: trimmed }],
       }));
       await sendToNpc(trimmed);
@@ -200,6 +208,7 @@ export const useConversationStore = create<ConversationState>((set, get) => {
       }
     },
     setDraftText: (text) => set({ draftText: text }),
+    cancelClosing: () => set({ isClosing: false }),
     finish: async () => {
       const { conversationId } = get();
       stopSpeaking();
