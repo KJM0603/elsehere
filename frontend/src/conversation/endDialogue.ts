@@ -2,6 +2,7 @@ import { useGameStore } from '../game/gameStore';
 import { useFeedbackStore } from '../learning/feedbackStore';
 import { AiQuotaExhaustedError } from '../usage/mockUsageServer';
 import { useConversationStore } from './conversationStore';
+import { ServerApiError } from './serverConversationApi';
 
 /**
  * 대화를 끝낸다. 사용자가 한 마디라도 했으면 3인칭으로 돌아온 화면에 짧은
@@ -30,6 +31,12 @@ export async function endDialogue() {
     if (error instanceof AiQuotaExhaustedError) {
       feedback.showUnavailable(
         'AI 사용량을 모두 사용해 이번 대화의 피드백은 만들지 않았어요. 대화는 정상적으로 끝났어요.',
+      );
+      return;
+    }
+    if (error instanceof ServerApiError) {
+      feedback.showUnavailable(
+        'AI 서버가 응답하지 않아 이번 대화의 피드백은 만들지 못했어요. 대화는 정상적으로 끝났어요.',
       );
       return;
     }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { introLine } from '../conversation/mockNpcBrain';
+import { openingOf } from '../conversation/introLines';
 import { useAmbientGreetingStore } from './ambientGreetingStore';
 import { NPC_PROFILES } from './npcProfiles';
 
@@ -28,7 +28,7 @@ export function AmbientGreeting() {
     return null;
   }
   const npc = NPC_PROFILES[greetingNpcId];
-  const greeting = introLine(greetingNpcId, 'AMBIENT_TRIGGER');
+  const greeting = openingOf(greetingNpcId, 'AMBIENT_TRIGGER').line;
 
   return (
     <section

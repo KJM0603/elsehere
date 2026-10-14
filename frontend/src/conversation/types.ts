@@ -46,6 +46,26 @@ export interface TurnResult {
   suggestion: string | null;
   /** NPC의 새 대사에 대답할 때 쓸 추천 단어·문장. 명세서 API-05 응답의 hint에 해당한다. */
   recommendation: Recommendation;
+  /** AI가 NPC 대사와 함께 보낸 단어 뜻(소문자 단어 → 한국어 뜻). 고정 첫 대사는 사전을 쓴다. */
+  glossary?: Readonly<Record<string, string>>;
+}
+
+/** 대화 직후 보여 주는 짧은 피드백(REQ-13). 명세서 API-07의 summary feedback에 해당한다. */
+export interface FeedbackSummary {
+  /** 의도가 전달됐는지에 대한 의사소통 결과 */
+  outcome: string;
+  /** 잘한 점 1개 */
+  strength: string;
+  /** 개선 표현 1개. 원래 말과 더 자연스러운 영어 문장 */
+  improvement: { original: string; better: string; reason: string } | null;
+}
+
+/** 실제 AI 응답의 측정값. 응답 지연과 토큰 수로 비용을 가늠한다. */
+export interface AiResponseMeta {
+  provider: 'llm';
+  model: string;
+  latencyMs: number;
+  tokens: { prompt: number; completion: number } | null;
 }
 
 export interface RecommendedExpression {

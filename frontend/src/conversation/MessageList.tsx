@@ -39,7 +39,7 @@ export function MessageList({ npcName }: { npcName: string }) {
         turn.speaker === 'npc' ? (
           <li key={turn.id} className="message message--npc">
             <p lang="en">
-              <GlossedText text={turn.text} />
+              <GlossedText text={turn.text} glossary={turn.glossary} />
             </p>
             {translatedTurnIds.has(turn.id) && <p className="message__korean">{turn.korean}</p>}
             <div className="message__actions">

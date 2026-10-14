@@ -3,9 +3,9 @@ import type { DialogueTrigger } from '../game/gameStore';
 import type { NpcId } from '../npc/npcProfiles';
 import { speakEnglish, stopSpeaking } from '../speech/speakEnglish';
 import { AiQuotaExhaustedError } from '../usage/mockUsageServer';
-import * as conversationApi from './mockConversationApi';
-import type { FeedbackSummary } from './mockFeedback';
-import type { Recommendation } from './types';
+import * as conversationApi from './conversationApi';
+import { ServerApiError } from './serverConversationApi';
+import type { AiResponseMeta, FeedbackSummary, Recommendation } from './types';
 
 /**
  * 명세서 §3.1 대화 내부 상태. QUOTA_EXHAUSTED는 일시적 오류(ERROR_RECOVERABLE)와 달리
@@ -22,11 +22,15 @@ export interface ConversationTurn {
   korean?: string;
   /** 사용자 발화를 영어로 바꿔 말한 예시 */
   suggestion?: string | null;
+  /** 실제 AI가 보낸 NPC 대사의 단어 뜻 */
+  glossary?: Readonly<Record<string, string>>;
 }
 
 interface ConversationState {
   conversationId: string | null;
   npcId: NpcId | null;
+  /** 마지막 AI 응답의 모델·지연·토큰 수 */
+  lastResponseMeta: AiResponseMeta | null;
   status: ConversationStatus;
   turns: ConversationTurn[];
   /** NPC의 마지막 대사에 대답할 때 쓸 추천 단어·문장. 대사마다 자동으로 바뀐다. */
@@ -36,6 +40,8 @@ interface ConversationState {
   errorMessage: string | null;
   /** 실패한 요청을 다시 보낼 수 있도록 마지막 입력을 보관한다. */
   pendingLearnerText: string | null;
+  /** 대화를 열지 못했을 때 다시 시도할 NPC와 계기 */
+  pendingStart: { npcId: NpcId; trigger: DialogueTrigger } | null;
   begin: (npcId: NpcId, trigger: DialogueTrigger) => Promise<void>;
   submitLearnerText: (text: string) => Promise<void>;
   retryLastTurn: () => Promise<void>;
@@ -64,12 +70,14 @@ function attachSuggestionToLastLearnerTurn(
 const INITIAL_STATE = {
   conversationId: null,
   npcId: null,
+  lastResponseMeta: null,
   status: 'AWAIT_SPEECH' as ConversationStatus,
   turns: [],
   recommendation: null,
   draftText: '',
   errorMessage: null,
   pendingLearnerText: null,
+  pendingStart: null,
 };
 
 export const useConversationStore = create<ConversationState>((set, get) => {
@@ -101,9 +109,11 @@ export const useConversationStore = create<ConversationState>((set, get) => {
             speaker: 'npc',
             text: result.npcLine.text,
             korean: result.npcLine.korean,
+            glossary: result.glossary,
           },
         ],
         recommendation: result.recommendation,
+        lastResponseMeta: result.meta,
         pendingLearnerText: null,
       }));
       speakNpcLine(result.npcLine.text);
@@ -126,10 +136,24 @@ export const useConversationStore = create<ConversationState>((set, get) => {
   return {
     ...INITIAL_STATE,
     begin: async (npcId, trigger) => {
-      const { conversationId, introLine, recommendation } = await conversationApi.startConversation(
-        npcId,
-        trigger,
-      );
+      let started: conversationApi.ConversationStart;
+      try {
+        started = await conversationApi.startConversation(npcId, trigger);
+      } catch (error) {
+        if (!(error instanceof ServerApiError)) {
+          throw error;
+        }
+        // AI 서버나 키가 없으면 대화 화면에서 원인을 알리고 다시 시도할 수 있게 한다.
+        set({
+          ...INITIAL_STATE,
+          npcId,
+          status: 'ERROR_RECOVERABLE',
+          errorMessage: error.message,
+          pendingStart: { npcId, trigger },
+        });
+        return;
+      }
+      const { conversationId, introLine, recommendation } = started;
       set({
         ...INITIAL_STATE,
         conversationId,
@@ -143,8 +167,13 @@ export const useConversationStore = create<ConversationState>((set, get) => {
     },
     submitLearnerText: async (text) => {
       const trimmed = text.trim();
-      const { status } = get();
-      if (!trimmed || status === 'AI_PROCESSING' || status === 'QUOTA_EXHAUSTED') {
+      const { status, conversationId } = get();
+      if (
+        !trimmed ||
+        !conversationId ||
+        status === 'AI_PROCESSING' ||
+        status === 'QUOTA_EXHAUSTED'
+      ) {
         return;
       }
       stopSpeaking();
@@ -154,8 +183,10 @@ export const useConversationStore = create<ConversationState>((set, get) => {
       await sendToNpc(trimmed);
     },
     retryLastTurn: async () => {
-      const { pendingLearnerText } = get();
-      if (pendingLearnerText) {
+      const { pendingLearnerText, pendingStart, begin } = get();
+      if (pendingStart) {
+        await begin(pendingStart.npcId, pendingStart.trigger);
+      } else if (pendingLearnerText) {
         await sendToNpc(pendingLearnerText);
       }
     },

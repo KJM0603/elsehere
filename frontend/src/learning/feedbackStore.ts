@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { FeedbackSummary } from '../conversation/mockFeedback';
+import type { FeedbackSummary } from '../conversation/types';
 import type { NpcId } from '../npc/npcProfiles';
 
 export interface FeedbackReport extends FeedbackSummary {

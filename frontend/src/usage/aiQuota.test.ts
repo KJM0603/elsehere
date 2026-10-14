@@ -1,10 +1,31 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import * as conversationApi from '../conversation/mockConversationApi';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as conversationApi from '../conversation/conversationApi';
 import { AiQuotaExhaustedError, getUsageSnapshot, setRemainingForDemo } from './mockUsageServer';
 
 const FULL_ALLOWANCE = getUsageSnapshot().allowance;
 
+/** 요청 경로에 맞춰 AI 서버 응답을 흉내 낸다. 사용량 정책만 확인하므로 내용은 최소로 둔다. */
+function fakeServer(url: string): Promise<Response> {
+  const body = url.endsWith('/turns')
+    ? {
+        npcLine: { text: 'Sure!', korean: '좋아요!', expects: 'OPEN' },
+        analysis: { intent: 'GREETING', slots: {}, usedKorean: false },
+        suggestion: null,
+        recommendation: { words: [], sentences: [] },
+        meta: { provider: 'llm', model: 'test', latencyMs: 1, tokens: null },
+      }
+    : url.endsWith('/end')
+      ? { feedback: null }
+      : { conversationId: 'conv_0123456789abcdef' };
+  return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(fakeServer));
+});
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   setRemainingForDemo(FULL_ALLOWANCE);
 });
 

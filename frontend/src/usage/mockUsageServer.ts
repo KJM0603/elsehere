@@ -51,6 +51,11 @@ export function chargeAiOperation(operation: AiOperation): void {
   remaining -= 1;
 }
 
+/** 차감한 작업이 서버 장애로 실패하면 사용자가 받은 것이 없으므로 차감을 되돌린다. */
+export function refundAiOperation(): void {
+  remaining = Math.min(DEMO_ALLOWANCE, remaining + 1);
+}
+
 /** 시연 도구: 소진·회복 상황을 바로 보여 주기 위해 남은 사용량을 바꾼다. */
 export function setRemainingForDemo(nextRemaining: number) {
   remaining = Math.max(0, Math.min(DEMO_ALLOWANCE, nextRemaining));
