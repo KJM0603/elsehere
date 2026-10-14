@@ -234,6 +234,16 @@ def json_model(req) -> str:
     return json.loads(req.data)["model"]
 
 
+class Actions(unittest.TestCase):
+    def test_actions_are_removed(self):
+        # 행동 지시(*...*)는 언어 학습과 상관없어 받지 않는다 (2026-10-14 결정)
+        self.assertEqual(server.strip_actions("*총을 들며* 안녕하신가"), ("안녕하신가", True))
+        self.assertEqual(server.strip_actions("*shot*"), ("", True))
+        self.assertEqual(server.strip_actions("hi *waves* one latte please"), ("hi one latte please", True))
+        self.assertEqual(server.strip_actions("one latte, please"), ("one latte, please", False))
+        self.assertEqual(server.strip_actions("2 * 3 = 6"), ("2 * 3 = 6", False))   # 별표 하나는 그대로
+
+
 class Memory(unittest.TestCase):
     def test_emma_remembers_last_successful_order(self):
         u = {"npc_memory": {}, "events": {}}

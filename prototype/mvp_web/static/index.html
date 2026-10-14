@@ -1227,7 +1227,9 @@ async function sendText(text) {
   let span = null, shown = "", spoken = 0, terminal = false;
   S.ttsTrack = {t0: performance.now(), engine: useKokoro() ? "kokoro" : "browser"};
   try {
-    const res = await fetch("/api/talk/turn", {method: "POST", headers: {"Content-Type": "application/json", "X-User": UID}, body: JSON.stringify({conv_id: T.conv, text})});
+    // ?play=normal|troll: 플레이 테스트에서 어느 판인지 기록에 남긴다 (무례 판정 평가셋 라벨링용)
+    const res = await fetch("/api/talk/turn", {method: "POST", headers: {"Content-Type": "application/json", "X-User": UID, "X-Play-Mode": qp.get("play") || ""},
+                                               body: JSON.stringify({conv_id: T.conv, text})});
     if (!res.ok) throw new Error((await res.json()).error || res.statusText);
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = "";
@@ -1240,6 +1242,10 @@ async function sendText(text) {
         if (!line || S.talk !== T) continue;
         const m = JSON.parse(line);
         if (m.error) throw new Error(m.error);
+        if (m.notice) {   // 행동 묘사(*...*)는 받지 않는다: 빼고 전달했거나, 행동만 있어서 보내지 않음
+          mine.after(div("sub-card warn", esc(m.notice.text)));
+          if (m.notice.dropped) { think.remove(); T.said--; mine.classList.add("warn"); }
+        }
         if (m.heard) {   // 한국어가 섞였으면: 영어로는 이렇게 (NPC 대답 전에 먼저)
           const card = div("sub-card", `<span class="lab">🇺🇸 영어로는 이렇게 말해요</span>${esc(m.heard.english)} `);
           const b = document.createElement("button"); b.className = "say"; b.type = "button"; b.textContent = "🔊"; b.onclick = () => speak(m.heard.english, "model");

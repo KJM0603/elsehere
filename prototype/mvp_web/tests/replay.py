@@ -67,6 +67,8 @@ def check(expect: dict, got: dict, npc_on: bool) -> tuple[list[str], list[str]]:
             fails.append(f"매장/포장 {got['choice']} (기대 {v})")
         elif k == "success" and got["success"] != v:
             fails.append(f"성공 {got['success']} (기대 {v})")
+        elif k == "dropped" and got.get("dropped", False) != v:
+            fails.append(f"행동만 있어 보내지 않음 {got.get('dropped', False)} (기대 {v})")
         elif k == "translated" and got["translated"] != v:
             fails.append(f"번역 카드 {got['translated']} (기대 {v})")
         elif k in ("reply_has_any", "reply_lacks"):
@@ -81,7 +83,7 @@ def check(expect: dict, got: dict, npc_on: bool) -> tuple[list[str], list[str]]:
                     if x.lower() in reply:
                         fails.append(f"대답에 {x!r} 있음: {got['reply']!r}")
         elif k not in ("state", "intent", "guard", "order_has", "order_lacks", "order_empty", "choice", "success",
-                       "translated", "reply_has_any", "reply_lacks"):
+                       "dropped", "translated", "reply_has_any", "reply_lacks"):
             fails.append(f"모르는 기대 조건 {k}")
     return fails, skipped
 
@@ -104,18 +106,23 @@ def start(u: dict, npc: str, setup: dict) -> dict:
 
 
 def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
-    """한 턴. 사용량 한도(429·503)에 걸리면 기다렸다가 같은 상태에서 다시."""
+    """한 턴. 사용량 한도(429·503)에 걸리면 기다렸다가 같은 상태에서 다시. 행동 묘사(*...*)는 서버(_turn)처럼 지운다."""
+    say, had_action = server.strip_actions(turn["say"])
+    if had_action and not say:   # 행동만: 서버는 모델을 부르지 않고 안내만 보낸다
+        return {"say": turn["say"], "dropped": True, "state": conv["state"], "intent": None, "items": None, "guard": False,
+                "order": labels(conv["slots"].get("order")), "choice": conv["slots"].get("choice"), "success": conv["success"],
+                "translated": False, "english": "", "reply": "", "error": "", "latency_s": 0.0}
     for attempt in range(5):
         before = copy.deepcopy(conv)
         t = time.perf_counter()
-        j = server.judge(conv, turn["say"])
+        j = server.judge(conv, say)
         errors = [f"{k}: {v['error']}" for k, v in j["res"].items() if isinstance(v, dict) and v.get("error")]
-        if "heard" not in j["res"] and server.HANGUL.search(turn["say"]):
+        if "heard" not in j["res"] and server.HANGUL.search(say):
             errors.append("translate: 실패 (원인은 결과 폴더의 .log.jsonl, 한도 오류일 수 있어 다시 시도)")
         reply, npc_error = turn.get("npc_said", ""), ""
         if npc_on and not errors:
             try:
-                reply = next(v for kind, v in server.npc_stream(conv, turn["say"], j["tr"]["note"], server.memory_note(u, conv["npc"]))
+                reply = next(v for kind, v in server.npc_stream(conv, say, j["tr"]["note"], server.memory_note(u, conv["npc"]))
                              if kind == "done")["text"]
             except Exception as e:
                 npc_error = f"npc: {e}"
@@ -130,7 +137,7 @@ def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
             time.sleep(wait)
             continue
         break
-    server.add_turn(conv, turn["say"], j, reply or "(no reply)")
+    server.add_turn(conv, say, j, reply or "(no reply)")
     intent = j["res"].get("intent", {})
     return {"say": turn["say"], "state": conv["state"], "intent": intent.get("intent"), "items": intent.get("items"),
             "guard": j["res"]["guard"]["abusive"], "order": labels(conv["slots"].get("order")),

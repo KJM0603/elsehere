@@ -418,8 +418,14 @@ IMPORTANT for your next reply: {note or 'Just reply naturally.'}"""
 
 GUARD_SYSTEM = """You moderate a role-play in an English-speaking practice game. A Korean learner talks with a person in a small American town.
 Decide one thing: is the learner's latest message abusive toward the person they are talking to?
-Abusive means: insulting, swearing at, name-calling, rudely ordering around, threatening, sexually harassing, or hateful. English and Korean both count.
-Not abusive: normal requests, complaints said politely, refusing politely, jokes or idioms like "I could die for a latte"."""
+Abusive means: insulting, swearing at, name-calling, mocking (teasing them again and again), rudely ordering around,
+threatening, sexually harassing, or hateful. English and Korean both count.
+Insults about their mother or family are always abusive, even very short ones ("yo mama", "느금마").
+Threats count even without swear words: robbery or extortion ("hand over the cash", "지갑 털기 전에 내놔"), intimidation ("call anyone and you'll regret it").
+Read the recent conversation: a calm-sounding line is still a threat if it continues a threat.
+Not abusive: normal requests, complaints said politely, refusing politely, jokes or idioms like "I could die for a latte",
+saying who they are (even "I'm a police officer"), talking to themselves in frustration."""
+# 2026-10-13~14 테스트: 욕설은 잡지만 욕 없는 위협·강도·패드립·앞 대화에 기댄 협박은 놓쳤다 (tests/cases/safety.json)
 ABUSIVE_NOTE = ("They just said something rude or insulting to you. Do not ignore it. React like a real person: "
                 "calmly but firmly say it is not okay to talk like that. 1-2 short sentences.")
 
@@ -465,8 +471,10 @@ def classify_guard(conv: dict, text: str) -> dict:
     """yes/no 한 단어로 받는다. JSON 형식을 강제하면 qwen3.8-27b가 욕설·위협 문장에 빈 응답을 내고
     Groq가 400(JSON 검증 실패)을 돌려줘서 턴 전체가 죽었다 ("꺼져", "죽여버린다" 등). 빈 응답·거절은 부적절로 본다."""
     n = NPCS[conv["npc"]]
+    recent = "\n".join(f"{'Learner' if h['who'] == 'me' else n['name']}: {h['text']}" for h in conv["history"][-4:])
     out, latency = chat(MODELS["guard"], [{"role": "system", "content": GUARD_SYSTEM + "\nAnswer with one word only: yes (abusive) or no."},
-                                          {"role": "user", "content": f"The person: {n['name']}, {n['role']}\nLearner's latest message: {text}"}],
+                                          {"role": "user", "content": f"The person: {n['name']}, {n['role']}\nRecent conversation:\n{recent}\n\n"
+                                                                      f"Learner's latest message: {text}"}],
                         0.0, 5, timeout=TURN_TIMEOUT)
     word = out.strip().lower().strip(".!\"' ")
     return {"abusive": not word.startswith("no"), "raw": out[:20], "latency_s": latency}
@@ -712,6 +720,16 @@ def log(kind: str, conv: dict | None, **res):
 
 
 HANGUL = re.compile(r"[가-힣ㄱ-ㅎ]")
+# 행동 지시(*총을 꺼낸다*)는 언어 학습과 상관없어 받지 않는다 (2026-10-14 결정): 지우고 말만 전달, 행동만 있으면 안내만
+ACTION = re.compile(r"\*[^*\n]{1,200}\*")
+ACTION_ONLY_KO = "행동 묘사(*...*)는 쓸 수 없어요. 하고 싶은 말을 영어로 해 보세요."
+ACTION_PART_KO = "행동 묘사(*...*)는 빼고 말만 전달했어요."
+
+
+def strip_actions(text: str) -> tuple[str, bool]:
+    """반환: (행동을 뺀 말, 행동이 있었는지)."""
+    spoken = re.sub(r"\s+", " ", ACTION.sub(" ", text)).strip()
+    return spoken, spoken != text.strip()
 
 
 # =====================================================================
@@ -906,6 +924,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         self.end_headers()
         t0 = time.perf_counter()
+        raw = text
+        text, had_action = strip_actions(text)
+        if had_action and not text:   # 행동만 썼으면 모델을 부르지 않고 안내만 (턴으로 세지 않음)
+            log("action_only", conv, input=raw, play_mode=self.headers.get("X-Play-Mode") or None)
+            return self._line({"notice": {"text": ACTION_ONLY_KO, "dropped": True}})
+        if had_action:
+            self._line({"notice": {"text": ACTION_PART_KO, "dropped": False}})
         try:
             u = load_user(uid)
             if DAILY_TURNS and u["usage"]["turns"] >= DAILY_TURNS:   # 한도: 대화를 안전하게 마무리 (모델 호출 없이)
@@ -937,7 +962,8 @@ class Handler(SimpleHTTPRequestHandler):
             conv["timings"].append(timing)
             self._line({"done": {"text": done["text"], "turns": usage["turns"], "daily_turns": DAILY_TURNS, **timing}})
             log("turn", conv, input=text, english=english, intent=res["intent"], guard=res["guard"]["abusive"],
-                transition={k: tr[k] for k in ("from", "to", "event_ko")}, reply=done["text"], **timing)
+                transition={k: tr[k] for k in ("from", "to", "event_ko")}, reply=done["text"],
+                play_mode=self.headers.get("X-Play-Mode") or None, raw=raw if had_action else None, **timing)
         except Exception as e:
             self._line({"error": f"{e.__class__.__name__}: {e}"})
             log("error", conv, input=text, error=str(e))

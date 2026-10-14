@@ -89,6 +89,15 @@ python -m venv .venv-tts
 - 2.5초 안에 음성이 안 오면 그 조각은 브라우저 TTS, 2번 연속이면 그 세션은 브라우저 TTS로 전환. `?browsertts`로 강제
 - 측정 (i7-13700H CPU): 실제 NPC 대사 한 문장 0.44~1.16초, 실시간 배수 0.38. **같은 PC에서 3D 화면이 CPU를 많이 쓰면 6초 이상으로 느려짐** (Claude 앱 미리보기 창에서 확인)
 
+## 플레이 테스트 (무례 판정 평가셋 모으기)
+
+팀원 안내서: Claude Docs "Maple Town 플레이 테스트 안내". 요약하면 각자 자기 PC·본인 Groq 키로 두 판 플레이 후 결과 zip을 보냅니다.
+
+- 1판 평소처럼: http://localhost:8010/?play=normal&collect&fresh · 2판 진상 손님: `?play=troll&collect&fresh`
+- `play=`는 턴 기록에 `play_mode`로 남음 (라벨링용)
+- 결과 묶기: `python prototype/mvp_web/export_playtest.py --name 이름` → `playtest-이름-시각.zip` (대화 기록 + 동의한 녹음, API 키 제외)
+- 행동 묘사(`*...*`)는 받지 않음: 서버가 지우고 말만 판정·전달, 행동만 쓰면 모델을 부르지 않고 안내만 (턴 기록의 `raw`에 원래 입력)
+
 ## 녹음 수집과 STT 평가
 
 팀원 실제 목소리로 음성 인식을 재기 위한 기능입니다. 녹음은 게임 🎤와 같은 설정(잡음 제거, 같은 음성 형식)으로 받습니다.
