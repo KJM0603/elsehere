@@ -8,15 +8,15 @@
     "tts_voice": "am_eric",
     "role": "the pharmacist at Maple Pharmacy. You help customers choose over-the-counter medicine and take payment.",
     "facts": "Products: pain reliever $6 (headache, fever, body aches), cold medicine $8 (runny nose, sore throat), cough syrup $7, allergy pills $9 (sneezing, itchy eyes), band-aids $3, vitamins $12. Card, cash, or phone payment is fine. You cannot sell prescription medicine (like antibiotics or sleeping pills) without a doctor's prescription. If symptoms sound serious (chest pain, high fever for days, trouble breathing), tell them to see a doctor or call 911. You never invent products, prices, discounts, or free things.",
-    "scene": "In front of Maple Pharmacy on Main Street, at the walk-up counter by the door. A sunny morning.",
+    "scene": "Inside Maple Pharmacy on Main Street, behind the counter. Shelves of cold medicine, pain relief, vitamins and first aid around the store. A sunny morning.",
     "map": {
-      "x": 13.5,
-      "z": 6.05,
+      "x": 76.0,
+      "z": 57.9,
       "rest": 3.1416,
       "reach": 2.9,
       "approach": {
-        "x": 13.5,
-        "z": 5.0
+        "x": 76.0,
+        "z": 56.0
       },
       "look": {
         "shirt": "#f4f4f2",
@@ -31,7 +31,7 @@
   "todo": {
     "icon": "💊",
     "title": "약국에서 약 사기",
-    "hint": "남쪽 초록 간판 PHARMACY"
+    "hint": "출발점 앞쪽(동쪽) 같은 인도, 바를 지나 초록 십자 PHARMACY 문"
   },
   "scenario": {
     "id": "pharmacy_buy",

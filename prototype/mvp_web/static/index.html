@@ -340,15 +340,17 @@ const roadTex = canvasTexture(512, 64, (g, w, h) => {
   g.fillStyle = "#3a3a3c"; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 });
-roadTex.wrapS = THREE.RepeatWrapping; roadTex.repeat.set(10, 1);
-const road = new THREE.Mesh(new THREE.PlaneGeometry(90, 6), mat(0xffffff, {map: roadTex, roughness: .95}));
+roadTex.wrapS = THREE.RepeatWrapping; roadTex.repeat.set(17, 1);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(150, 6), mat(0xffffff, {map: roadTex, roughness: .95}));
 road.rotation.x = -Math.PI / 2; road.position.y = 0.001; road.receiveShadow = true; scene.add(road);
 const yellow = mat(0xf2c94c, {roughness: .7}), white = mat(0xf4f4f0, {roughness: .7});
-for (let x = -44; x < 44; x += 3) if (Math.abs(x) > 3) box(1.6, .01, .12, yellow, x, .006, 0).castShadow = false;
+const CROSS = [-40, 0, 40];   // 횡단보도 위치
+for (let x = -74; x < 74; x += 3) if (CROSS.every(c => Math.abs(x - c) > 3)) box(1.6, .01, .12, yellow, x, .006, 0).castShadow = false;
 // 횡단보도
 const crosswalk = group(0, 0, 0);
 for (let i = -2; i <= 2; i++) box(.5, .012, 5.4, white, i * .9, .007, 0, crosswalk).castShadow = false;
 crosswalk.userData.word = "crosswalk"; vocabRoots.push(crosswalk);
+[-40, 40].forEach(cx => { for (let i = -2; i <= 2; i++) box(.5, .012, 5.4, white, cx + i * .9, .007, 0).castShadow = false; });
 // 보도·연석
 const walkTex = canvasTexture(256, 256, (g, w, h) => {
   g.fillStyle = "#c9c3b8"; g.fillRect(0, 0, w, h);
@@ -356,12 +358,12 @@ const walkTex = canvasTexture(256, 256, (g, w, h) => {
   for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
   for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
 });
-walkTex.wrapS = walkTex.wrapT = THREE.RepeatWrapping; walkTex.repeat.set(45, 2);
+walkTex.wrapS = walkTex.wrapT = THREE.RepeatWrapping; walkTex.repeat.set(75, 2);
 [-1, 1].forEach(s => {
-  const walk = box(90, SW, 3.6, mat(0xffffff, {map: walkTex, roughness: .95}), 0, SW / 2, s * 4.8);
+  const walk = box(150, SW, 3.6, mat(0xffffff, {map: walkTex, roughness: .95}), 0, SW / 2, s * 4.8);
   walk.castShadow = false;
-  box(90, SW + .02, .18, mat(0x9d978d), 0, (SW + .02) / 2, s * 3.05).castShadow = false;
-  const lot = box(90, SW, 20, mat(0xb9b3a8, {roughness: 1}), 0, SW / 2 - .001, s * 16.6); lot.castShadow = false;
+  box(150, SW + .02, .18, mat(0x9d978d), 0, (SW + .02) / 2, s * 3.05).castShadow = false;
+  const lot = box(150, SW, 20, mat(0xb9b3a8, {roughness: 1}), 0, SW / 2 - .001, s * 16.6); lot.castShadow = false;
 });
 
 // ---------------------------------------------------------------- 건물 (정면 텍스처 + 간판)
@@ -432,10 +434,33 @@ building({x0: -4, x1: 7, side: "s", h: 11, color: 0xc28b5c, shop: false, brick: 
 building({x0: 7, x1: 17, side: "s", h: 7, color: 0xdfe8e3, sign: [["PHARMACY", 62, 64]], bg: "#2f8a57", fg: "#fff"});
 building({x0: 17, x1: 27, side: "s", h: 8.5, color: 0x8f9ba6, sign: [["BANK", 72, 64]], bg: "#1f2d3d", fg: "#e7d29a"});
 building({x0: 27, x1: 36, side: "s", h: 9, color: 0xa88b6e, shop: false});
+// 늘어난 거리 (2026-10-14): 서쪽·동쪽으로 가게를 더 세운다 (나중에 장소 파일로 열 곳들)
+building({x0: -70, x1: -58, side: "n", h: 9, color: 0x9a8f7e, sign: [["LIBRARY", 66, 64]], bg: "#3b4a3a", fg: "#f2ead8", shop: false, brick: true});
+building({x0: -58, x1: -47, side: "n", h: 11, color: 0x8a2f3a, sign: [["CINEMA", 72, 64]], bg: "#1a1a1a", fg: "#f2c94c"});
+building({x0: -47, x1: -36, side: "n", h: 7, color: 0xe7c9a0, sign: [["PIZZA", 72, 64]], bg: "#b83227", fg: "#fff"});
+building({x0: -48, x1: -36, side: "s", h: 7.5, color: 0xbcd3e0, sign: [["LAUNDRY", 64, 64]], bg: "#fff", fg: "#2c6e9e"});
+building({x0: -70, x1: -60, side: "s", h: 8, color: 0xc9b79c, sign: [["SCHOOL", 68, 64]], bg: "#2f5d50", fg: "#fff", shop: false, brick: true});
+building({x0: 36, x1: 47, side: "n", h: 8, color: 0x5a5f6a, sign: [["GYM", 76, 64]], bg: "#111", fg: "#ff7a1a"});
+building({x0: 47, x1: 58, side: "n", h: 14, color: 0xd8cbb5, sign: [["HOTEL", 72, 64]], bg: "#3a2a1a", fg: "#e7c27a", shop: false});
+building({x0: 58, x1: 70, side: "n", h: 7, color: 0x9cc29a, sign: [["MARKET", 68, 64]], bg: "#2f6b3a", fg: "#fff"});
+building({x0: 36, x1: 46, side: "s", h: 7, color: 0xf0c8d8, sign: [["SALON", 72, 64]], bg: "#fff", fg: "#a8436b"});
+building({x0: 46, x1: 58, side: "s", h: 9, color: 0xeef2f4, sign: [["CLINIC", 70, 64]], bg: "#c0392b", fg: "#fff"});
+building({x0: 58, x1: 70, side: "s", h: 7.5, color: 0xf2d36b, sign: [["TOYS", 76, 64]], bg: "#3a7bd5", fg: "#fff"});
+// 남쪽 광장 (x -60~-48): 분수, 벤치, 나무, 뒤쪽 산울타리
+{
+  const pave = box(12, .04, 7.4, mat(0xd8d1c4, {roughness: .95}), -54, SW + .02, 10.3); pave.castShadow = false;
+  const stone = mat(0xbdb6a8, {roughness: .8}), water = new THREE.MeshStandardMaterial({color: 0x6fb3d9, roughness: .15, metalness: .1});
+  cyl(1.8, 1.9, .5, stone, -54, SW + .25, 10.2, 28); cyl(1.6, 1.6, .06, water, -54, SW + .48, 10.2, 28);
+  cyl(.25, .3, 1.2, stone, -54, SW + 1.0, 10.2, 12); cyl(.7, .5, .15, stone, -54, SW + 1.6, 10.2, 18);
+  circle(-54, 10.2, 2.0);
+  box(12, 1.1, .8, mat(0x3f6b3a, {roughness: 1}), -54, SW + .55, 14.2); rect(-60, -48, 13.8, 14.6);
+  [-60.2, -47.8].forEach(x => { box(.8, 1.1, 7.6, mat(0x3f6b3a, {roughness: 1}), x, SW + .55, 10.4); rect(x - .4, x + .4, 6.6, 14.6); });
+}
+
 // 길 양 끝 공사 바리케이드 (걸어갈 수 있는 범위)
 const stripe = canvasTexture(256, 64, (g, w, h) => { for (let i = -2; i < 10; i++) { g.fillStyle = i % 2 ? "#f2f2f2" : "#e2542c"; g.beginPath();
   g.moveTo(i * 32, 0); g.lineTo(i * 32 + 32, 0); g.lineTo(i * 32 + 64, h); g.lineTo(i * 32 + 32, h); g.fill(); } });
-[-24.5, 24.5].forEach(x => {
+[-70.5, 70.5].forEach(x => {
   for (let z = -5.6; z <= 5.6; z += 2.8) {
     const b = box(.15, .35, 2.4, mat(0xffffff, {map: stripe}), x, .85, z); b.rotation.y = 0;
     [-1, 1].forEach(o => box(.1, 1, .1, mat(0x666666), x, .5, z + o * 1.0));
@@ -563,7 +588,15 @@ bench(-9, 5.9, -1); trashcan(-7.2, 5.95);
 streetlight(-12.5, 3.5, -1); streetlight(7.5, 3.5, -1); streetlight(-7.5, -3.5, 1); streetlight(13.8, -3.5, 1);
 hydrant(-3.0, 3.55); mailbox(-19, 5.75);
 trafficLight(-2.6, 3.45, -1); trafficLight(2.6, -3.45, 1);
-busStop(16, 4.9); bicycle(9.6, 5.95, .1); car(-14, -1.6);
+busStop(20.5, 4.9); bicycle(9.6, 5.95, .1);   // 정류장은 은행 앞 (약국 문을 가리지 않게, 여전히 서점 맞은편) car(-14, -1.6);
+// 늘어난 구간 (|x| 30~68): 가로수·가로등을 일정 간격으로, 광장 벤치, 신호등·주차된 차 몇 대
+for (const x of [-66, -44, 32, 52, 64]) tree(x, 4.0);
+for (const x of [-64, -51, 30, 44, 61]) tree(x, -4.0, .95);
+for (const x of [-56, -33, 36, 58]) streetlight(x, 3.5, -1);
+for (const x of [-62, -38, 26, 49]) streetlight(x, -3.5, 1);
+bench(-57, 12.4, 1); bench(-51, 12.4, 1); trashcan(-49.3, 12.6);
+trafficLight(-42.6, 3.45, -1); trafficLight(-37.4, -3.45, 1); trafficLight(37.4, 3.45, -1); trafficLight(42.6, -3.45, 1);
+car(-28, 1.6); car(48, -1.6); hydrant(34, 3.55);
 
 // =====================================================================
 // Maple Cafe (x -1~11, z -18.5~-6.6) — 들어갈 수 있는 건물
@@ -690,6 +723,8 @@ const AREAS = {
            spawn: {x: -65.6, z: 55.0, dir: Math.PI / 2}, out: {x: -21.5, z: 4.2, dir: Math.PI}},
   bar: {bounds: [53.5, 66.5, 49.5, 60.5], door: [0.85, 2.15, 6.1, 6.35], exit: [59.3, 60.7, 50.45, 50.95],
         spawn: {x: 59.0, z: 52.8, dir: .93}, out: {x: 1.5, z: 5.0, dir: Math.PI}},
+  pharmacy: {bounds: [69.5, 82.5, 49.5, 60.5], door: [13.45, 14.65, 6.1, 6.35], exit: [75.3, 76.7, 50.45, 50.95],
+             spawn: {x: 76, z: 51.8, dir: 0}, out: {x: 13.8, z: 4.6, dir: Math.PI}},
   stadium: {bounds: [-12, 12, -58, -43], door: [22.6, 24.0, -6.35, -6.1], exit: [-9.6, -9.0, -55.6, -53.8],
             spawn: {x: -6.5, z: -54.9, dir: Math.PI / 2, camYaw: -Math.PI / 2 + .4}, out: {x: 23.3, z: -4.9, dir: 0}},
 };
@@ -806,6 +841,49 @@ const extra = (look, x, z, ry) => { const p = makePerson(look); p.position.set(x
   const bulb = new THREE.MeshBasicMaterial({color: 0xffd9a0});
   [52.8, 55.1, 57.4].forEach(z => { cyl(.008, .008, 1.0, mat(0x111111), 63.0, SW + H - .5, z, 4); sphere(.09, bulb, 63.0, SW + H - 1.05, z); });
   [[62, 55], [57, 55]].forEach(([x, z]) => { const pl = new THREE.PointLight(0xffb36b, 7, 10, 2); pl.position.set(x, SW + 2.8, z); scene.add(pl); });
+}
+
+// ---------------------------------------------------------------- 약국: 거리의 PHARMACY 문 + 실내 (약사는 카운터 뒤)
+{
+  // 거리 쪽: 정면 그림의 문 자리에 실제 문과 녹십자 간판
+  box(1.1, 2.3, .08, mat(0x2f8a57, {roughness: .5}), 14.05, SW + 1.15, 6.57);
+  box(.5, 1.2, .02, mat(0xd6ecf7, {transparent: true, opacity: .5}), 14.05, SW + 1.5, 6.52);
+  const cross = new THREE.MeshStandardMaterial({color: 0x3fbf6a, emissive: 0x2fae5a, emissiveIntensity: .8});
+  box(.7, .22, .1, cross, 16.0, SW + 3.3, 6.5); box(.22, .7, .1, cross, 16.0, SW + 3.3, 6.5);
+  // 실내 (x 70~82, z 50~60): 북쪽 벽에 문, 남쪽에 카운터와 처방전 창구, 양옆과 가운데에 진열대
+  const X0 = 70, X1 = 82, Z0 = 50, Z1 = 60, H = 3.2;
+  const wallW = mat(0xf4f6f5, {roughness: .8}), shelfM = mat(0xe8ecea, {roughness: .6}), greenM = mat(0x2f8a57, {roughness: .6});
+  const {wall} = room({x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, wallM: wallW, ceilM: mat(0xfafafa), floorM: mat(0xd9dee0, {roughness: .7})});
+  wall(5.3, H, .2, X0 + 2.65, SW + H / 2, Z0 + .1); wall(5.3, H, .2, X1 - 2.65, SW + H / 2, Z0 + .1); wall(1.4, H - 2.4, .2, 76, SW + 2.4 + (H - 2.4) / 2, Z0 + .1);
+  rect(X0, 75.3, Z0, Z0 + .2); rect(76.7, X1, Z0, Z0 + .2);
+  camBlockers.push(box(1.3, 2.4, .05, greenM, 76, SW + 1.2, Z0 + .02));   // 문 (출구)
+  signBox([["EXIT", 72, 70]], .8, .28, 76, SW + 2.6, Z0 + .25, 4, "#c0392b", "#fff");
+  wall(X1 - X0, H, .2, (X0 + X1) / 2, SW + H / 2, Z1 - .1); rect(X0, X1, Z1 - .2, Z1);
+  wall(.2, H, Z1 - Z0, X0 + .1, SW + H / 2, (Z0 + Z1) / 2); rect(X0, X0 + .2, Z0, Z1);
+  wall(.2, H, Z1 - Z0, X1 - .1, SW + H / 2, (Z0 + Z1) / 2); rect(X1 - .2, X1, Z0, Z1);
+  // 카운터와 뒤 선반 (Ben은 카운터 뒤)
+  box(6, 1.05, .8, greenM, 76, SW + .53, 57.0); box(6.2, .06, .95, mat(0xf2f2ee), 76, SW + 1.08, 57.0); rect(73, 79, 56.6, 57.4);
+  box(.6, .4, .05, new THREE.MeshStandardMaterial({color: 0x1f3a4d, emissive: 0x2a6f99, emissiveIntensity: .7}), 77.4, SW + 1.35, 56.9).rotation.x = -.3;   // 계산대 화면
+  box(9, 2.2, .4, shelfM, 76, SW + 1.1, 59.6);
+  const boxC = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0x9b59b6, 0xe67e22, 0xecf0f1];
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 16; i++) box(.4, .32, .25, mat(boxC[(i + r * 3) % 7], {roughness: .6}), 71.9 + i * .52, SW + .35 + r * .5, 59.3).castShadow = false;
+  signBox([["PHARMACY", 60, 52], ["Prescriptions · Pick-up", 28, 102]], 3.2, .9, 76, SW + 2.6, Z1 - .45, 5, "#2f8a57", "#fff");
+  // 양옆 벽 진열대 + 가운데 진열대 두 줄 (통로 안내판)
+  const gondola = (x, z, len, label) => {
+    box(len, 1.5, .7, shelfM, x, SW + .75, z); rect(x - len / 2, x + len / 2, z - .35, z + .35);
+    for (let r = 0; r < 3; r++) for (let i = 0; i < Math.floor(len / .5); i++)
+      [-1, 1].forEach(s => box(.35, .3, .2, mat(boxC[(i * 2 + r + (s > 0 ? 3 : 0)) % 7], {roughness: .6}), x - len / 2 + .3 + i * .5, SW + .5 + r * .45, z + s * .3).castShadow = false);
+    signBox([[label, 46, 64]], 1.8, .4, x, SW + 2.0, z, [4, 5], "#ffffff", "#2f8a57");
+  };
+  gondola(73.6, 53.4, 3.6, "Cold & Flu"); gondola(78.4, 53.4, 3.6, "Pain Relief");
+  [[X0 + .45, "Vitamins"], [X1 - .45, "First Aid"]].forEach(([x, label]) => {
+    box(.6, 2.2, 6, shelfM, x, SW + 1.1, 54.5); rect(Math.min(x, x) - .3, x + .3, 51.5, 57.5);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 11; i++) box(.22, .3, .4, mat(boxC[(i + r) % 7], {roughness: .6}), x + (x < 76 ? .3 : -.3), SW + .4 + r * .5, 51.9 + i * .5).castShadow = false;
+    signBox([[label, 46, 64]], 1.6, .38, x + (x < 76 ? .35 : -.35), SW + 2.45, 54.5, 4, "#2f8a57", "#fff").rotation.y = x < 76 ? Math.PI / 2 : -Math.PI / 2;
+  });
+  for (let x = 72; x <= 80; x += 4) box(1.8, .04, .3, new THREE.MeshBasicMaterial({color: 0xffffff}), x, SW + H - .02, 55).castShadow = false;
+  const pl = new THREE.PointLight(0xf4fbff, 9, 12, 2); pl.position.set(76, SW + 2.6, 55); scene.add(pl);
+  extra({shirt: 0x8a6a9a, hair: 0x3b2416, skin: 0xf0d0b0, pants: 0x3a3a46}, 73.6, 52.2, Math.PI);   // 진열대를 보는 손님
 }
 
 // ---------------------------------------------------------------- 야구장: 북쪽 끝 게이트 + 관중석 통로
@@ -1106,7 +1184,7 @@ function alexReady() {
 }
 function spawnAlex() {
   const n = NPC.alex, sideZ = me.z < 0 ? -4.7 : 4.7;
-  const sx = clamp(me.x + (me.x > 0 ? -9 : 9), -22, 22);
+  const sx = clamp(me.x + (me.x > 0 ? -9 : 9), -66, 66);
   n.obj.position.set(sx, SW, sideZ); n.obj.visible = true; alex.state = "approach";
 }
 function updateAlex(dt) {
