@@ -4,6 +4,7 @@ import { useGameStore } from '../game/gameStore';
 export function ControlsHint() {
   const isExploring = useGameStore((state) => state.phase === 'EXPLORE');
   const isPointerLocked = useGameStore((state) => state.isPointerLocked);
+  const isPointerLockUnavailable = useGameStore((state) => state.isPointerLockUnavailable);
   if (!isExploring) {
     return null;
   }
@@ -17,8 +18,10 @@ export function ControlsHint() {
         <>
           마우스로 시점 회전 · 조준한 사물 클릭 시 카드 고정 · <kbd>Esc</kbd> 마우스 풀기
         </>
+      ) : isPointerLockUnavailable ? (
+        <>마우스를 누른 채 끌면 시점을 돌릴 수 있어요</>
       ) : (
-        <>화면을 클릭하면 마우스로 시점을 돌릴 수 있어요</>
+        <>화면을 클릭하면 마우스로 시점을 돌릴 수 있어요(누른 채 끌어도 돼요)</>
       )}
     </p>
   );

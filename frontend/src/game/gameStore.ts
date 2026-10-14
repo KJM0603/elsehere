@@ -42,6 +42,8 @@ interface GameState {
   cameraPitch: number;
   /** 마우스가 게임 화면에 잠겨 시점 회전에 쓰이는 중인지 */
   isPointerLocked: boolean;
+  /** 브라우저가 마우스 잠금을 거절했는지. 그러면 마우스를 누른 채 끌어서 시점을 돌린다. */
+  isPointerLockUnavailable: boolean;
   viewMode: ViewMode;
   /** 플레이어 근처에서 F키로 실행할 수 있는 상호작용 ID */
   nearbyInteractionId: string | null;
@@ -51,6 +53,7 @@ interface GameState {
   seatedAt: Seat | null;
   rotateCamera: (deltaYaw: number, deltaPitch: number) => void;
   setPointerLocked: (isLocked: boolean) => void;
+  markPointerLockUnavailable: () => void;
   toggleViewMode: () => void;
   sitDown: (seat: Seat) => void;
   standUp: () => void;
@@ -68,6 +71,7 @@ export const useGameStore = create<GameState>((set) => ({
   cameraYaw: 0,
   cameraPitch: DEFAULT_PITCHES.THIRD_PERSON,
   isPointerLocked: false,
+  isPointerLockUnavailable: false,
   viewMode: 'THIRD_PERSON',
   nearbyInteractionId: null,
   activeNpcId: null,
@@ -82,6 +86,7 @@ export const useGameStore = create<GameState>((set) => ({
       };
     }),
   setPointerLocked: (isLocked) => set({ isPointerLocked: isLocked }),
+  markPointerLockUnavailable: () => set({ isPointerLocked: false, isPointerLockUnavailable: true }),
   toggleViewMode: () =>
     set((state) => {
       const viewMode = state.viewMode === 'THIRD_PERSON' ? 'FIRST_PERSON' : 'THIRD_PERSON';
