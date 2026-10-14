@@ -679,8 +679,205 @@ const inCafe = (x, z) => x > CAFE.x0 + .3 && x < CAFE.x1 - .3 && z < CAFE.z1 - .
   });
 }
 
+// =====================================================================
+// 거리 밖의 공간: 지하철 객차, 바, 야구장 (2026-10-14 대화 종류 실험)
+// 마을 밖 먼 곳에 따로 지어 두고, 거리의 입구로 들어가면 그 공간으로 옮겨 간다 (출구로 나오면 입구 앞).
+// door: 거리에 있는 입구(밟으면 들어감) · exit: 공간 안의 출구 · spawn: 들어왔을 때 서는 곳 · out: 나왔을 때 서는 곳
+// =====================================================================
+const animators = [];   // 매 프레임 움직이는 것 (터널 불빛 등): f(dt, t)
+const AREAS = {
+  subway: {bounds: [-69, -51, 52.5, 57.5], door: [-22.2, -20.8, 5.3, 6.3], exit: [-67.6, -67.1, 54.4, 55.6],
+           spawn: {x: -65.6, z: 55.0, dir: Math.PI / 2}, out: {x: -21.5, z: 4.2, dir: Math.PI}},
+  bar: {bounds: [53.5, 66.5, 49.5, 60.5], door: [0.85, 2.15, 6.1, 6.35], exit: [59.3, 60.7, 50.45, 50.95],
+        spawn: {x: 59.0, z: 52.8, dir: .93}, out: {x: 1.5, z: 5.0, dir: Math.PI}},
+  stadium: {bounds: [-12, 12, -58, -43], door: [22.6, 24.0, -6.35, -6.1], exit: [-9.6, -9.0, -55.6, -53.8],
+            spawn: {x: -6.5, z: -54.9, dir: Math.PI / 2, camYaw: -Math.PI / 2 + .4}, out: {x: 23.3, z: -4.9, dir: 0}},
+};
+const inRect = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+const areaOf = (x, z) => Object.keys(AREAS).find(k => inRect(AREAS[k].bounds, x, z)) || "town";
+const rectCenter = r => ({x: (r[0] + r[1]) / 2, z: (r[2] + r[3]) / 2, portal: true});
+function room({x0, x1, z0, z1, h, wallM, ceilM, floorM}) {   // 벽 네 면(충돌·카메라 막힘) + 바닥 + 천장. 문 자리는 따로 뚫는다
+  const T = .2, wall = (w, hh, d, x, y, z) => { const b = box(w, hh, d, wallM, x, y, z); camBlockers.push(b); return b; };
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), floorM); fl.rotation.x = -Math.PI / 2;
+  fl.position.set((x0 + x1) / 2, SW + .004, (z0 + z1) / 2); fl.receiveShadow = true; scene.add(fl);
+  const c = box(x1 - x0, .1, z1 - z0, ceilM, (x0 + x1) / 2, SW + h + .05, (z0 + z1) / 2); c.castShadow = false; camBlockers.push(c);
+  return {wall, T};
+}
+function plankTex(base, line) {
+  return canvasTexture(512, 512, (g, w, h) => {
+    for (let y = 0; y < h; y += 32) { let x = -((y / 32) % 3) * 60;
+      while (x < w) { const len = 110 + ((x * 7 + y * 13) % 90), k = ((x * 31 + y * 17) % 24) - 12;
+        g.fillStyle = `rgb(${base[0] + k},${base[1] + k},${base[2] + k})`; g.fillRect(x, y, len, 32); g.fillStyle = line; g.fillRect(x, y, 2, 32); x += len; }
+      g.fillStyle = line; g.fillRect(0, y, w, 1.5); }
+  });
+}
+const extra = (look, x, z, ry) => { const p = makePerson(look); p.position.set(x, SW, z); p.rotation.y = ry; circle(x, z, .35); return p; };   // 말하지 않는 사람 (분위기)
+
+// ---------------------------------------------------------------- 지하철: 거리 입구 + 달리는 객차
+{
+  // 거리 입구 (남쪽 인도): 내려가는 계단처럼 보이는 어두운 바닥, 양옆 난간, 초록 표지 기둥
+  const dark = mat(0x22262b, {roughness: .9}), rail = mat(0x3d6b4f, {metalness: .5, roughness: .4});
+  box(1.9, .02, 1.3, dark, -21.5, SW + .01, 5.95).castShadow = false;
+  for (let i = 0; i < 6; i++) box(1.9, .015, .06, mat(0xc9b23a), -21.5, SW + .025, 5.35 + i * .22).castShadow = false;
+  [-22.5, -20.5].forEach(x => { box(.07, 1.0, 1.6, rail, x, SW + .5, 5.8); box(.1, .06, 1.7, rail, x, SW + 1.02, 5.8); rect(x - .08, x + .08, 5.0, 6.6); });
+  cyl(.06, .06, 2.6, rail, -22.7, SW + 1.3, 5.0, 10); sphere(.28, new THREE.MeshStandardMaterial({color: 0x3fae6a, emissive: 0x2f8a52, emissiveIntensity: .6}), -22.7, SW + 2.75, 5.0);
+  signBox([["SUBWAY", 64, 70]], 1.6, .45, -21.5, SW + 2.1, 6.5, 5, "#1f6b45", "#fff");
+  // 객차 (x -68~-52, z 53.5~56.5): 좌석은 양옆, 가운데 통로, 기둥, 손잡이, 창밖 터널
+  const X0 = -68, X1 = -52, Z0 = 53.5, Z1 = 56.5, H = 2.5, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
+  const panel = mat(0xdfe3e6, {roughness: .6}), steel = mat(0xb9c0c6, {metalness: .7, roughness: .3});
+  const {wall} = room({x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, wallM: panel, ceilM: mat(0xeef1f3), floorM: mat(0x5b6168, {roughness: .9})});
+  const tunnel = canvasTexture(512, 64, (g, w, h) => {
+    g.fillStyle = "#0d1014"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(255,214,130,.9)"; g.fillRect(i * 86 + 20, 26, 22, 8); }
+    g.fillStyle = "#1b2026"; g.fillRect(0, 50, w, 14);
+  });
+  tunnel.wrapS = THREE.RepeatWrapping; tunnel.repeat.set(2, 1);
+  animators.push(dt => { tunnel.offset.x += dt * 1.6; });   // 창밖 불빛이 지나간다 (달리는 열차)
+  const glass = new THREE.MeshBasicMaterial({map: tunnel});
+  [Z0 + .1, Z1 - .1].forEach((z, side) => {
+    wall(X1 - X0, .95, .2, cx, SW + .47, z); wall(X1 - X0, .6, .2, cx, SW + H - .3, z);   // 창 아래·위
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, .95), glass);
+    win.position.set(cx, SW + 1.42, z + (side ? -.11 : .11)); win.rotation.y = side ? Math.PI : 0; scene.add(win);
+    rect(X0, X1, side ? Z1 - .2 : Z0, side ? Z1 : Z0 + .2);
+    [-64, -56].forEach(dx => box(1.3, H - .05, .05, steel, dx, SW + H / 2, z + (side ? -.12 : .12)));   // 닫힌 문
+    // 노선도
+    const map = signTex([["MAPLE LINE   Park St  ─  Main St  ─  ◉ City Hall  ─  Riverside", 30, 64]], "#f6f6f2", "#1f3b63", 1024, 96);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .38), new THREE.MeshBasicMaterial({map}));
+    m.position.set(-60, SW + 2.1, z + (side ? -.12 : .12)); m.rotation.y = side ? Math.PI : 0; scene.add(m);
+  });
+  wall(.15, H, Z1 - Z0, X1 - .07, SW + H / 2, cz); rect(X1 - .15, X1, Z0, Z1);
+  wall(.15, H, .9, X0 + .07, SW + H / 2, Z0 + .45); wall(.15, H, .9, X0 + .07, SW + H / 2, Z1 - .45); wall(.15, .5, 1.2, X0 + .07, SW + H - .25, cz);
+  rect(X0, X0 + .15, Z0, Z0 + .9); rect(X0, X0 + .15, Z1 - .9, Z1);
+  camBlockers.push(box(.04, H - .45, 1.15, mat(0x2b3138), X0 + .02, SW + (H - .45) / 2, cz));   // 끝 문 (출구): 카메라가 밖으로 나가지 않게
+  signBox([["EXIT", 72, 70]], .9, .3, X0 + .2, SW + 2.2, cz, 4, "#c0392b", "#fff").rotation.y = Math.PI / 2;
+  const seatM = mat(0x2f5f9e, {roughness: .6});
+  [[-67.6, -64.8], [-63.2, -56.8], [-55.2, -52.4]].forEach(([a, b]) => [Z0 + .45, Z1 - .45].forEach(z => {
+    box(b - a, .1, .5, seatM, (a + b) / 2, SW + .45, z); box(b - a, .45, .08, seatM, (a + b) / 2, SW + .7, z + (z < cz ? -.22 : .22));
+    box(b - a, .4, .45, steel, (a + b) / 2, SW + .2, z); rect(a, b, Math.min(z, z) - .25, z + .25);
+  }));
+  [-62, -58, -54.5].forEach(x => { cyl(.035, .035, H, steel, x, SW + H / 2, cz, 10); circle(x, cz, .08); });
+  [cz - .6, cz + .6].forEach(z => { const r = cyl(.025, .025, X1 - X0, steel, cx, SW + 2.05, z, 8); r.rotation.z = Math.PI / 2; });
+  for (let x = -66; x <= -54; x += 3) box(1.6, .04, .25, new THREE.MeshBasicMaterial({color: 0xf4fbff}), x, SW + H - .02, cz).castShadow = false;
+  [-63, -57].forEach(x => { const pl = new THREE.PointLight(0xeaf6ff, 6, 9, 2); pl.position.set(x, SW + 2.2, cz); scene.add(pl); });
+  extra({shirt: 0x6b7a3a, hair: 0x1d1a17, skin: 0xd9a882, pants: 0x2b2f38}, -55.6, Z0 + .75, 0);
+  extra({shirt: 0xb05a3c, hair: 0x8a6a4a, skin: 0xf0d0b0, pants: 0x3a3a46}, -57.2, Z1 - .75, Math.PI);
+}
+
+// ---------------------------------------------------------------- 바: 거리의 벽돌 건물 문 + 실내
+{
+  // 거리 쪽 (남쪽 벽돌 건물 x -4~7): 문, 간판, 벽등
+  box(1.2, 2.3, .08, mat(0x3b2418, {roughness: .6}), 1.5, SW + 1.15, 6.57);
+  box(.06, .06, .06, mat(0xd9b46a, {metalness: .8}), 1.95, SW + 1.1, 6.52);
+  signBox([["THE MAPLE LEAF", 52, 58], ["BAR · GRILL", 30, 104]], 3.2, .9, 1.5, SW + 3.0, 6.5, 5, "#2a1a12", "#f2c27a");
+  const lampM = new THREE.MeshStandardMaterial({color: 0xffd28a, emissive: 0xffb050, emissiveIntensity: 1.2});
+  [0.6, 2.4].forEach(x => sphere(.1, lampM, x, SW + 2.5, 6.45));
+  // 실내 (x 54~66, z 50~60): 북쪽 벽에 문, 동쪽에 바 카운터, 서쪽에 테이블
+  const X0 = 54, X1 = 66, Z0 = 50, Z1 = 60, H = 3.4;
+  const brick = mat(0x6a3a2a, {roughness: .9}), green = mat(0x2f4a3d, {roughness: .8}), woodD = mat(0x4a2e1e, {roughness: .6}), woodL = mat(0x8a5a36, {roughness: .5});
+  const {wall} = room({x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, wallM: brick, ceilM: mat(0x2a1f1a),
+                       floorM: mat(0xffffff, {map: plankTex([92, 60, 40], "rgba(30,18,10,.6)"), roughness: .7})});
+  wall(5.3, H, .2, X0 + 2.65, SW + H / 2, Z0 + .1); wall(5.3, H, .2, X1 - 2.65, SW + H / 2, Z0 + .1); wall(1.4, H - 2.4, .2, 60, SW + 2.4 + (H - 2.4) / 2, Z0 + .1);
+  rect(X0, 59.3, Z0, Z0 + .2); rect(60.7, X1, Z0, Z0 + .2);
+  camBlockers.push(box(1.3, 2.4, .05, mat(0x3b2418), 60, SW + 1.2, Z0 + .02));   // 문 (출구)
+  signBox([["EXIT", 72, 70]], .8, .28, 60, SW + 2.6, Z0 + .25, 4, "#c0392b", "#fff");
+  wall(X1 - X0, H, .2, (X0 + X1) / 2, SW + H / 2, Z1 - .1); rect(X0, X1, Z1 - .2, Z1);
+  wall(.2, H, Z1 - Z0, X0 + .1, SW + H / 2, (Z0 + Z1) / 2); rect(X0, X0 + .2, Z0, Z1);
+  wall(.2, H, Z1 - Z0, X1 - .1, SW + H / 2, (Z0 + Z1) / 2); rect(X1 - .2, X1, Z0, Z1);
+  box(.05, 1.1, Z1 - Z0 - .4, green, X0 + .23, SW + .55, (Z0 + Z1) / 2); box(X1 - X0 - .4, 1.1, .05, green, (X0 + X1) / 2, SW + .55, Z1 - .23);   // 아래 벽판
+  // 바 카운터와 뒤 선반
+  box(.8, 1.1, 5.8, woodD, 64.0, SW + .55, 55.1); box(1.0, .08, 6.0, woodL, 64.0, SW + 1.14, 55.1); rect(63.6, 64.4, 52.2, 58.0);
+  box(.5, .9, 7, woodD, 65.65, SW + .45, 55); [1.5, 2.1].forEach(y => box(.35, .05, 7, woodL, 65.7, SW + y, 55));
+  const bottleC = [0x3f7a3a, 0x8a4a1a, 0xd9c27a, 0x2f4a7a, 0x9a2f3a, 0xe8e0d0];
+  for (let i = 0; i < 26; i++) { const y = i < 13 ? 1.5 : 2.1, z = 51.9 + (i % 13) * .52;
+    cyl(.06, .07, .32, new THREE.MeshStandardMaterial({color: bottleC[i % 6], roughness: .2, transparent: true, opacity: .85}), 65.7, SW + y + .19, z, 10); }
+  [[63.0, 52.8], [63.0, 54.3], [63.0, 57.2]].forEach(([x, z]) => { cyl(.22, .22, .07, woodL, x, SW + .75, z, 16); cyl(.04, .04, .72, metal, x, SW + .38, z, 8); circle(x, z, .26); });
+  extra({shirt: 0x1f1f24, hair: 0x2b1d14, skin: 0xe0b48f, pants: 0x1f1f24, apron: true}, 65.0, 55.0, -Math.PI / 2);   // 바텐더
+  // 테이블 손님
+  [[56.6, 53.2], [56.6, 57.3]].forEach(([x, z], k) => {
+    cyl(.6, .6, .05, woodL, x, SW + .76, z, 24); cyl(.05, .05, .74, metal, x, SW + .38, z, 8); circle(x, z, .65);
+    cyl(.07, .06, .16, new THREE.MeshStandardMaterial({color: 0xd9a13a, transparent: true, opacity: .8}), x + .2, SW + .86, z, 10);
+    if (k === 1) { extra({shirt: 0x5a7a9a, hair: 0x6b4a2a, skin: 0xf2d1b3}, x - .9, z, Math.PI / 2); extra({shirt: 0x9a5a7a, hair: 0x1f1a17, skin: 0xd9a882}, x + .9, z, -Math.PI / 2); }
+  });
+  // 네온 간판, 퀴즈의 밤 칠판, 조명
+  const neon = canvasTexture(512, 128, (g, w, h) => { g.fillStyle = "#1a0f0c"; g.fillRect(0, 0, w, h); g.font = "bold 64px Pretendard, sans-serif";
+    g.textAlign = "center"; g.shadowColor = "#ff8a3d"; g.shadowBlur = 24; g.fillStyle = "#ffd0a0"; g.fillText("The Maple Leaf", w / 2, 84); });
+  const nm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .8), new THREE.MeshBasicMaterial({map: neon})); nm.position.set(X0 + .22, SW + 2.3, 55); nm.rotation.y = Math.PI / 2; scene.add(nm);
+  signBox([["TRIVIA NIGHT", 50, 50], ["Thursday 8 PM · Teams of 4", 28, 100]], 2.4, 1.2, 58, SW + 1.9, Z1 - .25, 5, "#1e2a24", "#f3efe2");
+  const bulb = new THREE.MeshBasicMaterial({color: 0xffd9a0});
+  [52.8, 55.1, 57.4].forEach(z => { cyl(.008, .008, 1.0, mat(0x111111), 63.0, SW + H - .5, z, 4); sphere(.09, bulb, 63.0, SW + H - 1.05, z); });
+  [[62, 55], [57, 55]].forEach(([x, z]) => { const pl = new THREE.PointLight(0xffb36b, 7, 10, 2); pl.position.set(x, SW + 2.8, z); scene.add(pl); });
+}
+
+// ---------------------------------------------------------------- 야구장: 북쪽 끝 게이트 + 관중석 통로
+{
+  // 거리 쪽 (북쪽 벽돌 건물 x 22~36): 게이트
+  const navy = mat(0x1f2d4a, {roughness: .6});
+  box(1.6, 2.6, .1, mat(0x1a1d22), 23.3, SW + 1.3, -6.58); [22.4, 24.2].forEach(x => box(.25, 3.0, .3, navy, x, SW + 1.5, -6.5));
+  signBox([["BALLPARK", 60, 56], ["Hawks vs Bears · Today", 28, 104]], 2.6, .9, 23.3, SW + 3.4, -6.45, 4, "#1f2d4a", "#f2c94c");
+  // 관중석 통로 (x -10~10, z -56~-53.4): 앞은 난간과 경기장, 뒤는 계단식 관중석
+  const concrete = mat(0x9a9a94, {roughness: .95});
+  const walk = new THREE.Mesh(new THREE.PlaneGeometry(20, 3), concrete); walk.rotation.x = -Math.PI / 2; walk.position.set(0, SW + .004, -54.7); walk.receiveShadow = true; scene.add(walk);
+  box(20, .9, .12, mat(0x1f4a2f), 0, SW + .45, -56.2); cyl(.03, .03, 20, metal, 0, SW + 1.05, -56.2, 8).rotation.z = Math.PI / 2; rect(-10, 10, -56.35, -56.05);
+  rect(-10.4, -10.0, -56.3, -53.2); rect(10, 10.4, -56.3, -53.2);
+  camBlockers.push(box(.4, 2.6, 3.1, concrete, -10.2, SW + 1.3, -54.7), box(.4, 2.6, 3.1, concrete, 10.2, SW + 1.3, -54.7));
+  box(.05, 2.1, 1.6, mat(0x15181c), -9.98, SW + 1.05, -54.7);   // 출구 통로
+  signBox([["EXIT", 72, 70]], .9, .3, -9.9, SW + 2.35, -54.7, 4, "#c0392b", "#fff").rotation.y = Math.PI / 2;
+  // 계단식 관중석 + 관중 (InstancedMesh: 수백 명을 가볍게)
+  const tierM = mat(0x8e8f8a, {roughness: .95}), seatCol = [0x2f5f9e, 0xc0392b];
+  const rows = 8, perRow = 40, seats = [];
+  for (let k = 0; k < rows; k++) {
+    const z = -52.8 + k * 1.0, y = (k + 1) * .45;
+    const t = box(64, y, 1.0, tierM, 0, SW + y / 2, z); camBlockers.push(t);
+    for (let i = 0; i < perRow; i++) seats.push({x: -31 + i * 1.6, y: SW + y, z: z - .15, k});
+  }
+  rect(-32, 32, -53.3, -44);
+  // 관중석 뒤 벽과 지붕: 뒤에 있는 마을 건물이 보이지 않게
+  const navyW = mat(0x1f2d4a, {roughness: .8});
+  camBlockers.push(box(66, 10, .6, navyW, 0, 5, -44.2), box(66, .4, 6, navyW, 0, 10, -46.5));
+  [-24, -8, 8, 24].forEach(x => box(.4, 10, .4, mat(0xd9dde2, {metalness: .5}), x, 5, -49.2));
+  const seatMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .35, .45), mat(0xffffff), seats.length);
+  const bodyMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.2, .35, 4, 8), mat(0xffffff, {roughness: .8}), seats.length);
+  const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.17, 10, 8), mat(0xffffff, {roughness: .6}), seats.length);
+  const m4 = new THREE.Matrix4(), col = new THREE.Color(), shirts = [0xc0392b, 0xc0392b, 0xf4f4f0, 0x1f2d4a, 0xd98c2b, 0x3a7bd5], skins = [0xf2d1b3, 0xe0b48f, 0xc98e66, 0x8d5a3b];
+  let n = 0;
+  seats.forEach((s, i) => {
+    m4.makeTranslation(s.x, s.y + .17, s.z); seatMesh.setMatrixAt(i, m4); seatMesh.setColorAt(i, col.setHex(seatCol[s.k % 2]));
+    const empty = (s.k < 2 && s.x > -9 && s.x < 9) || ((i * 7919) % 10) < 3;   // 통로 가까운 앞줄은 비움
+    if (empty) return;
+    m4.makeTranslation(s.x, s.y + .65, s.z); bodyMesh.setMatrixAt(n, m4); bodyMesh.setColorAt(n, col.setHex(shirts[(i * 31) % shirts.length]));
+    m4.makeTranslation(s.x, s.y + 1.12, s.z); headMesh.setMatrixAt(n, m4); headMesh.setColorAt(n, col.setHex(skins[(i * 17) % skins.length])); n++;
+  });
+  bodyMesh.count = headMesh.count = n;
+  [seatMesh, bodyMesh, headMesh].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+  animators.push((dt, t) => { headMesh.position.y = Math.max(0, Math.sin(t * 3)) * .03; bodyMesh.position.y = headMesh.position.y; });   // 들썩이는 관중
+  // 경기장: 잔디(줄무늬), 내야 흙, 베이스, 마운드, 파울 라인, 외야 펜스, 전광판
+  const grass = canvasTexture(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#4f8f3f" : "#5ea04a"; g.fillRect(0, i * 32, w, 32); } });
+  grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(1, 4);
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(76, 42), mat(0xffffff, {map: grass, roughness: 1})); field.rotation.x = -Math.PI / 2; field.position.set(0, .01, -79); field.receiveShadow = true; scene.add(field);
+  const dirt = mat(0xb5835a, {roughness: 1}), chalk = new THREE.MeshBasicMaterial({color: 0xf8f8f4});
+  const HOME = {x: 0, z: -60}, D = 9.2, MID = {x: 0, z: -60 - D};
+  const inf = new THREE.Mesh(new THREE.PlaneGeometry(D * 1.6, D * 1.6), dirt); inf.rotation.set(-Math.PI / 2, 0, Math.PI / 4); inf.position.set(MID.x, .02, MID.z); inf.receiveShadow = true; scene.add(inf);
+  const inGrass = new THREE.Mesh(new THREE.PlaneGeometry(D * 1.1, D * 1.1), mat(0x5ea04a, {roughness: 1})); inGrass.rotation.set(-Math.PI / 2, 0, Math.PI / 4); inGrass.position.set(MID.x, .03, MID.z); scene.add(inGrass);
+  cyl(1.4, 1.6, .2, dirt, MID.x, .1, MID.z, 24); box(.5, .05, .5, chalk, HOME.x, .05, HOME.z);
+  [[D, -60 - D], [0, -60 - 2 * D], [-D, -60 - D]].forEach(([x, z]) => box(.45, .1, .45, chalk, x, .07, z));
+  [1, -1].forEach(s => { const l = box(.1, .02, 40, chalk, s * 14.1, .04, -74.1); l.rotation.y = -s * Math.PI / 4; l.castShadow = false; });
+  box(76, 3, .5, mat(0x1f4a2f), 0, 1.5, -99.8); [-20, 0, 20].forEach((x, i) => signBox([[["MAPLE BANK", "HOT DOGS $6", "GO HAWKS!"][i], 56, 74]], 8, 1.6, x, 1.6, -99.5, 4, ["#1f2d3d", "#c0392b", "#f2c94c"][i], ["#e7d29a", "#fff", "#1f2d4a"][i]));
+  [-36, 36].forEach(x => cyl(.15, .15, 12, mat(0xf2c94c), x, 6, -99, 10));
+  const score = canvasTexture(1024, 448, (g, w, h) => { g.fillStyle = "#101418"; g.fillRect(0, 0, w, h); g.textAlign = "left"; g.fillStyle = "#f2c94c"; g.font = "bold 72px Pretendard, sans-serif";
+    g.fillText("HAWKS", 70, 150); g.fillText("BEARS", 70, 290); g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText("3", 600, 150); g.fillText("2", 600, 290);
+    g.fillStyle = "#9ad"; g.font = "bold 52px Pretendard, sans-serif"; g.fillText("INNING 7", 950, 150); g.fillText("OUT 2", 950, 290);
+    g.fillStyle = "#f2c94c"; g.textAlign = "center"; g.font = "40px Pretendard, sans-serif"; g.fillText("MAPLE TOWN BALLPARK", w / 2, 400); });
+  const sb = new THREE.Mesh(new THREE.PlaneGeometry(16, 7), new THREE.MeshBasicMaterial({map: score})); sb.position.set(0, 9, -100); scene.add(sb);
+  box(16.6, 7.6, .4, mat(0x2a2f36), 0, 9, -100.25); [-6, 6].forEach(x => box(.5, 6, .5, mat(0x2a2f36), x, 3, -100.2));
+  // 선수 (말하지 않음)
+  const home = {shirt: 0xf4f4f0, hair: 0x2b1d14, pants: 0xf4f4f0}, away = {shirt: 0x5a3a2a, hair: 0x1f1a17, pants: 0x8a8a8a};
+  [[MID.x, MID.z, 0, home], [D - 1.5, -60 - D + 1, Math.PI * .25, home], [-D + 1.5, -60 - D + 1, -Math.PI * .25, home], [3, -60 - 2 * D + 1.5, 0, home],
+   [0, -88, 0, home], [-14, -84, Math.PI * .15, home], [14, -84, -Math.PI * .15, home], [0, -58.8, Math.PI, home], [-.9, -59.8, Math.PI / 2, away]]
+    .forEach(([x, z, r, look]) => { const p = makePerson(look); p.position.set(x, .02, z); p.rotation.y = r; });
+}
+
 // 바닥 클릭용
-const clickPlane = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({visible: false}));
+const clickPlane =new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({visible: false}));
 clickPlane.rotation.x = -Math.PI / 2; clickPlane.position.y = .05; scene.add(clickPlane);
 const targetRing = new THREE.Mesh(new THREE.RingGeometry(.18, .27, 24), new THREE.MeshBasicMaterial({color: 0xd1773c, transparent: true, opacity: .85}));
 targetRing.rotation.x = -Math.PI / 2; targetRing.visible = false; scene.add(targetRing);
@@ -783,11 +980,30 @@ function blocked(x, z) {
   return false;
 }
 const DOOR_OUT = {x: 5, z: -5.6}, DOOR_IN = {x: 5, z: -7.9};
-function goTo(x, z, talkTo = null) {   // 카페 안팎을 오가면 문을 거쳐 간다
-  const path = [], from = inCafe(me.x, me.z), to = inCafe(x, z);
-  if (from !== to) path.push(...(from ? [DOOR_IN, DOOR_OUT] : [DOOR_OUT, DOOR_IN]));
+function goTo(x, z, talkTo = null) {   // 카페 안팎을 오가면 문을 거쳐 가고, 다른 공간(지하철·바·야구장)이면 출구·입구를 거쳐 간다
+  const path = [], fromA = areaOf(me.x, me.z), toA = areaOf(x, z);
+  let from = fromA === "town" && inCafe(me.x, me.z);
+  const to = toA === "town" && inCafe(x, z);
+  if (fromA !== toA && fromA !== "town") path.push(rectCenter(AREAS[fromA].exit));
+  if (from !== to && (toA === "town" || from)) path.push(...(from ? [DOOR_IN, DOOR_OUT] : [DOOR_OUT, DOOR_IN]));
+  if (fromA !== toA && toA !== "town") path.push(rectCenter(AREAS[toA].door));
   path.push({x, z});
   me.path = path.map(p => ({...p})); me.talkTo = talkTo; me.pathSteps = 0;
+}
+const fadeEl = Object.assign(document.createElement("div"), {style: "position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40"});
+document.body.appendChild(fadeEl);
+function teleport(p) {
+  Object.assign(me, {x: p.x, z: p.z, dir: p.dir}); cam.yaw = p.camYaw ?? p.dir + Math.PI; cam.ready = false;
+  while (me.path?.[0]?.portal) me.path.shift();   // 지나온 입구 지점은 버리고 남은 길(상대 앞까지)은 이어 감
+  if (me.path && !me.path.length) me.path = null;
+  fadeEl.style.transition = "none"; fadeEl.style.opacity = 1;
+  void fadeEl.offsetWidth;   // 검게 한 상태를 먼저 그리게 한 뒤 밝아지게 (다음 프레임을 기다리면 탭이 숨겨졌을 때 검은 화면이 남았다)
+  fadeEl.style.transition = "opacity .35s"; fadeEl.style.opacity = 0;
+}
+function checkPortals() {
+  const a = areaOf(me.x, me.z);
+  if (a === "town") { for (const k in AREAS) if (inRect(AREAS[k].door, me.x, me.z)) return teleport(AREAS[k].spawn); }
+  else if (inRect(AREAS[a].exit, me.x, me.z)) teleport(AREAS[a].out);
 }
 function camYawVec() { return [-Math.sin(cam.yaw), -Math.cos(cam.yaw)]; }   // 카메라가 보는 방향 (xz)
 function step(dt) {
@@ -812,6 +1028,7 @@ function step(dt) {
       const a = base + off * (me.side || 1), nx = me.x + Math.cos(a) * Math.min(sp, d), nz = me.z + Math.sin(a) * Math.min(sp, d);
       if (!blocked(nx, nz)) { if (off) me.side = Math.sign(off) * (me.side || 1); me.x = nx; me.z = nz; me.dir = Math.atan2(Math.cos(a), Math.sin(a)); me.moving = true; break; }
     }
+    if (me.moving) checkPortals();
     if (!me.moving || ++me.pathSteps > 2400) me.path = null;
     return;
   }
@@ -821,9 +1038,11 @@ function step(dt) {
   if (!blocked(me.x + dx, me.z)) me.x += dx;
   if (!blocked(me.x, me.z + dz)) me.z += dz;
   me.moving = me.x !== ox || me.z !== oz;
+  if (me.moving) checkPortals();
 }
 function dist(id) { const p = NPC[id].obj.position; return Math.hypot(me.x - p.x, me.z - p.z); }
-function near(id) { const n = NPC[id]; return n.obj.visible && dist(id) < n.reach && inCafe(me.x, me.z) === inCafe(n.obj.position.x, n.obj.position.z); }
+function near(id) { const n = NPC[id], p = n.obj.position;
+  return n.obj.visible && dist(id) < n.reach && areaOf(me.x, me.z) === areaOf(p.x, p.z) && inCafe(me.x, me.z) === inCafe(p.x, p.z); }
 function nearestNpc() {
   let best = null, bd = 1e9;
   for (const id of Object.keys(NPC)) if (near(id) && dist(id) < bd && !(id === "alex" && alex.state !== "idle_near")) { best = id; bd = dist(id); }
@@ -850,9 +1069,15 @@ function updateCamera(dt) {
   } else {
     const target = new THREE.Vector3(me.x, gy + 1.45, me.z);
     const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
-    ray.set(target, dir); ray.far = cam.dist;
-    const hit = ray.intersectObjects(camBlockers, false)[0];
-    const d = hit ? Math.max(.5, hit.distance - .3) : cam.dist;
+    // 광선 세 개(가운데·조금 위·조금 아래) 중 가장 가까운 벽까지: 문틀 같은 얇은 틈으로 카메라가 빠져나가지 않게 (2026-10-14 지하철 문 위 5cm 틈)
+    if (!cam.ready) scene.updateMatrixWorld();   // 첫 프레임·순간 이동 직후: 벽 위치가 계산되기 전에 광선을 쏘면 카메라가 밖에서 시작한다
+    let near = cam.dist;
+    for (const oy of [0, .25, -.25]) {
+      ray.set(target.clone().setY(target.y + oy), dir); ray.far = cam.dist;
+      const hit = ray.intersectObjects(camBlockers, false)[0];
+      if (hit) near = Math.min(near, hit.distance);
+    }
+    const d = near < cam.dist ? Math.max(.5, near - .3) : cam.dist;
     wantPos = target.clone().add(dir.multiplyScalar(d)); wantLook = target;
   }
   if (!cam.ready) { cam.pos.copy(wantPos); cam.look.copy(wantLook); cam.ready = true; }
@@ -887,12 +1112,12 @@ function spawnAlex() {
 function updateAlex(dt) {
   const n = NPC.alex, p = n.obj.position;
   if (alex.state === "idle") {
-    if (!S.talk && !modalOpen() && S.playT - S.lastTalkEnd > 4 && !inCafe(me.x, me.z) && alexReady()) spawnAlex();
+    if (!S.talk && !modalOpen() && S.playT - S.lastTalkEnd > 4 && areaOf(me.x, me.z) === "town" && !inCafe(me.x, me.z) && alexReady()) spawnAlex();
     return;
   }
   if (alex.state === "approach") {
     const tx = me.x - p.x, tz = me.z - p.z, d = Math.hypot(tx, tz);
-    if (inCafe(me.x, me.z)) { alex.state = "leave"; alex.leaveT = 0; return; }
+    if (inCafe(me.x, me.z) || areaOf(me.x, me.z) !== "town") { alex.state = "leave"; alex.leaveT = 0; return; }
     if (d > 2.4) { const sp = Math.min(2.6 * dt, d - 2.3); p.x += tx / d * sp; p.z += tz / d * sp; n.dir = Math.atan2(tx, tz); n.walking = true; }
     else { n.walking = false; alex.state = "idle_near"; bubble("alex", "Excuse me!"); speak("Excuse me!", "alex");
            me.path = null; Object.keys(keys).forEach(k => keys[k] = false); setTimeout(() => { if (!S.talk) openTalk("alex"); }, 900); }
@@ -926,6 +1151,7 @@ function frame() {
   acc += dt;
   while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
   updateAlex(dt);
+  for (const f of animators) f(dt, t);
   const gy = groundY(me.x, me.z);
   player.position.set(me.x, gy, me.z);
   let want = me.dir;
@@ -938,7 +1164,7 @@ function frame() {
     const face = (S.talk?.id === id || nearId === id || (id === "alex" && alex.state === "idle_near")) ? Math.atan2(me.x - p.x, me.z - p.z) : n.dir;
     let dd = face - n.obj.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); n.obj.rotation.y += dd * (1 - Math.exp(-dt * 6));
     animatePerson(n.obj, t, !!n.walking, voice.npc === id, p.x);
-    const vis = n.obj.visible && !S.talk;
+    const vis = n.obj.visible && !S.talk && areaOf(p.x, p.z) === areaOf(me.x, me.z);   // 다른 공간에 있는 사람의 이름표는 벽 너머로 보이지 않게
     n.ui.tag.visible = vis; n.ui.prompt.visible = vis && nearId === id;
     n.ui.bubble.visible = vis && !!n.bubbleUntil && performance.now() < n.bubbleUntil;
     const sc = S.world?.scenarios[S.world.npcs[id]?.scenario];
@@ -954,6 +1180,7 @@ function frame() {
   // 그림자 영역이 나를 따라오게
   sun.position.set(me.x - 14, 26, me.z + 10); sun.target.position.set(me.x, 0, me.z);
   updateCamera(dt);
+  if (window.dbgEl) dbgEl.textContent = `me ${me.x.toFixed(1)},${me.z.toFixed(1)} yaw ${cam.yaw.toFixed(2)} cam ${camera.position.toArray().map(v => v.toFixed(1))} area ${areaOf(me.x, me.z)}`;
   renderer.render(scene, camera); labelRenderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1079,12 +1306,15 @@ document.addEventListener("visibilitychange", releaseKeys);
 // 음성 출력: 서버 Kokoro(tts_server.py)가 켜져 있으면 그걸로, 아니면 브라우저 TTS. ?browsertts로 브라우저 강제
 // =====================================================================
 const voice = {npc: null, pending: 0};
-const kq = {gen: 0, chain: Promise.resolve(), audio: null, active: 0, slow: 0, off: false};   // Kokoro 재생 줄
-const KOKORO_WAIT_MS = 2500;   // 이 안에 음성이 안 오면 그 조각은 브라우저 TTS로 (배터리 모드 노트북에서 한 문장 6초+ 걸린 적 있음)
-const useKokoro = () => S.world?.tts === "kokoro" && !kq.off && !qp.has("browsertts");
+const kq = {gen: 0, chain: Promise.resolve(), audio: null, active: 0, slow: 0, offUntil: 0};   // Kokoro 재생 줄
+// 한 대답 안에서 Kokoro와 브라우저 음성을 섞지 않는다: 늦은 조각은 기다리고(자막은 이미 보임), 끝내 안 오면 그 조각만 자막으로.
+// 2026-10-14: 조각마다 2.5초 안에 안 오면 브라우저 음성으로 바꿨더니, 같은 PC의 3D 화면 때문에 합성이 느려진 날 로봇 음성이 섞여 "극혐" 평가
+const KOKORO_WAIT_MS = 10000;
+const kokoroOn = () => S.world?.tts === "kokoro" && !qp.has("browsertts");   // Kokoro 서버를 쓰는 세션 (브라우저 음성은 Kokoro가 아예 없을 때만)
+const useKokoro = () => kokoroOn() && performance.now() > kq.offUntil;
 function speak(text, who, queue = false) {   // who: npc id 또는 "model"(모범 발화)
   if (!text || (who !== "model" && !S.ttsOn)) return;
-  if (useKokoro()) speakKokoro(text, who, queue); else speakBrowser(text, who, queue);
+  if (useKokoro()) speakKokoro(text, who, queue); else if (!kokoroOn()) speakBrowser(text, who, queue);   // Kokoro가 잠깐 쉬는 동안은 자막만
 }
 // 조각마다 바로 합성을 요청해 두고(앞 조각이 재생되는 동안 다음 조각이 만들어짐), 재생은 순서대로.
 // 합성이 실패한 조각은 브라우저 TTS로 읽는다
@@ -1100,12 +1330,12 @@ function speakKokoro(text, who, queue) {
     .then(b => { clearTimeout(timer); kq.slow = 0; markTts("readyAt"); return URL.createObjectURL(b); })
     .catch(e => {
       clearTimeout(timer);
-      if (++kq.slow >= 2 && !kq.off) { kq.off = true; toast("서버 음성이 느려서 이번 세션은 브라우저 음성으로 읽어요.", 4000); }
+      if (++kq.slow >= 3) { kq.slow = 0; kq.offUntil = performance.now() + 30000; toast("음성 서버가 느려서 30초 동안 자막만 보여 줘요.", 4000); }
       markTts("fallbackAt"); throw e;
     });
   kq.chain = kq.chain.then(async () => {
     let url;
-    try { url = await ready; } catch { if (gen === kq.gen) speakBrowser(text, who, true); return; }
+    try { url = await ready; } catch { return; }   // 이 조각은 자막만 (로봇 음성을 섞지 않음)
     if (gen !== kq.gen) { URL.revokeObjectURL(url); return; }
     await new Promise(res => { const a = new Audio(url); kq.audio = a; a.onended = a.onerror = res; a.onplaying = () => markTts("playAt"); a.play().catch(res); });
     URL.revokeObjectURL(url); kq.audio = null;
@@ -1526,6 +1756,10 @@ try {
   for (const [id, n] of Object.entries(NPC)) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}</small>`; }
   const tp = qp.get("at");   // 확인용: ?at=cafe 면 카페 카운터 앞에서 시작
   if (tp === "cafe") Object.assign(me, {x: 5.5, z: -13.5, dir: Math.PI}), cam.yaw = 0;
+  if (AREAS[tp]) teleport(AREAS[tp].spawn);
+  if (AREAS[tp?.replace(/_out$/, "")] && tp.endsWith("_out")) teleport({...AREAS[tp.slice(0, -4)].out, dir: AREAS[tp.slice(0, -4)].out.dir + Math.PI});   // 확인용: 입구를 바라보며 시작
+  if (qp.has("debug")) window.dbg = {me, cam, camera, camBlockers, AREAS, areaOf, player};   // 확인용
+  if (qp.has("debug")) { window.dbgEl = Object.assign(document.createElement("div"), {style: "position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#000a;color:#fff;font:14px monospace;padding:4px 8px;z-index:60"}); document.body.appendChild(dbgEl); }
   let introSeen = false; try { introSeen = !!localStorage.getItem("mvp_intro"); } catch {}
   if (!introSeen && !qp.has("nointro")) $("intro").classList.add("show");
   $("introGo").onclick = () => { $("intro").classList.remove("show"); try { localStorage.setItem("mvp_intro", "1"); } catch {} renderer.domElement.focus(); };

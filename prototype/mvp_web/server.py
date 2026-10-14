@@ -1079,6 +1079,27 @@ class Handler(SimpleHTTPRequestHandler):
             super().log_message(fmt, *args)
 
 
+def warm_tts():
+    """고정된 첫 인사(이름·주문이 안 들어가는 것)를 Kokoro에 미리 만들어 둔다 → 첫 마디가 바로 나온다.
+    TTS 서버가 나중에 켜져도 붙도록 10분 동안 기다린다 (합성은 한 번에 하나라 하나씩 차례로)."""
+    lines = {(sc["greetings"][k], NPCS[n]["tts_voice"]) for n in NPCS for sc in [SCENARIOS[NPCS[n]["scenario"]]]
+             for k in sc["greetings"] if "{" not in sc["greetings"][k]}
+    for _ in range(60):
+        if tts_available():
+            break
+        time.sleep(10)
+    else:
+        return
+    for text, voice in sorted(lines):
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"{TTS_URL}/tts", data=json.dumps({"text": text, "voice": voice, "speed": 1.0}).encode(),
+                                                          headers={"Content-Type": "application/json"}), timeout=30).read()
+        except Exception as e:
+            print(f"(첫 인사 미리 합성 실패: {e})", flush=True)
+            return
+    print(f"(첫 인사 {len(lines)}개 음성 미리 합성 완료)", flush=True)
+
+
 def main():
     global API_KEY, DAILY_TURNS, TTS_ON
     ap = argparse.ArgumentParser(description="3D 생활형 영어 학습 MVP 프로토타입")
@@ -1100,6 +1121,8 @@ def main():
     TTS_ON = tts_available()
     print(f"MVP 프로토타입: http://localhost:{a.port}  (하루 AI 대화 {DAILY_TURNS or "무제한"}{"턴" if DAILY_TURNS else ""}, "
           f"TTS {'Kokoro' if TTS_ON else '브라우저 (Kokoro 서버가 켜지면 30초 안에 자동으로 붙음)' if TTS_CHECK['auto'] else '브라우저'}, 모델 {MODELS})", flush=True)
+    if TTS_CHECK["auto"]:
+        threading.Thread(target=warm_tts, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
 
 
