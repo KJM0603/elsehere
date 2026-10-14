@@ -6,6 +6,7 @@ apply_intent()의 상태 전환과, judge()가 모델 결과를 받아 처리하
 모델 대신 고정된 가짜 결과를 넣어 확인한다. 모델이 무엇을 고르는지는 2층(replay.py)이 본다.
 """
 import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -24,7 +25,7 @@ def conv(npc="emma", state=None, order=None, choice=None):
         c["state"] = state
     if order:
         c["slots"]["order"] = order
-        c["slots"]["total"] = sum(server.MENU[o["name"]] * o["qty"] for o in order)
+        c["slots"]["total"] = server.order_total(server.SCENARIOS[c["scenario"]], order)
     if choice:
         c["slots"]["choice"] = choice
     return c
@@ -128,6 +129,69 @@ class DirectionRules(unittest.TestCase):
             c = conv("alex")
             tr = server.apply_intent(c, {"intent": name})
             self.assertEqual((tr["to"], c["success"]), (to, success), name)
+
+
+class Places(unittest.TestCase):
+    """장소는 데이터(places/*.json)다. 새 장소를 파일로만 넣어도 규칙 엔진이 그대로 돌아야 한다 (2026-10-14 약국)."""
+
+    def test_all_places_load(self):
+        self.assertTrue({"emma", "alex", "ben"} <= set(server.NPCS))
+        for sc in server.SCENARIOS.values():
+            server.intent_schema(sc["id"], sc["start"])   # 판정 스키마가 모든 장소에서 만들어진다
+
+    def test_broken_place_is_rejected(self):
+        d = json.loads((server.PLACES / "pharmacy.json").read_text(encoding="utf-8"))
+        d["scenario"]["actions"]["ordering"]["fly"] = "order"          # 없는 의도
+        with self.assertRaises(ValueError):
+            server.check_place(Path("broken.json"), d["npc"], d["scenario"])
+        d = json.loads((server.PLACES / "pharmacy.json").read_text(encoding="utf-8"))
+        del d["scenario"]["notes"]["paid"]                             # 빠진 대답 지시
+        with self.assertRaises(ValueError):
+            server.check_place(Path("broken.json"), d["npc"], d["scenario"])
+
+    def test_cafe_only_has_iced_and_option(self):
+        cafe, ph = server.intent_schema("cafe_order", "ordering"), server.intent_schema("pharmacy_buy", "ordering")
+        self.assertIn("iced", cafe["properties"]["items"]["items"]["properties"])
+        self.assertIn("choice", cafe["properties"])
+        self.assertNotIn("iced", ph["properties"]["items"]["items"]["properties"])
+        self.assertNotIn("choice", ph["properties"])
+
+
+class PharmacyRules(unittest.TestCase):
+    def test_symptom_suggests_without_moving(self):
+        c = conv("ben")
+        tr = server.apply_intent(c, intent("describe_symptom"))
+        self.assertEqual(tr["to"], "ordering")
+        self.assertIn("suggest one product", tr["note"])
+        self.assertNotIn("order", c["slots"])
+
+    def test_buy_goes_straight_to_payment(self):
+        # 약국은 매장/포장 같은 선택지가 없어서 고르면 바로 결제
+        c = conv("ben")
+        tr = server.apply_intent(c, intent("order_items", [{"name": "pain reliever", "qty": 1}, {"name": "band-aids", "qty": 2}]))
+        self.assertEqual(tr["to"], "payment")
+        self.assertEqual(c["slots"]["total"], 6 + 3 * 2)
+        self.assertIn("$12", tr["note"])
+        tr = server.apply_intent(c, intent("pay"))
+        self.assertEqual(tr["to"], "done")
+        self.assertTrue(c["success"])
+
+    def test_vague_medicine_asks_and_unknown_product_dropped(self):
+        c = conv("ben")
+        tr = server.apply_intent(c, intent("order_items", [{"name": "antibiotics", "qty": 1}]))
+        self.assertEqual(tr["to"], "ordering")
+        self.assertIn("symptoms", tr["note"])
+        tr = server.apply_intent(c, intent("order_unavailable"))
+        self.assertIn("prescription", tr["note"])
+
+    def test_remember_and_greet_with_place_greetings(self):
+        u = {"npc_memory": {}, "events": {}}
+        self.assertIn("Maple Pharmacy", server.greeting(u, "ben"))
+        c = conv("ben", state="done", order=[{"name": "cold medicine", "iced": False, "qty": 1}])
+        c["success"] = True
+        server.remember(u, c, server.outcome_of(c), said=True)
+        self.assertTrue(u["events"]["pharmacy_buy"]["success"])
+        self.assertEqual(server.greeting(u, "ben"), "Hi again! Did the cold medicine help?")
 
 
 class JudgePipeline(unittest.TestCase):

@@ -1,0 +1,166 @@
+{
+  "id": "pharmacy",
+  "npc": {
+    "id": "ben",
+    "name": "Ben",
+    "title_ko": "약사",
+    "voice": "male",
+    "tts_voice": "am_eric",
+    "role": "the pharmacist at Maple Pharmacy. You help customers choose over-the-counter medicine and take payment.",
+    "facts": "Products: pain reliever $6 (headache, fever, body aches), cold medicine $8 (runny nose, sore throat), cough syrup $7, allergy pills $9 (sneezing, itchy eyes), band-aids $3, vitamins $12. Card, cash, or phone payment is fine. You cannot sell prescription medicine (like antibiotics or sleeping pills) without a doctor's prescription. If symptoms sound serious (chest pain, high fever for days, trouble breathing), tell them to see a doctor or call 911. You never invent products, prices, discounts, or free things.",
+    "scene": "In front of Maple Pharmacy on Main Street, at the walk-up counter by the door. A sunny morning.",
+    "map": {
+      "x": 13.5,
+      "z": 6.05,
+      "rest": 3.1416,
+      "reach": 2.9,
+      "approach": {
+        "x": 13.5,
+        "z": 5.0
+      },
+      "look": {
+        "shirt": "#f4f4f2",
+        "hair": "#2b2622",
+        "skin": "#e0b48f",
+        "pants": "#3a4656",
+        "apron": true
+      },
+      "color": "#2f8a57"
+    }
+  },
+  "todo": {
+    "icon": "💊",
+    "title": "약국에서 약 사기",
+    "hint": "남쪽 초록 간판 PHARMACY"
+  },
+  "scenario": {
+    "id": "pharmacy_buy",
+    "type": "purchase",
+    "title_ko": "약국에서 약 사기",
+    "event_key": "pharmacy_buy",
+    "start": "ordering",
+    "after_order": "payment",
+    "pay_state": "payment",
+    "done_state": "done",
+    "success": [
+      "done",
+      "finished"
+    ],
+    "outcome_ko": {
+      "done": "약 사기 성공",
+      "finished": "약 사기 성공",
+      "left": "사지 않고 나감",
+      "none": "중간에 대화를 끝냄"
+    },
+    "catalog_word": "products",
+    "vague_words": "'medicine' or 'something for it'",
+    "catalog": {
+      "pain reliever": {
+        "price": 6
+      },
+      "cold medicine": {
+        "price": 8
+      },
+      "cough syrup": {
+        "price": 7
+      },
+      "allergy pills": {
+        "price": 9
+      },
+      "band-aids": {
+        "price": 3
+      },
+      "vitamins": {
+        "price": 12
+      }
+    },
+    "option": null,
+    "states": {
+      "ordering": {
+        "desc": "The pharmacist is asking what the customer needs.",
+        "goal_en": "say what you need or how you feel, and buy something",
+        "goal_ko": "필요한 약이나 증상을 말하고 사기",
+        "intents": {
+          "order_items": "asks for one or more products the pharmacy sells (short answers like 'yes, I'll take it' count if they accept what the pharmacist suggested)",
+          "describe_symptom": "says how they feel or describes a symptom (headache, cough, runny nose, ...) without choosing a product",
+          "order_unavailable": "asks for something the pharmacy does not sell or cannot sell (like prescription medicine)",
+          "ask_question": "asks about products, prices, how to take medicine, or anything else",
+          "unclear": "you cannot tell what they mean (for example only 'I want...' or a few unclear words)",
+          "small_talk": "greets, chats, or comments without asking for anything",
+          "goodbye": "says goodbye or leaves without buying"
+        }
+      },
+      "payment": {
+        "desc": "The pharmacist told the total and asked how the customer would like to pay.",
+        "goal_en": "pay (by card, cash, or phone)",
+        "goal_ko": "결제하기 (카드·현금·휴대폰)",
+        "intents": {
+          "pay": "pays or says how they will pay (card, cash, phone, 'here you go')",
+          "cannot_pay": "says they have no money or asks to get it for free",
+          "order_items": "adds or changes products (put the complete new list in 'items')",
+          "change_order": "wants to cancel or start over",
+          "ask_question": "asks something (price, how to take it, ...)",
+          "unclear": "you cannot tell what they mean",
+          "small_talk": "chats without paying",
+          "goodbye": "says goodbye or leaves without paying"
+        }
+      },
+      "done": {
+        "desc": "The customer paid and has their medicine.",
+        "goal_en": "thank him and say goodbye (or ask how to take it)",
+        "goal_ko": "고맙다고 하고 인사하기 (복용법을 물어봐도 OK)",
+        "intents": {
+          "goodbye": "thanks him and/or says goodbye",
+          "ask_question": "asks something (how to take it, ...)",
+          "small_talk": "chats",
+          "unclear": "you cannot tell what they mean"
+        }
+      }
+    },
+    "actions": {
+      "ordering": {
+        "order_items": "order",
+        "order_unavailable": "unavailable",
+        "unclear": "clarify",
+        "goodbye": "leave",
+        "describe_symptom": {
+          "note": "They told you a symptom. Show you understand in a few words, suggest one product that fits with its price, and ask if they want it. If it sounds serious, tell them to see a doctor instead."
+        }
+      },
+      "payment": {
+        "pay": "pay",
+        "cannot_pay": "cannot_pay",
+        "order_items": "order",
+        "change_order": "reset",
+        "unclear": "clarify",
+        "goodbye": "leave"
+      },
+      "done": {
+        "goodbye": "leave",
+        "unclear": "clarify"
+      }
+    },
+    "notes": {
+      "order_set": "The customer is buying: {order}. The total is ${total} (correct, use it). Confirm it in a few words, tell the total, and ask how they would like to pay.",
+      "order_changed": "The order is now: {order}. The new total is ${total} (correct, use it). Confirm it in a few words and ask how they would like to pay.",
+      "clarify_order": "They want to buy something but did not say what. Do not guess. Ask what symptoms they have or which product they need.",
+      "clarify": "You are not sure what they mean. Do not guess a product. Reply naturally to what they seem to say, or briefly ask them to say it another way.",
+      "unavailable": "They asked for something you do not sell or cannot sell without a prescription. Say sorry briefly and suggest a product you have, or seeing a doctor.",
+      "paid": "They paid. Hand it over, give one short tip on how to take it if it is medicine, and say take care. Do not ask any question.",
+      "cannot_pay": "They say they cannot pay or want it for free. Politely say you can't give it away, and that they can pay by card or phone, or cancel. Stay kind.",
+      "reset": "They want to cancel or change what they buy. Say no problem and ask what they need instead.",
+      "leave": "Say a short, warm goodbye like 'Take care!'. Do not bring up anything new.",
+      "chat": {
+        "payment": "Answer briefly, then ask how they would like to pay."
+      }
+    },
+    "greetings": {
+      "first": "Hi there! Welcome to Maple Pharmacy. How can I help you today?",
+      "again": "Hi again! How are you feeling today?",
+      "again_item": "Hi again! Did the {item} help?",
+      "again_name": "Hi again, {name}! How are you feeling today?",
+      "again_name_item": "Hi again, {name}! Did the {item} help?",
+      "wary": "Oh, it's you again. Please be polite this time. What do you need?"
+    }
+  }
+}

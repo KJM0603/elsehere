@@ -97,7 +97,7 @@ def start(u: dict, npc: str, setup: dict) -> dict:
         conv["state"] = setup["state"]
     if setup.get("order"):
         conv["slots"]["order"] = copy.deepcopy(setup["order"])
-        conv["slots"]["total"] = sum(server.MENU[o["name"]] * o["qty"] for o in setup["order"])
+        conv["slots"]["total"] = server.order_total(server.SCENARIOS[conv["scenario"]], setup["order"])
     if setup.get("choice"):
         conv["slots"]["choice"] = setup["choice"]
     if setup.get("last_npc"):   # NPC가 방금 한 말 (의도 판정이 짧은 대답을 이해하는 데 씀)

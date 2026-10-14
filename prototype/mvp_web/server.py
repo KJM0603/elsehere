@@ -71,195 +71,138 @@ def load_env():
 
 
 # =====================================================================
-# 세계: NPC, 메뉴, 시나리오(상태 기계)
+# 세계: 장소 데이터(places/*.json) → NPC·시나리오(상태 기계)
 # =====================================================================
-MENU = {"americano": 4, "latte": 5, "cappuccino": 5, "hot chocolate": 4, "muffin": 3, "bagel": 3}
-ICED_OK = {"americano", "latte"}
 TOWN = "Maple Town, a small, friendly town in the United States."
 RUDE_LIMIT = 3   # 무례한 말이 이만큼 쌓이면 NPC가 대화를 끝낸다 (실제 사람처럼)
 RUDE_END_KO = "무례한 말이 계속돼 상대가 대화를 끝냄"
+PLACES = HERE / "places"
+# 장소는 코드가 아니라 데이터(places/*.json)다. 새 장소 = 파일 하나 (2026-10-14, 오픈월드 확장 대비).
+# 규칙 엔진은 두 가지: purchase(고르기 → (선택지) → 결제, 카페·약국) / simple(상태·의도별 규칙표, 길 묻는 행인)
+PURCHASE_ACTIONS = {"order", "unavailable", "clarify", "option", "pay", "cannot_pay", "reset", "leave", "chat"}
+PURCHASE_NOTES = {"order_set", "order_changed", "clarify_order", "clarify", "unavailable", "paid", "cannot_pay", "reset", "leave"}
 
-NPCS = {
-    "emma": {
-        "name": "Emma", "title_ko": "카페 직원", "voice": "female", "tts_voice": "af_heart", "scenario": "cafe_order",
-        "role": "the barista at Maple Cafe. You take orders and payment at the counter.",
-        "facts": "Menu: americano $4, latte $5, cappuccino $5, hot chocolate $4, muffin $3, bagel $3. "
-                 "Americano and latte can be hot or iced. Card, cash, or phone payment is fine. Wi-Fi password: maple2026. "
-                 "The restroom is at the back. The owner, Mr. Parker, is not in today (back tomorrow morning); "
-                 "if someone needs him, you can take a message or give the cafe phone number, 555-0142. "
-                 "You never invent menu items, prices, discounts, or free things.",
-        "scene": "Inside Maple Cafe, a cozy coffee shop on Main Street. It is a sunny morning.",
-    },
-    "alex": {
-        "name": "Alex", "title_ko": "행인", "voice": "male", "tts_voice": "am_michael", "scenario": "ask_directions",
-        "role": "a young man visiting Maple Town for the first time. You stopped the learner on the street to ask the way.",
-        "facts": "You are looking for the bus stop because you need the number 12 bus downtown. You do not know this town at all. "
-                 "You only know the bus stop is somewhere on Main Street.",
-        "scene": "On the sidewalk of Main Street, a sunny morning. You just stopped a stranger (the learner).",
-    },
-}
 
-SCENARIOS = {
-    "cafe_order": {
-        "title_ko": "카페에서 주문하기", "start": "ordering", "success": {"done", "finished"},
-        "outcome_ko": {"done": "주문 성공", "finished": "주문 성공", "left": "주문을 마치지 않고 나감", "asked_to_leave": RUDE_END_KO, None: "중간에 대화를 끝냄"},
-        "states": {
-            "ordering": {
-                "desc": "The barista is waiting for the customer's order.",
-                "goal_en": "order something from the menu", "goal_ko": "메뉴에서 음료나 빵 주문하기",
-                "intents": {
-                    "order_items": "orders one or more things that are on the menu (short answers like 'yes, please' count if they accept what the barista offered)",
-                    "order_unavailable": "asks for a drink or food that is not on the menu",
-                    "ask_question": "asks about the menu, prices, recommendations, Wi-Fi, the restroom, or anything else",
-                    "unclear": "you cannot tell what they want (for example only 'I want...' or a few unclear words)",
-                    "small_talk": "greets, chats, or comments without ordering",
-                    "goodbye": "says goodbye or leaves without ordering",
-                },
-            },
-            "paying": {
-                "desc": "The customer has ordered. The barista told the total and asked if it is for here or to go.",
-                "goal_en": "say if it is for here or to go", "goal_ko": "매장에서 먹을지(for here) 가져갈지(to go) 말하기",
-                "intents": {
-                    "choose_here_or_to_go": "says it is for here or to go (put it in 'choice')",
-                    "order_items": "adds or changes menu items (put the complete new order in 'items')",
-                    "change_order": "wants to cancel the order or start over",
-                    "cannot_pay": "says they have no money or asks to get it for free",
-                    "ask_question": "asks something (price, payment, size, Wi-Fi, ...)",
-                    "unclear": "you cannot tell what they mean",
-                    "small_talk": "chats without answering",
-                    "goodbye": "says goodbye or leaves before finishing",
-                },
-            },
-            "payment": {
-                "desc": "The barista asked how the customer would like to pay.",
-                "goal_en": "pay (by card, cash, or phone)", "goal_ko": "결제하기 (카드·현금·휴대폰)",
-                "intents": {
-                    "pay": "pays or says how they will pay (card, cash, phone, 'here you go')",
-                    "cannot_pay": "says they have no money or asks to get it for free",
-                    "order_items": "adds or changes menu items (put the complete new order in 'items')",
-                    "change_order": "wants to cancel the order or start over",
-                    "ask_question": "asks something",
-                    "unclear": "you cannot tell what they mean",
-                    "small_talk": "chats without paying",
-                    "goodbye": "says goodbye or leaves without paying",
-                },
-            },
-            "done": {
-                "desc": "The order is finished and paid. The drink will be ready soon.",
-                "goal_en": "thank her and say goodbye (or chat a little)", "goal_ko": "고맙다고 하고 인사하기 (가벼운 대화도 OK)",
-                "intents": {
-                    "goodbye": "thanks her and/or says goodbye",
-                    "ask_question": "asks something",
-                    "small_talk": "chats",
-                    "unclear": "you cannot tell what they mean",
-                },
-            },
-        },
-    },
-    "ask_directions": {
-        "title_ko": "길을 묻는 행인", "start": "asking", "success": {"helped"},
-        "outcome_ko": {"helped": "길 안내 성공", "refused": "도와줄 수 없다고 함", "unsure": "모른다고 답함", "asked_to_leave": RUDE_END_KO, None: "대답하지 않고 대화를 끝냄"},
-        "states": {
-            "asking": {
-                "desc": "Alex asked where the bus stop is and is waiting for an answer.",
-                "goal_en": "tell him where the bus stop is (it is on the south side of Main Street, across from the bookstore)",
-                "goal_ko": "버스 정류장 위치 알려 주기 (모르면 모른다고 해도 돼요)",
-                "intents": {
-                    # 'Yes'만 해도 helped로 끝나던 문제 (2026-10-13 로그 e2c7bed89628, tests/cases/directions.json)
-                    "give_directions": "says where the bus stop is or how to get there (direction or place words like 'across from the bookstore', "
-                                       "'turn left', 'over there' count). Only 'yes', 'I know', or 'I can tell you' without saying where is NOT this: choose unclear",
-                    "unsure": "says they do not know or are not from here",
-                    "refuse": "says they cannot help, are busy, or says no",
-                    "ask_clarify": "asks him to repeat or asks which bus stop or what he needs",
-                    "unclear": "you cannot tell what they mean",
-                    "small_talk": "greets or chats without answering the question",
-                },
-            },
-        },
-    },
-}
+def check_place(path: Path, npc: dict, sc: dict):
+    """장소 파일을 읽을 때 빠진 것을 바로 알려 준다 (작성 실수로 게임 중에 터지지 않게)."""
+    def need(ok, msg):
+        if not ok:
+            raise ValueError(f"{path.name}: {msg}")
+    for k in ("id", "name", "title_ko", "role", "facts", "scene", "tts_voice"):
+        need(npc.get(k), f"npc.{k} 없음")
+    for k in ("id", "type", "title_ko", "start", "success", "outcome_ko", "states", "greetings"):
+        need(k in sc, f"scenario.{k} 없음")
+    need(sc["start"] in sc["states"], "start 상태가 states에 없음")
+    need("first" in sc["greetings"], "greetings.first 없음")
+    for name, st in sc["states"].items():
+        for k in ("desc", "goal_en", "goal_ko", "intents"):
+            need(k in st, f"states.{name}.{k} 없음")
+    if sc["type"] == "purchase":
+        need(sc.get("catalog"), "catalog 없음")
+        for k in ("after_order", "pay_state", "done_state"):
+            need(sc.get(k) in sc["states"], f"{k} 상태가 states에 없음")
+        need(PURCHASE_NOTES <= set(sc.get("notes", {})), f"notes 빠짐: {sorted(PURCHASE_NOTES - set(sc.get('notes', {})))}")
+        if sc.get("option"):
+            need({"slot", "intent", "default", "prompt", "labels", "event_ko"} <= set(sc["option"]), "option 칸이 모자람")
+            need("option_set" in sc["notes"], "notes.option_set 없음")
+        for name, acts in sc.get("actions", {}).items():
+            need(name in sc["states"], f"actions.{name}: 없는 상태")
+            for intent, act in acts.items():
+                need(intent in sc["states"][name]["intents"], f"actions.{name}.{intent}: 그 상태에 없는 의도")
+                need(isinstance(act, dict) or act in PURCHASE_ACTIONS, f"actions.{name}.{intent}: 모르는 동작 {act}")
+    elif sc["type"] == "simple":
+        for name, rules in sc.get("rules", {}).items():
+            for intent in rules:
+                need(intent in sc["states"].get(name, {}).get("intents", {}), f"rules.{name}.{intent}: 그 상태에 없는 의도")
+    else:
+        need(False, f"모르는 type {sc['type']} (purchase 또는 simple)")
+
+
+def load_places() -> tuple[dict, dict]:
+    npcs, scenarios = {}, {}
+    for path in sorted(PLACES.glob("*.json")):
+        d = json.loads(path.read_text(encoding="utf-8"))
+        npc, sc = d["npc"], d["scenario"]
+        check_place(path, npc, sc)
+        sc["place"], sc["todo"] = d["id"], d.get("todo")
+        sc["success"] = set(sc["success"])
+        sc["outcome_ko"] = {(None if k == "none" else k): v for k, v in sc["outcome_ko"].items()} | {"asked_to_leave": RUDE_END_KO}
+        npc["scenario"] = sc["id"]
+        npcs[npc["id"]], scenarios[sc["id"]] = npc, sc
+    return npcs, scenarios
+
+
+NPCS, SCENARIOS = load_places()
+
+
+def order_total(sc: dict, order: list[dict]) -> int:
+    return sum(sc["catalog"][o["name"]]["price"] * o["qty"] for o in order)
 
 
 def apply_intent(conv: dict, out: dict) -> dict:
     """의도를 서버 규칙으로 상태에 반영한다. 반환: 새 상태, NPC에게 줄 이번 대답 지시(note), 화면에 보일 사건."""
-    sc, state, intent = conv["scenario"], conv["state"], out["intent"]
-    slots = conv["slots"]
-    to, note, event_ko = state, "", ""
-    if sc == "cafe_order":
-        if intent == "order_items" and out.get("items"):
-            # items는 이번 말까지 반영한 '전체 주문' (추가·정정이 같은 품목을 두 번 넣지 않게 매번 교체)
-            order = {}
-            for it in out["items"]:
-                name = it["name"]
-                iced = bool(it.get("iced")) and name in ICED_OK
-                key = (name, iced)
-                order[key] = min(order.get(key, 0) + max(1, min(int(it.get("qty") or 1), 5)), 9)
-            slots["order"] = [{"name": n, "iced": i, "qty": q} for (n, i), q in order.items()]
-            total = sum(MENU[o["name"]] * o["qty"] for o in slots["order"])
-            slots["total"] = total
-            event_ko = "주문 전달 · " + order_text(slots["order"]) + f" (${total})"
-            if state == "payment":
-                note = (f"The order is now: {order_text(slots['order'])}. The new total is ${total} (correct, use it). "
-                        "Confirm it in a few words and ask how they would like to pay.")
-            else:
-                to = "paying"
-                note = (f"The customer's order is now: {order_text(slots['order'])}. The total is ${total} (correct, use it). "
-                        "Confirm the order in a few words, tell the total, and ask if it is for here or to go.")
-        elif intent == "order_items" and state == "ordering":
-            # 주문하려는데 품목이 없다 ('커피 하나') → 짐작하지 말고 둘 중 고르게
-            note = ("They want to order but did not say exactly what. Do not guess. Ask one short question with two choices "
-                    "from the menu (for example: 'A latte or an americano?').")
-        elif intent in ("order_items", "unclear"):
-            # 무슨 말이든 '라떼 아니면 아메리카노?'만 되풀이하던 앵무새 문제 (2026-10-13 15:57 대화 ea35d23b4c65)
-            note = ("You are not sure what they mean. Do not guess an order and do not offer menu choices. "
-                    "Reply naturally to what they seem to say, or briefly ask them to say it another way.")
-        elif intent == "order_unavailable":
-            note = "They asked for something that is not on the menu. Say sorry, you don't have it, and suggest one or two menu items."
-        elif intent == "choose_here_or_to_go" and state == "paying":
-            slots["choice"] = out.get("choice") if out.get("choice") in ("here", "to_go") else "here"
-            to = "payment"
-            event_ko = "매장에서 먹기" if slots["choice"] == "here" else "포장"
-            note = (f"They want it {'for here' if slots['choice'] == 'here' else 'to go'}. "
-                    f"The total is ${slots.get('total', 0)}. Ask how they would like to pay (card, cash, or phone are fine).")
-        elif intent == "pay" and state == "payment":
-            to = "done"
-            event_ko = "결제 완료 · 주문 성공"
-            note = "They paid. Say thank you and that their order will be ready in a minute. Do not ask any question."
-        elif intent == "cannot_pay":
-            note = ("They say they cannot pay or want it for free. Politely say you can't give it away, "
-                    "and that they can pay by card or phone, or cancel the order. Stay friendly.")
-        elif intent == "change_order":
-            slots.pop("order", None); slots.pop("total", None); slots.pop("choice", None)
-            to = "ordering"
-            event_ko = "주문 취소 · 다시 주문"
-            note = "They want to cancel or change the order. Say no problem and ask what they would like instead."
-        elif intent == "goodbye":
-            to = "finished" if state == "done" else "left"
-            note = "Say a short, warm goodbye. Do not bring up anything new."
-        elif state == "paying" and intent in ("ask_question", "small_talk"):
-            note = "Answer briefly, then ask again if it is for here or to go."
-        elif state == "payment" and intent in ("ask_question", "small_talk"):
-            note = "Answer briefly, then ask how they would like to pay."
-    elif sc == "ask_directions":
-        if intent == "give_directions":
-            to, event_ko = "helped", "길 안내 성공"
-            note = "They told you where the bus stop is. Repeat the key direction words to check, thank them warmly, and say goodbye."
-        elif intent == "unsure":
-            to, event_ko = "unsure", "모른다고 답함"
-            note = "They don't know. Say 'No worries, thanks anyway!' or similar, and say goodbye."
-        elif intent == "refuse":
-            to, event_ko = "refused", "도와줄 수 없다고 함"
-            note = "They can't help. Say 'Oh, okay. No problem.' politely and say goodbye."
-        elif intent == "ask_clarify":
-            note = "Explain again simply: you are looking for the bus stop for the number 12 bus."
-        else:
-            note = "You did not get an answer. Politely ask again, in simpler words, if they know where the bus stop is."
-    terminal = to not in SCENARIOS[sc]["states"]
+    sc, state = SCENARIOS[conv["scenario"]], conv["state"]
+    to, note, event_ko = (apply_purchase if sc["type"] == "purchase" else apply_simple)(conv, sc, out)
+    terminal = to not in sc["states"]
     conv["state"] = to
-    if to in SCENARIOS[sc]["success"]:
+    if to in sc["success"]:
         conv["success"] = True
-    return {"from": state, "to": to, "intent": intent, "terminal": terminal, "event_ko": event_ko, "note": note,
-            "goal_ko": "" if terminal else SCENARIOS[sc]["states"][to]["goal_ko"], "success": conv["success"]}
+    return {"from": state, "to": to, "intent": out["intent"], "terminal": terminal, "event_ko": event_ko, "note": note,
+            "goal_ko": "" if terminal else sc["states"][to]["goal_ko"], "success": conv["success"]}
+
+
+def apply_purchase(conv: dict, sc: dict, out: dict) -> tuple[str, str, str]:
+    """고르기 → (선택지, 예: 매장/포장) → 결제. 장소 파일의 actions가 (상태, 의도) → 동작을 정하고, 말은 notes에서."""
+    state, slots, notes, opt = conv["state"], conv["slots"], sc["notes"], sc.get("option")
+    act = sc.get("actions", {}).get(state, {}).get(out["intent"], "chat")
+    if isinstance(act, dict):   # 장소 고유의 대답 지시만 (상태 그대로). 예: 약국의 증상 듣고 추천하기
+        return state, act.get("note", ""), ""
+    if act == "order":
+        order = {}
+        for it in out.get("items") or []:   # items는 이번 말까지 반영한 '전체 주문' (정정이 같은 품목을 두 번 넣지 않게 매번 교체)
+            item = sc["catalog"].get(it.get("name"))
+            if not item:
+                continue
+            key = (it["name"], bool(it.get("iced")) and bool(item.get("iced")))
+            order[key] = min(order.get(key, 0) + max(1, min(int(it.get("qty") or 1), 5)), 9)
+        if order:
+            slots["order"] = [{"name": n, "iced": i, "qty": q} for (n, i), q in order.items()]
+            slots["total"] = total = order_total(sc, slots["order"])
+            fill = {"order": order_text(slots["order"]), "total": total}
+            event_ko = "주문 전달 · " + fill["order"] + f" (${total})"
+            if state == sc["pay_state"]:
+                return state, notes["order_changed"].format(**fill), event_ko
+            return sc["after_order"], notes["order_set"].format(**fill), event_ko
+        # 사려는데 품목이 없다 ('커피 하나') → 짐작하지 말고 묻기. 그 밖의 상태에서는 일반 되묻기
+        return state, notes["clarify_order"] if state == sc["start"] else notes["clarify"], ""
+    if act == "clarify":   # 무슨 말이든 메뉴 선택지만 되풀이하던 앵무새 문제 (2026-10-13)
+        return state, notes["clarify"], ""
+    if act == "unavailable":
+        return state, notes["unavailable"], ""
+    if act == "option" and opt:
+        val = out.get(opt["slot"]) if out.get(opt["slot"]) in opt["labels"] else opt["default"]
+        slots[opt["slot"]] = val
+        return sc["pay_state"], notes["option_set"].format(option=opt["labels"][val], total=slots.get("total", 0)), opt["event_ko"][val]
+    if act == "pay" and state == sc["pay_state"]:
+        return sc["done_state"], notes["paid"], "결제 완료 · 주문 성공"
+    if act == "cannot_pay":
+        return state, notes["cannot_pay"], ""
+    if act == "reset":
+        for k in ("order", "total", *([opt["slot"]] if opt else [])):
+            slots.pop(k, None)
+        return sc["start"], notes["reset"], "주문 취소 · 다시 주문"
+    if act == "leave":
+        return "finished" if state == sc["done_state"] else "left", notes["leave"], ""
+    return state, notes.get("chat", {}).get(state, ""), ""
+
+
+def apply_simple(conv: dict, sc: dict, out: dict) -> tuple[str, str, str]:
+    """상태·의도별 규칙표. 규칙이 없는 의도는 그 상태의 기본 지시(default_note)."""
+    state = conv["state"]
+    rule = sc.get("rules", {}).get(state, {}).get(out["intent"])
+    if rule:
+        return rule.get("to", state), rule.get("note", ""), rule.get("event_ko", "")
+    return state, sc.get("default_note", {}).get(state, ""), ""
 
 
 def order_text(order: list[dict]) -> str:
@@ -449,33 +392,45 @@ Use the partner's last line to understand short answers (for example "yes, pleas
 Judge only what the learner's line itself does. If you cannot tell, choose "unclear". Do not guess."""
 
 
-def intent_schema(sc: str, state: str) -> dict:
-    props = {"intent": {"type": "string", "enum": list(SCENARIOS[sc]["states"][state]["intents"])}}
-    if sc == "cafe_order":
-        props["items"] = {"type": "array", "items": {"type": "object", "properties": {
-            "name": {"type": "string", "enum": list(MENU)}, "iced": {"type": "boolean"}, "qty": {"type": "integer"}},
-            "required": ["name", "iced", "qty"], "additionalProperties": False}}
-        props["choice"] = {"type": "string", "enum": ["here", "to_go", "none"]}
+def has_iced(sc: dict) -> bool:
+    return any(v.get("iced") for v in sc.get("catalog", {}).values())
+
+
+def intent_schema(sc_id: str, state: str) -> dict:
+    """판정 출력 형식. 사는 장소(purchase)면 상품 목록·선택지(예: 매장/포장)를 장소 파일에서 가져온다."""
+    sc = SCENARIOS[sc_id]
+    props = {"intent": {"type": "string", "enum": list(sc["states"][state]["intents"])}}
+    if sc["type"] == "purchase":
+        item = {"name": {"type": "string", "enum": list(sc["catalog"])}} | ({"iced": {"type": "boolean"}} if has_iced(sc) else {}) \
+            | {"qty": {"type": "integer"}}
+        props["items"] = {"type": "array", "items": {"type": "object", "properties": item, "required": list(item), "additionalProperties": False}}
+        if sc.get("option"):
+            props[sc["option"]["slot"]] = {"type": "string", "enum": [*sc["option"]["labels"], "none"]}
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
 def classify_intent(conv: dict, text: str) -> dict:
-    sc, st = conv["scenario"], SCENARIOS[conv["scenario"]]["states"][conv["state"]]
+    sc = SCENARIOS[conv["scenario"]]
+    st = sc["states"][conv["state"]]
     n = NPCS[conv["npc"]]
     lines = "\n".join(f"- {k}: {v}" for k, v in st["intents"].items())
     extra = ""
-    if sc == "cafe_order":
+    if sc["type"] == "purchase":
         cur = order_text(conv["slots"]["order"]) if conv["slots"].get("order") else "nothing yet"
+        iced = "; \"iced\" true only if they said iced/ice/cold or accepted an iced drink" if has_iced(sc) else ""
         extra = (f"\nCurrent order: {cur}."
                  "\nFor order_items fill \"items\" with the COMPLETE order after this line (keep earlier items unless they change or remove them; "
-                 "menu: " + ", ".join(MENU) + "; \"iced\" true only if they said iced/ice/cold or accepted an iced drink). "
-                 "Only include items they actually named or clearly accepted: a general word like 'coffee' or 'drink' without the kind is not enough, choose unclear. "
-                 "Otherwise \"items\": []."
-                 "\nFill \"choice\" with \"here\" or \"to_go\" if they said where they will have it, otherwise \"none\".")
+                 f"{sc['catalog_word']}: " + ", ".join(sc["catalog"]) + iced + "). "
+                 f"Only include items they actually named or clearly accepted: a general word like {sc['vague_words']} without the kind is not enough, choose unclear. "
+                 "Otherwise \"items\": [].")
+        if sc.get("option"):
+            o = sc["option"]
+            extra += (f"\nFill \"{o['slot']}\" with " + " or ".join(f'"{k}"' for k in o["labels"])
+                      + f" if they said {o['prompt']}, otherwise \"none\".")
     user = (f"Partner: {n['name']}, {n['role']}\nSituation now: {st['desc']}\n"
             f"Partner's last line: {last_npc(conv)}\nLearner's line: {text}\n\nChoose \"intent\" from:\n{lines}{extra}")
     out, latency = chat(MODELS["intent"], [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": user}],
-                        0.0, 200, intent_schema(sc, conv["state"]), TURN_TIMEOUT)
+                        0.0, 200, intent_schema(sc["id"], conv["state"]), TURN_TIMEOUT)
     res = json.loads(out)
     res["latency_s"] = latency
     return res
@@ -661,20 +616,16 @@ def memory_note(u: dict, npc_id: str) -> str:
 
 
 def greeting(u: dict, npc_id: str) -> str:
+    """장소 파일의 greetings에서 기억에 맞는 첫 인사를 고른다 (없는 종류는 다음 것으로)."""
     m = u["npc_memory"].get(npc_id) or {}
-    c = m.get("card") or {}
-    if npc_id == "emma":
-        if m.get("visits", 0) >= 1 and c.get("attitude") == "wary":
-            return "Oh, it's you again. Please be nice this time. What can I get for you?"
-        if m.get("visits", 0) >= 1 and c.get("name"):
-            more = f" Another {m['last_order'].removeprefix('a ').removeprefix('an ')} today?" if m.get("last_order") else " What can I get for you today?"
-            return f"Hi again, {c['name']}!{more}"
-        if m.get("visits", 0) >= 1 and m.get("last_order"):
-            return f"Hi again! Nice to see you. Another {m['last_order'].removeprefix('a ').removeprefix('an ')} today?"
-        if m.get("visits", 0) >= 1:
-            return "Hi again! Welcome back. What can I get for you today?"
-        return "Hi! Welcome to Maple Cafe. What can I get for you?"
-    return "Excuse me, sorry to bother you. Do you know where the bus stop is?"
+    c, g = m.get("card") or {}, SCENARIOS[NPCS[npc_id]["scenario"]]["greetings"]
+    item = (m.get("last_order") or "").removeprefix("a ").removeprefix("an ")
+    if m.get("visits", 0) >= 1:
+        for key, ok in (("wary", c.get("attitude") == "wary"), ("again_name_item", c.get("name") and item),
+                        ("again_name", c.get("name")), ("again_item", item), ("again", True)):
+            if ok and key in g:
+                return g[key].format(name=c.get("name", ""), item=item)
+    return g["first"]
 
 
 def npc_stream(conv: dict, user_text: str, note: str, memory: str):
@@ -786,14 +737,16 @@ def remember(u: dict, conv: dict, outcome_ko: str, said: bool, card: dict | None
         m["visits"] = m.get("visits", 0) + 1
     if card is not None:
         m["card"] = clean_card(card)
-    if conv["npc"] == "emma" and conv["slots"].get("order") and conv["success"]:
-        m["last_order"] = order_text(conv["slots"]["order"][:1])
-    if conv["npc"] == "alex":
-        u["events"]["alex_directions"] = {"outcome_ko": outcome_ko, "success": conv["success"], "t": now()}
-    if conv["npc"] == "emma":
-        u["events"].setdefault("cafe_order", {})
+    sc = SCENARIOS[conv["scenario"]]
+    key = sc.get("event_key", sc["id"])
+    if sc["type"] == "purchase":   # 사는 장소: 성공한 주문을 기억하고, 성공했을 때만 사건 기록을 바꾼다
+        if conv["slots"].get("order") and conv["success"]:
+            m["last_order"] = order_text(conv["slots"]["order"][:1])
+        u["events"].setdefault(key, {})
         if conv["success"]:
-            u["events"]["cafe_order"] = {"outcome_ko": outcome_ko, "success": True, "t": now()}
+            u["events"][key] = {"outcome_ko": outcome_ko, "success": True, "t": now()}
+    else:
+        u["events"][key] = {"outcome_ko": outcome_ko, "success": conv["success"], "t": now()}
 
 
 def log(kind: str, conv: dict | None, **res):
@@ -847,9 +800,11 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         try:
             if self.path == "/api/world":
-                return self._json(200, {"npcs": {k: {kk: v[kk] for kk in ("name", "title_ko", "voice", "scenario")} for k, v in NPCS.items()},
-                                        "scenarios": {k: {"title_ko": v["title_ko"]} for k, v in SCENARIOS.items()},
-                                        "menu": MENU, "daily_turns": DAILY_TURNS, "models": MODELS, "tts": "kokoro" if tts_available() else "browser"})
+                # 화면은 장소 파일의 지도 위치(map)로 NPC를 세우고, 할 일(todo)·완료 표시(event_key)를 그린다
+                return self._json(200, {"npcs": {k: {kk: v.get(kk) for kk in ("name", "title_ko", "voice", "scenario", "map")} for k, v in NPCS.items()},
+                                        "scenarios": {k: {"title_ko": v["title_ko"], "type": v["type"], "event_key": v.get("event_key", k),
+                                                          "todo": v.get("todo")} for k, v in SCENARIOS.items()},
+                                        "daily_turns": DAILY_TURNS, "models": MODELS, "tts": "kokoro" if tts_available() else "browser"})
             if self.path == "/api/me":
                 u = load_user(self._uid())
                 convs = [{k: c.get(k) for k in ("id", "npc", "title_ko", "ended", "outcome_ko", "success")} for c in u["conversations"]]

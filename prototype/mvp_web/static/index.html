@@ -742,12 +742,23 @@ const NPC = {
          approach: {x: 5.5, z: -13.7}, ai: true, color: "#2f6b55"},
   alex: {look: {shirt: 0x3a7bd5, hair: 0x9a6a3a, skin: 0xe9c09a, pants: 0x4a4a52}, x: 0, z: 0, rest: 0, reach: 2.9, ai: true, hidden: true, color: "#3a7bd5"},
 };
-for (const [id, n] of Object.entries(NPC)) {
+function spawnNpc(id, n) {
   n.id = id; n.obj = makePerson(n.look); n.obj.userData.npcId = id; n.dir = n.rest;
   n.obj.position.set(n.x, groundY(n.x, n.z), n.z); n.obj.rotation.y = n.rest; n.obj.visible = !n.hidden;
   n.ui = {tag: label3d(div("tag", ""), n.obj, 2.05), marker: label3d(div("marker", "!"), n.obj, 2.6),
           prompt: label3d(div("prompt", "<kbd>Space</kbd>말 걸기"), n.obj, 2.65), bubble: label3d(div("bubble", ""), n.obj, 2.6)};
   n.ui.bubble.visible = false;
+  NPC[id] = n;
+}
+for (const [id, n] of Object.entries(NPC)) spawnNpc(id, n);
+// 장소 파일(places/*.json)에 지도 위치(map)가 있는 NPC는 서버 데이터만으로 세운다 (새 장소 = 파일 하나)
+const toColor = c => typeof c === "string" ? parseInt(c.replace("#", ""), 16) : c;
+function spawnFromWorld(world) {
+  for (const [id, w] of Object.entries(world.npcs)) {
+    if (NPC[id] || !w.map) continue;
+    const m = w.map, look = Object.fromEntries(Object.entries(m.look || {}).map(([k, v]) => [k, k === "apron" ? v : toColor(v)]));
+    spawnNpc(id, {look, x: m.x, z: m.z, rest: m.rest || 0, reach: m.reach || 2.9, approach: m.approach, ai: true, color: m.color || "#557"});
+  }
 }
 
 // =====================================================================
@@ -930,7 +941,8 @@ function frame() {
     const vis = n.obj.visible && !S.talk;
     n.ui.tag.visible = vis; n.ui.prompt.visible = vis && nearId === id;
     n.ui.bubble.visible = vis && !!n.bubbleUntil && performance.now() < n.bubbleUntil;
-    const done = id === "emma" ? !!S.user.events.cafe_order?.success : false;
+    const sc = S.world?.scenarios[S.world.npcs[id]?.scenario];
+    const done = !!(sc?.todo && S.user.events[sc.event_key]?.success);   // 할 일이 있는 장소만 완료(✓) 표시
     n.ui.marker.visible = vis && !n.ui.prompt.visible && !n.ui.bubble.visible && id !== "alex";
     const mk = n.ui.marker.element.firstChild;
     mk.className = done ? "marker done" : "marker"; mk.textContent = done ? "✓" : "!";
@@ -1482,7 +1494,11 @@ function renderHud() {
   const seenN = [...S.seen].filter(k => WORDS[k]).length;
   const todo = (ok, ic, t, sub, n = "") => `<div class="todo ${ok ? "ok" : ""}"><div class="ic">${ok ? "✓" : ic}</div><div class="t">${t}${sub ? `<small>${sub}</small>` : ""}</div><span class="n">${n}</span></div>`;
   let h = todo(seenN >= 3, "🔎", "거리의 사물 3개 알아보기", "마우스를 사물에 올려 보세요", `${Math.min(seenN, 3)}/3`);
-  h += todo(!!ev.cafe_order?.success, "☕", "Maple Cafe에서 주문하기", ev.cafe_order?.success ? "주문 성공" : "길 건너 초록 간판 카페");
+  for (const sc of Object.values(S.world?.scenarios || {})) {   // 장소 파일의 todo
+    if (!sc.todo) continue;
+    const e = ev[sc.event_key];
+    h += todo(!!e?.success, sc.todo.icon, esc(sc.todo.title), esc(e?.success ? e.outcome_ko : sc.todo.hint));
+  }
   h += ev.alex_directions ? todo(ev.alex_directions.success, "🚏", "길을 묻는 사람 만나기", ev.alex_directions.outcome_ko)
                           : todo(false, "❔", "???", "거리를 걷다 보면 무슨 일이 생길지도");
   h += todo(u.vocab.length > 0, "📒", "단어장에 표현 저장하기", "", `${u.vocab.length}개`);
@@ -1505,6 +1521,7 @@ function toast(msg, ms = 4000) { const t = $("toast"); t.textContent = msg; t.cl
 // =====================================================================
 try {
   S.world = await api("/api/world");
+  spawnFromWorld(S.world);
   await refreshUser();
   for (const [id, n] of Object.entries(NPC)) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}</small>`; }
   const tp = qp.get("at");   // 확인용: ?at=cafe 면 카페 카운터 앞에서 시작

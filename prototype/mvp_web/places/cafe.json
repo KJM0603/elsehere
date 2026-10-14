@@ -1,0 +1,184 @@
+{
+  "id": "cafe",
+  "npc": {
+    "name": "Emma",
+    "title_ko": "카페 직원",
+    "voice": "female",
+    "tts_voice": "af_heart",
+    "role": "the barista at Maple Cafe. You take orders and payment at the counter.",
+    "facts": "Menu: americano $4, latte $5, cappuccino $5, hot chocolate $4, muffin $3, bagel $3. Americano and latte can be hot or iced. Card, cash, or phone payment is fine. Wi-Fi password: maple2026. The restroom is at the back. The owner, Mr. Parker, is not in today (back tomorrow morning); if someone needs him, you can take a message or give the cafe phone number, 555-0142. You never invent menu items, prices, discounts, or free things.",
+    "scene": "Inside Maple Cafe, a cozy coffee shop on Main Street. It is a sunny morning.",
+    "id": "emma"
+  },
+  "todo": {
+    "icon": "☕",
+    "title": "Maple Cafe에서 주문하기",
+    "hint": "길 건너 초록 간판 카페"
+  },
+  "scenario": {
+    "id": "cafe_order",
+    "type": "purchase",
+    "title_ko": "카페에서 주문하기",
+    "event_key": "cafe_order",
+    "start": "ordering",
+    "after_order": "paying",
+    "pay_state": "payment",
+    "done_state": "done",
+    "success": [
+      "done",
+      "finished"
+    ],
+    "outcome_ko": {
+      "done": "주문 성공",
+      "finished": "주문 성공",
+      "left": "주문을 마치지 않고 나감",
+      "none": "중간에 대화를 끝냄"
+    },
+    "catalog_word": "menu",
+    "vague_words": "'coffee' or 'drink'",
+    "catalog": {
+      "americano": {
+        "price": 4,
+        "iced": true
+      },
+      "latte": {
+        "price": 5,
+        "iced": true
+      },
+      "cappuccino": {
+        "price": 5
+      },
+      "hot chocolate": {
+        "price": 4
+      },
+      "muffin": {
+        "price": 3
+      },
+      "bagel": {
+        "price": 3
+      }
+    },
+    "option": {
+      "slot": "choice",
+      "intent": "choose_here_or_to_go",
+      "default": "here",
+      "prompt": "where they will have it",
+      "labels": {
+        "here": "for here",
+        "to_go": "to go"
+      },
+      "event_ko": {
+        "here": "매장에서 먹기",
+        "to_go": "포장"
+      }
+    },
+    "states": {
+      "ordering": {
+        "desc": "The barista is waiting for the customer's order.",
+        "goal_en": "order something from the menu",
+        "goal_ko": "메뉴에서 음료나 빵 주문하기",
+        "intents": {
+          "order_items": "orders one or more things that are on the menu (short answers like 'yes, please' count if they accept what the barista offered)",
+          "order_unavailable": "asks for a drink or food that is not on the menu",
+          "ask_question": "asks about the menu, prices, recommendations, Wi-Fi, the restroom, or anything else",
+          "unclear": "you cannot tell what they want (for example only 'I want...' or a few unclear words)",
+          "small_talk": "greets, chats, or comments without ordering",
+          "goodbye": "says goodbye or leaves without ordering"
+        }
+      },
+      "paying": {
+        "desc": "The customer has ordered. The barista told the total and asked if it is for here or to go.",
+        "goal_en": "say if it is for here or to go",
+        "goal_ko": "매장에서 먹을지(for here) 가져갈지(to go) 말하기",
+        "intents": {
+          "choose_here_or_to_go": "says it is for here or to go (put it in 'choice')",
+          "order_items": "adds or changes menu items (put the complete new order in 'items')",
+          "change_order": "wants to cancel the order or start over",
+          "cannot_pay": "says they have no money or asks to get it for free",
+          "ask_question": "asks something (price, payment, size, Wi-Fi, ...)",
+          "unclear": "you cannot tell what they mean",
+          "small_talk": "chats without answering",
+          "goodbye": "says goodbye or leaves before finishing"
+        }
+      },
+      "payment": {
+        "desc": "The barista asked how the customer would like to pay.",
+        "goal_en": "pay (by card, cash, or phone)",
+        "goal_ko": "결제하기 (카드·현금·휴대폰)",
+        "intents": {
+          "pay": "pays or says how they will pay (card, cash, phone, 'here you go')",
+          "cannot_pay": "says they have no money or asks to get it for free",
+          "order_items": "adds or changes menu items (put the complete new order in 'items')",
+          "change_order": "wants to cancel the order or start over",
+          "ask_question": "asks something",
+          "unclear": "you cannot tell what they mean",
+          "small_talk": "chats without paying",
+          "goodbye": "says goodbye or leaves without paying"
+        }
+      },
+      "done": {
+        "desc": "The order is finished and paid. The drink will be ready soon.",
+        "goal_en": "thank her and say goodbye (or chat a little)",
+        "goal_ko": "고맙다고 하고 인사하기 (가벼운 대화도 OK)",
+        "intents": {
+          "goodbye": "thanks her and/or says goodbye",
+          "ask_question": "asks something",
+          "small_talk": "chats",
+          "unclear": "you cannot tell what they mean"
+        }
+      }
+    },
+    "actions": {
+      "ordering": {
+        "order_items": "order",
+        "order_unavailable": "unavailable",
+        "unclear": "clarify",
+        "goodbye": "leave"
+      },
+      "paying": {
+        "choose_here_or_to_go": "option",
+        "order_items": "order",
+        "change_order": "reset",
+        "cannot_pay": "cannot_pay",
+        "unclear": "clarify",
+        "goodbye": "leave"
+      },
+      "payment": {
+        "pay": "pay",
+        "cannot_pay": "cannot_pay",
+        "order_items": "order",
+        "change_order": "reset",
+        "unclear": "clarify",
+        "goodbye": "leave"
+      },
+      "done": {
+        "goodbye": "leave",
+        "unclear": "clarify"
+      }
+    },
+    "notes": {
+      "order_set": "The customer's order is now: {order}. The total is ${total} (correct, use it). Confirm the order in a few words, tell the total, and ask if it is for here or to go.",
+      "order_changed": "The order is now: {order}. The new total is ${total} (correct, use it). Confirm it in a few words and ask how they would like to pay.",
+      "clarify_order": "They want to order but did not say exactly what. Do not guess. Ask one short question with two choices from the menu (for example: 'A latte or an americano?').",
+      "clarify": "You are not sure what they mean. Do not guess an order and do not offer menu choices. Reply naturally to what they seem to say, or briefly ask them to say it another way.",
+      "unavailable": "They asked for something that is not on the menu. Say sorry, you don't have it, and suggest one or two menu items.",
+      "option_set": "They want it {option}. The total is ${total}. Ask how they would like to pay (card, cash, or phone are fine).",
+      "paid": "They paid. Say thank you and that their order will be ready in a minute. Do not ask any question.",
+      "cannot_pay": "They say they cannot pay or want it for free. Politely say you can't give it away, and that they can pay by card or phone, or cancel the order. Stay friendly.",
+      "reset": "They want to cancel or change the order. Say no problem and ask what they would like instead.",
+      "leave": "Say a short, warm goodbye. Do not bring up anything new.",
+      "chat": {
+        "paying": "Answer briefly, then ask again if it is for here or to go.",
+        "payment": "Answer briefly, then ask how they would like to pay."
+      }
+    },
+    "greetings": {
+      "first": "Hi! Welcome to Maple Cafe. What can I get for you?",
+      "again": "Hi again! Welcome back. What can I get for you today?",
+      "again_item": "Hi again! Nice to see you. Another {item} today?",
+      "again_name": "Hi again, {name}! What can I get for you today?",
+      "again_name_item": "Hi again, {name}! Another {item} today?",
+      "wary": "Oh, it's you again. Please be nice this time. What can I get for you?"
+    }
+  }
+}

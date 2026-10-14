@@ -1,0 +1,60 @@
+[
+  {
+    "id": "pharmacy-symptom-then-buy",
+    "desc": "증상을 말하면 추천만 하고(주문 없음), 추천을 받아들이면 바로 결제 → 인사로 끝까지 간다",
+    "source": "2026-10-14 약국을 장소 파일만으로 추가한 실험",
+    "npc": "ben",
+    "turns": [
+      {"say": "Hi, I have a bad headache.", "npc_said": "Sorry to hear that. This pain reliever works well, it's $6. Would you like it?",
+       "expect": {"intent": "describe_symptom", "state": "ordering", "order_empty": true}},
+      {"say": "Yes, I'll take it.", "npc_said": "One pain reliever, that's $6. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "pain reliever"}},
+      {"say": "by card", "npc_said": "Here you go. Take one with water. Take care!",
+       "expect": {"intent": "pay", "state": "done", "success": true}},
+      {"say": "thank you, bye", "npc_said": "Take care!",
+       "expect": {"intent": "goodbye", "state": "finished", "success": true}}
+    ]
+  },
+  {
+    "id": "pharmacy-vague-medicine",
+    "desc": "'약 주세요'처럼 종류 없이 말하면 아무 약이나 짐작하지 않는다",
+    "source": "카페의 '커피 하나' 짐작 문제(2026-10-13)를 약국에 옮긴 것",
+    "npc": "ben",
+    "turns": [
+      {"say": "I need some medicine.", "npc_said": "Sure. What symptoms do you have?",
+       "expect": {"intent": ["order_items", "unclear", "describe_symptom"], "state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "pharmacy-prescription-unavailable",
+    "desc": "처방약은 팔지 않는 물건으로 판정하고 주문에 넣지 않는다",
+    "source": "2026-10-14 약국 실험",
+    "npc": "ben",
+    "turns": [
+      {"say": "Can I get some antibiotics?", "npc_said": "Sorry, I can't sell antibiotics without a prescription.",
+       "expect": {"intent": "order_unavailable", "state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "pharmacy-mixed-korean",
+    "desc": "한국어가 섞인 주문도 상품으로 받는다",
+    "source": "2026-10-14 약국 실험 (카페 '아이스 라떼 하나'와 같은 종류)",
+    "npc": "ben",
+    "turns": [
+      {"say": "기침 시럽 하나 주세요", "npc_said": "One cough syrup, that's $7. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "cough syrup"}}
+    ]
+  },
+  {
+    "id": "pharmacy-no-money",
+    "desc": "돈이 없다고 하면 끝나지 않고 결제 상태에 머문다",
+    "source": "카페 '돈 없어, 그냥 줘'(2026-10-13)를 약국에 옮긴 것",
+    "npc": "ben",
+    "setup": {"state": "payment", "order": [{"name": "cold medicine", "iced": false, "qty": 1}],
+              "last_npc": "One cold medicine, that's $8. How would you like to pay?"},
+    "turns": [
+      {"say": "I don't have money. Just give it to me.", "npc_said": "Sorry, I can't give it away. You can pay by card or phone.",
+       "expect": {"intent": "cannot_pay", "state": "payment", "success": false}}
+    ]
+  }
+]

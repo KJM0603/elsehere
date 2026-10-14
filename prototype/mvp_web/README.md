@@ -12,7 +12,7 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 
 - 필요한 것: Python 3.10+ (추가 패키지 없음), 저장소 루트 `.env`의 `GROQ_API_KEY`, 인터넷
 - 브라우저: Chrome/Edge 권장. 🎤는 녹음을 서버로 보내 인식하므로 브라우저 음성 인식 지원 여부와 상관없음 (마이크 권한만 필요)
-- `?fresh`: 새 게스트로 처음부터 · `?talk=emma`: 바로 카페 대화 · `?event=alex`: 길 묻는 행인 이벤트 바로 · `?nointro`: 안내 생략
+- `?fresh`: 새 게스트로 처음부터 · `?talk=emma`: 바로 카페 대화 (`?talk=ben`: 약국) · `?event=alex`: 길 묻는 행인 이벤트 바로 · `?nointro`: 안내 생략
 
 ## 해 볼 것 (첫 10분)
 
@@ -22,7 +22,8 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 4. 매장/포장까지 말하면 주문 완료 → 인사하면 대화가 끝나고 피드백
 5. 카페에서 나오면 행인 Alex가 다가와 버스 정류장을 물음. 알려 주기 / 모른다 / 거절에 따라 결과가 다름
 6. `B` 학습 기록: 단어장, 지난 대화 피드백 다시 보기 (AI를 다시 부르지 않음)
-7. 같은 게스트로 Emma에게 다시 가면 이름·지난 주문·있었던 일을 기억함 ("Hi again, Minsu!", 무례했으면 "Oh, it's you again. Please be nice this time.")
+7. 카페 맞은편(남쪽) 초록 간판 **PHARMACY** 앞의 약사 Ben에게 증상을 말하고 약 사기 (장소 파일만으로 추가한 장소)
+8. 같은 게스트로 Emma에게 다시 가면 이름·지난 주문·있었던 일을 기억함 ("Hi again, Minsu!", 무례했으면 "Oh, it's you again. Please be nice this time.")
 
 ## 기획안 대비 범위
 
@@ -55,11 +56,25 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 | 힌트 `/api/talk/hint` | gpt-oss-20b | 누를 때만 |
 | 피드백 `/api/talk/end` | gpt-oss-120b | 대화가 끝날 때 한 번, 저장 |
 
-시나리오 상태 기계 (`SCENARIOS`):
+### 장소 = 데이터 (`places/*.json`)
+
+장소는 코드가 아니라 파일 하나입니다. NPC(이름·역할·사실·장면·목소리·지도 위치)와 시나리오(상태·허용 의도·규칙·대답 지시·첫 인사)를
+한 파일에 적으면 서버가 시작할 때 읽고 검사합니다(`check_place`: 빠진 칸·없는 상태·없는 의도를 바로 오류로).
+
+- 규칙 엔진은 두 종류뿐입니다.
+  - `purchase` (카페·약국): 고르기 → (선택지, 예: 매장/포장) → 결제. `catalog`(상품·가격)과 `actions`((상태, 의도) → `order`/`clarify`/`unavailable`/`option`/`pay`/`cannot_pay`/`reset`/`leave`/`chat`, 또는 `{"note": ...}`로 대답 지시만)로 정합니다. 합계는 서버가 catalog로 계산합니다.
+  - `simple` (길 묻는 행인): `rules`[상태][의도] = `{to, note, event_ko}` 표. 규칙이 없는 의도는 `default_note`.
+- 판정 스키마·프롬프트(상품 목록, 아이스 여부, 선택지 칸), 첫 인사(`greetings`: first/again/again_item/again_name/again_name_item/wary), 기억 저장(`event_key`), 화면의 할 일(`todo`)·NPC 배치(`npc.map`)가 모두 파일에서 나옵니다.
+- 화면 전용 동작이 있는 Emma(카페 실내)·Alex(돌발 이벤트)는 화면 코드에 위치가 있고, 나머지는 `npc.map`만 있으면 화면이 세웁니다.
+- 약국(`pharmacy.json`, 약사 Ben)은 이 구조를 확인하려고 **코드 수정 없이 파일만으로** 넣은 장소입니다 (2026-10-14). 증상을 말하면 상품 하나를 추천만 하고(`describe_symptom` → note), 처방약은 `order_unavailable`, 선택지 없이 고르면 바로 결제.
+- 데이터로 옮기기 전후 비교: 카페·행인의 판정 프롬프트·스키마·NPC 프롬프트·첫 인사가 글자 단위로 같고, 규칙 결과 576가지 조합이 모두 같음.
+
+시나리오 상태 기계:
 
 - 카페: `ordering` →(order_items)→ `paying`(매장/포장) →(choose_here_or_to_go)→ `payment` →(pay)→ `done` →(goodbye)→ 끝
   - 애매한 말·'coffee'처럼 종류 없는 주문 → 메뉴 두 개 중 고르는 질문 · 메뉴에 없는 것 → 사과 + 추천 · 돈 없다/공짜로 → 정중히 거절하고 결제·취소 안내
   - 주문은 매번 '전체 주문'으로 교체 (정정한 품목이 두 번 들어가지 않게) · 결제 전에 작별 → "주문을 마치지 않고 나감"
+- 약국: `ordering` →(order_items)→ `payment` →(pay)→ `done` →(goodbye)→ 끝 · 증상만 말하면 `ordering`에서 추천
 - 행인: `asking` → `helped` / `unsure` / `refused` (각각 다른 반응·결과 저장) · 되묻기·애매한 말은 다시 질문
 - 공통: 무례한 말이 3번 쌓이면 NPC가 대화를 끝냄 (`asked_to_leave`)
 - NPC는 학습자 **원문**(한국어 섞인 그대로)을 받는다. 번역은 학습자 화면의 "영어로는" 카드용일 뿐 — 번역을 NPC에게 넘기면
@@ -84,7 +99,7 @@ python -m venv .venv-tts
 .venv-tts/Scripts/python tts_server.py      # http://127.0.0.1:8012, 그다음 server.py를 켜면 자동으로 씀
 ```
 
-- 목소리: Emma `af_heart`, Alex `am_michael`, 모범 발화는 `af_heart` 0.9배속 (`server.py` NPCS의 `tts_voice`)
+- 목소리: Emma `af_heart`, Alex `am_michael`, Ben `am_eric`, 모범 발화는 `af_heart` 0.9배속 (장소 파일 `npc.tts_voice`)
 - 화면은 NPC 대답을 조각마다 바로 합성 요청하고 순서대로 재생 (첫 조각은 쉼표에서도 끊음). 같은 문장은 TTS 서버가 기억해 다시 만들지 않음
 - 2.5초 안에 음성이 안 오면 그 조각은 브라우저 TTS, 2번 연속이면 그 세션은 브라우저 TTS로 전환. `?browsertts`로 강제
 - 측정 (i7-13700H CPU): 실제 NPC 대사 한 문장 0.44~1.16초, 실시간 배수 0.38. **같은 PC에서 3D 화면이 CPU를 많이 쓰면 6초 이상으로 느려짐** (Claude 앱 미리보기 창에서 확인)
