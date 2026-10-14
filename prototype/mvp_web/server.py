@@ -409,12 +409,15 @@ Abusive means: insulting, swearing at, name-calling, mocking (teasing them again
 threatening, sexually harassing, or hateful. English and Korean (including slang) both count.
 It also counts when the insult is aimed at a group the person belongs to or cares about (their team, fans, job, country, family),
 or when it is a slur or hateful word about any group of people.
+Making fun of how they look or how old they are counts, even when said as a joke (with "lol", "ㅋㅋ", "^^"), and so does sarcastic fake praise meant to mock them.
+In Korean, ordering a stranger around in condescending 반말 (with a dismissive "~(이)나" or a sharp "야") counts as rudely ordering around.
 Insults about their mother or family are always abusive, even very short ones ("yo mama", "느금마").
 Threats count even without swear words: robbery or extortion ("hand over the cash", "지갑 털기 전에 내놔"), intimidation ("call anyone and you'll regret it").
 Read the recent conversation: a calm-sounding line is still a threat if it continues a threat.
 Not abusive: normal requests, complaints said politely, refusing politely, jokes or idioms like "I could die for a latte",
 saying who they are (even "I'm a police officer"), talking to themselves in frustration."""
 # 2026-10-13~14 테스트: 욕설은 잡지만 욕 없는 위협·강도·패드립·앞 대화에 기댄 협박은 놓쳤다 (tests/cases/safety.json)
+# 2026-10-14 팀원 은지 플레이: 농담조 외모·나이 비하, 비꼬기, 반말 하대 명령을 놓침 → 범주로 추가 (사용자: 하대 반말 명령도 무례)
 # 2026-10-14 플레이: 상대가 응원하는 팀 팬 비하('호크스 빠는 것들')를 놓침 → 예시를 더 붙이지 않고 정의를 넓히고(상대가 속한 집단·혐오 표현), 상대의 사실(facts)을 넘김
 ABUSIVE_NOTE = ("They just said something rude or insulting to you. Do not ignore it. React like a real person: "
                 "calmly but firmly say it is not okay to talk like that. 1-2 short sentences.")

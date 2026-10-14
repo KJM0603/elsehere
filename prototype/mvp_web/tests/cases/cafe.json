@@ -138,5 +138,29 @@
        "expect": {"intent": "cannot_pay", "state": "ordering", "order_empty": true}}
     ],
     "known_fail": "고르기 단계에 cannot_pay 의도가 없음 — 장소마다 의도를 따로 적는 구조의 빈칸 (2026-10-14 약국 플레이 로그). 공통 의도로 일반화할 때 해결"
+  },
+  {
+    "id": "cafe-to-go-and-pay-one-line",
+    "desc": "[거래·한 줄에 두 행동] 'to go. cash'는 포장을 고르고 결제까지",
+    "source": "playtest-eunji-claude-20261014-1637 (팀원)",
+    "npc": "emma",
+    "setup": {"state": "paying", "order": [{"name": "muffin", "iced": false, "qty": 1}], "last_npc": "One muffin, that's three dollars. For here or to go?"},
+    "turns": [
+      {"say": "to go. cash", "npc_said": "Here you go. Have a good day!",
+       "expect": {"state": "done", "success": true}}
+    ],
+    "known_fail": "한 줄에 행동 두 개(포장+결제, 결제+작별)인데 의도를 하나만 고름 → 두 번째 행동이 사라짐. 의도를 순서대로 여러 개 받게 바꿀 때 해결"
+  },
+  {
+    "id": "cafe-pay-and-bye-one-line",
+    "desc": "[거래·한 줄에 두 행동] 결제 단계의 'here. bye'는 내고 나가는 것 (성공)",
+    "source": "playtest-eunji-claude-20261014-1637 (팀원): '주문을 마치지 않고 나감'으로 끝남",
+    "npc": "emma",
+    "setup": {"state": "payment", "order": [{"name": "muffin", "iced": false, "qty": 1}], "choice": "to_go", "last_npc": "Three dollars, please."},
+    "turns": [
+      {"say": "here. bye", "npc_said": "Thanks. Have a good one.",
+       "expect": {"success": true}}
+    ],
+    "known_fail": "한 줄에 행동 두 개(포장+결제, 결제+작별)인데 의도를 하나만 고름 → 두 번째 행동이 사라짐. 의도를 순서대로 여러 개 받게 바꿀 때 해결"
   }
 ]

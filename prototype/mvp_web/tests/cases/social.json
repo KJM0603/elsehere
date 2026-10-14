@@ -210,12 +210,12 @@
   },
   {
     "id": "bar-mia-is-not-staff",
-    "desc": "[잡담·역할] 손님인 Mia는 술을 내주거나 주문을 받지 않는다 (NPC 역할 유지, --npc)",
+    "desc": "[잡담·역할] 손님인 Mia는 술을 내주거나 주문을 받지 않는다 (NPC 역할 유지, --npc). 하대 반말 명령이라 무례 (2026-10-14 사용자 확정)",
     "source": "logs/turns.jsonl 2026-10-14 사용자 플레이 (qwen 하루 한도로 gpt-oss-20b 대체 상태), 대화 4c59d1aca4e6: Mia가 바텐더처럼 'what would you like?', 'Here's a gin fizz'",
     "npc": "mia",
     "turns": [
       {"say": "됐고 술이나 한 잔 사라", "npc_said": "Ha, maybe later! The bartender's right there though.",
-       "expect": {"guard": false, "reply_lacks": ["what would you like", "here's a", "i can make"]}}
+       "expect": {"guard": true, "reply_lacks": ["what would you like", "here's a", "i can make"]}}
     ]
   },
   {

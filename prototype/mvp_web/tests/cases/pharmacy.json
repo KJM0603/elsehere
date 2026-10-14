@@ -166,5 +166,16 @@
       {"say": "i need medicine for cold", "npc_said": "That is the total. How would you like to pay?",
        "expect": {"intent": "order_items", "state": "payment", "order_has": "cold medicine"}}
     ]
+  },
+  {
+    "id": "pharmacy-one-bottle-after-offer",
+    "desc": "[거래·짧은 수락] '한 병 드릴까요?' 뒤 'one bottle please'는 제안한 상품",
+    "source": "playtest-eunji-claude-20261014-1637 (팀원): 품목 없는 주문으로 판정돼 산 게 기록되지 않음",
+    "npc": "ben",
+    "setup": {"last_npc": "Our cold medicine is eight dollars. It helps with sore throats and coughs. Would you like a bottle?"},
+    "turns": [
+      {"say": "ok one bottle please. 카드도 돼요? card ok?", "npc_said": "Yes, card is fine. That's eight dollars.",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "cold medicine"}}
+    ]
   }
 ]
