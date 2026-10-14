@@ -80,8 +80,10 @@ def intent_messages(npc: Npc, state: State, history: list[Line], text: str) -> l
         extra = (f"\nCurrent order: {state.current.get('order') or 'nothing yet'}."
                  "\nFor order_items fill \"items\" with the COMPLETE order after this line (keep earlier items unless they change or remove them; "
                  f"{it.catalog_word}: " + ", ".join(it.catalog) + iced + "). "
-                 f"Only include items they actually named or clearly accepted: a general word like {it.vague_words} without the kind is not enough, choose unclear. "
-                 "Otherwise \"items\": [].")
+                 "Use the item their words clearly mean, even with another word or a shorter name, when only one item fits; "
+                 "words like 'that', 'it' or 'yes' mean the item the partner just offered. "
+                 f"A general word like {it.vague_words} that could mean more than one item is not enough: choose unclear. "
+                 "For every other intent, \"items\": [].")
     if s.option:
         o = s.option
         extra += f"\nFill \"{o.slot}\" with " + " or ".join(f'"{k}"' for k in o.labels) + f" if they said {o.prompt}, otherwise \"none\"."

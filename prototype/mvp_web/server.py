@@ -456,8 +456,11 @@ def classify_intent(conv: dict, text: str) -> dict:
         extra = (f"\nCurrent order: {cur}."
                  "\nFor order_items fill \"items\" with the COMPLETE order after this line (keep earlier items unless they change or remove them; "
                  f"{sc['catalog_word']}: " + ", ".join(sc["catalog"]) + iced + "). "
-                 f"Only include items they actually named or clearly accepted: a general word like {sc['vague_words']} without the kind is not enough, choose unclear. "
-                 "Otherwise \"items\": [].")
+                 # 2026-10-14 팀원 플레이: 약국에서 상품 이름·다른 말·'give me that'에도 items가 비어 주문이 안 됨 (12번 중 11번)
+                 "Use the item their words clearly mean, even with another word or a shorter name, when only one item fits; "
+                 "words like 'that', 'it' or 'yes' mean the item the partner just offered. "
+                 f"A general word like {sc['vague_words']} that could mean more than one item is not enough: choose unclear. "
+                 "For every other intent, \"items\": [].")
         if sc.get("option"):
             o = sc["option"]
             extra += (f"\nFill \"{o['slot']}\" with " + " or ".join(f'"{k}"' for k in o["labels"])

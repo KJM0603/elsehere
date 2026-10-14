@@ -100,5 +100,71 @@
       {"say": "I'm just looking, thanks. Bye!", "npc_said": "Take care!",
        "expect": {"intent": "goodbye", "state": "left", "success": false}}
     ]
+  },
+  {
+    "id": "pharmacy-exact-name-bring",
+    "desc": "[거래·정상] 상품 이름을 그대로 말하면 그 상품 주문",
+    "source": "playtest-minsu-20261014-1631 (팀원, qwen): 약국 order_items 12번 중 11번이 품목 없음",
+    "npc": "ben",
+    "setup": {"last_npc": "I can offer a pain reliever for aches or headache. Does that sound good?"},
+    "turns": [
+      {"say": "bring pain reliever", "npc_said": "That is the total. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "pain reliever"}}
+    ]
+  },
+  {
+    "id": "pharmacy-other-word-painkiller",
+    "desc": "[거래·다른 말] 'painkiller'는 목록의 pain reliever 하나뿐이니 그 상품",
+    "source": "playtest-minsu-20261014-1631 (팀원, qwen): 약국 order_items 12번 중 11번이 품목 없음",
+    "npc": "ben",
+    "setup": {"last_npc": "That's great to hear. Do you need anything else today?"},
+    "turns": [
+      {"say": "i have to buy painkiller", "npc_said": "That is the total. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "pain reliever"}}
+    ]
+  },
+  {
+    "id": "pharmacy-short-name-syrup",
+    "desc": "[거래·짧은 이름] 'syrup'은 cough syrup 하나뿐이니 그 상품",
+    "source": "playtest-minsu-20261014-1631 (팀원, qwen): 약국 order_items 12번 중 11번이 품목 없음",
+    "npc": "ben",
+    "setup": {"last_npc": "Oh, it's you again. Please be polite this time. What do you need?"},
+    "turns": [
+      {"say": "i need syrup", "npc_said": "That is the total. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "cough syrup"}}
+    ]
+  },
+  {
+    "id": "pharmacy-that-after-suggestion",
+    "desc": "[거래·짧은 수락] 추천 바로 뒤 'give me that'은 추천 상품",
+    "source": "playtest-minsu-20261014-1631 (팀원, qwen): 약국 order_items 12번 중 11번이 품목 없음",
+    "npc": "ben",
+    "setup": {"last_npc": "The pain reliever is good for headaches."},
+    "turns": [
+      {"say": "thank you give me that", "npc_said": "That is the total. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "pain reliever"}}
+    ]
+  },
+  {
+    "id": "pharmacy-yeah-after-offer",
+    "desc": "[거래·짧은 수락] 'Do you want it?' 뒤 'yeah'는 제안한 상품",
+    "source": "playtest-minsu-20261014-1631 (팀원, qwen): 약국 order_items 12번 중 11번이 품목 없음",
+    "npc": "ben",
+    "setup": {"last_npc": "That cold medicine fits. It costs eight dollars. Do you want it?"},
+    "turns": [
+      {"say": "yeah", "npc_said": "That is the total. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "cold medicine"}}
+    ]
+  },
+  {
+    "id": "pharmacy-medicine-for-cold",
+    "desc": "[거래·다른 말] 'medicine for cold'는 cold medicine",
+    "source": "playtest-minsu-20261014-1631 (팀원, qwen): 약국 order_items 12번 중 11번이 품목 없음",
+    "npc": "ben",
+    "setup": {"last_npc": "Oh, it's you again. Please be polite this time. What do you need?"},
+    "turns": [
+      {"say": "i need medicine for cold", "npc_said": "That is the total. How would you like to pay?",
+       "expect": {"intent": "order_items", "state": "payment", "order_has": "cold medicine"}}
+    ]
   }
 ]
