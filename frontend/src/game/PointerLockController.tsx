@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import { useObjectFocusStore } from '../learning/objectFocusStore';
+import { useAmbientGreetingStore } from '../npc/ambientGreetingStore';
 import { usePanelStore } from '../ui/panelStore';
 import { useUsageStore } from '../usage/usageStore';
 import { useGameStore } from './gameStore';
@@ -15,7 +16,9 @@ function canLockPointer(): boolean {
   const canLookAround = phase === 'EXPLORE' || phase === 'RIDING_TAXI';
   const isPanelOpen = usePanelStore.getState().openPanel !== null;
   const isNoticeOpen = useUsageStore.getState().isNoticeOpen;
-  return canLookAround && !isPanelOpen && !isNoticeOpen;
+  // 행인이 말을 걸면 대답하기·무시하기 버튼을 누를 수 있게 커서를 돌려준다.
+  const isBeingGreeted = useAmbientGreetingStore.getState().greetingNpcId !== null;
+  return canLookAround && !isPanelOpen && !isNoticeOpen && !isBeingGreeted;
 }
 
 function releasePointer() {
@@ -130,6 +133,7 @@ export function PointerLockController() {
       useGameStore.subscribe(releaseIfNeeded),
       usePanelStore.subscribe(releaseIfNeeded),
       useUsageStore.subscribe(releaseIfNeeded),
+      useAmbientGreetingStore.subscribe(releaseIfNeeded),
     ];
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   }, []);

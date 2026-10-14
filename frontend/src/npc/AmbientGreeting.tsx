@@ -4,8 +4,12 @@ import { useAmbientGreetingStore } from './ambientGreetingStore';
 import { NPC_PROFILES } from './npcProfiles';
 
 const ACCEPT_KEY = 'KeyF';
+const DISMISS_KEY = 'Escape';
 
-/** 행인이 먼저 건 말과 대답하기/무시하기 선택지 */
+/**
+ * 행인이 먼저 건 말과 대답하기/무시하기 선택지. 말을 걸면 마우스 잠금이 풀려 버튼을 누를 수
+ * 있고, 키보드로도 고를 수 있다.
+ */
 export function AmbientGreeting() {
   const greetingNpcId = useAmbientGreetingStore((state) => state.greetingNpcId);
   const acceptGreeting = useAmbientGreetingStore((state) => state.acceptGreeting);
@@ -16,13 +20,18 @@ export function AmbientGreeting() {
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code === ACCEPT_KEY && !event.repeat) {
+      if (event.repeat) {
+        return;
+      }
+      if (event.code === ACCEPT_KEY) {
         acceptGreeting();
+      } else if (event.code === DISMISS_KEY) {
+        dismissGreeting();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [greetingNpcId, acceptGreeting]);
+  }, [greetingNpcId, acceptGreeting, dismissGreeting]);
 
   if (!greetingNpcId) {
     return null;
@@ -48,7 +57,7 @@ export function AmbientGreeting() {
           <kbd>F</kbd> 대답하기
         </button>
         <button type="button" className="secondary-button" onClick={dismissGreeting}>
-          무시하고 지나가기
+          무시하고 지나가기 <kbd>Esc</kbd>
         </button>
       </div>
     </section>
