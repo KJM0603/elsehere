@@ -49,13 +49,20 @@ export const CAFE_BUILDING: BoxCollider = {
   maxZ: CAFE_FRONT.z,
 };
 
+/**
+ * 도로 타일은 받침 위에 아스팔트가 0.35m 높이로 올라와 있다(연석 0.5m). 그대로 두면 바닥 높이 0에
+ * 놓는 차·택시·사람이 도로에 묻히므로, 아스팔트 면이 바닥과 같은 높이가 되도록 타일을 내린다.
+ */
+export const ROAD_SURFACE_HEIGHT = 0.35;
+const ROAD_Y = -ROAD_SURFACE_HEIGHT;
+
 // 차가 화면 밖에서 돌아 들어오도록 큰길은 건물 줄보다 길게 깐다. 교차로 칸은 큰길 타일 그대로 둔다.
 const ROAD_TILE_XS = Array.from({ length: 17 }, (_, index) => (index - 8) * 10);
 
 const mainRoad: Placement[] = ROAD_TILE_XS.map((x) =>
   x === 0
-    ? { model: 'crosswalk', x, z: 0, turns: 1, vocabularyId: 'crosswalk' }
-    : { model: 'road', x, z: 0, turns: 1 },
+    ? { model: 'crosswalk', x, y: ROAD_Y, z: 0, turns: 1, vocabularyId: 'crosswalk' }
+    : { model: 'road', x, y: ROAD_Y, z: 0, turns: 1 },
 );
 
 // 옆길은 큰길과 만나는 양쪽 첫 칸에 횡단보도를 둔다.
@@ -63,8 +70,8 @@ const CROSS_ROAD_ZS = [-60, -50, -40, -30, -20, -10, 10, 20, 30, 40];
 
 const crossRoad: Placement[] = CROSS_ROAD_ZS.map((z) =>
   Math.abs(z) === 10
-    ? { model: 'crosswalk', x: CROSS_STREET.x, z, vocabularyId: 'crosswalk' }
-    : { model: 'road', x: CROSS_STREET.x, z },
+    ? { model: 'crosswalk', x: CROSS_STREET.x, y: ROAD_Y, z, vocabularyId: 'crosswalk' }
+    : { model: 'road', x: CROSS_STREET.x, y: ROAD_Y, z },
 );
 
 // 건물 받침이 겹치지 않도록 중심을 10m 간격으로 둔다. 카페 자리는 비워 두고 CafeBuilding이 채운다.
