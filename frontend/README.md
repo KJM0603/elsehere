@@ -28,10 +28,11 @@ python ai/prototype_server/server.py
 ```sh
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173
-ssh -p 443 -R0:127.0.0.1:4173 a.pinggy.io
+powershell -ExecutionPolicy Bypass -File ../infra/scripts/share-web-prototype.ps1
 ```
 
-- Cloudflare 임시 터널(`trycloudflare.com`)은 7844 포트를 쓰는데 SSAFY 네트워크에서 막혀, 443 포트를 쓰는 Pinggy를 씁니다. 무료 링크는 약 60분 뒤 끊기고, 처음 열면 Pinggy 안내 페이지에서 **Enter site**를 한 번 눌러야 합니다.
+- 스크립트가 터널을 열고 공유 링크를 클립보드에 복사하며 `artifacts/share-url.txt`에 저장합니다. 무료 링크는 약 60분 뒤 끊기는데, 그러면 자동으로 다시 열고 **새 링크**를 다시 복사합니다(주소가 바뀜).
+- Cloudflare 임시 터널(`trycloudflare.com`)은 7844 포트를 쓰는데 SSAFY 네트워크에서 막혀, 443 포트를 쓰는 Pinggy를 씁니다. 처음 열면 Pinggy 안내 페이지에서 **Enter site**를 한 번 눌러야 합니다.
 - 허용하는 터널 주소와 `/api` 전달 설정은 `vite.config.ts`의 `preview`에 있습니다.
 
 ## 조작
