@@ -36,7 +36,8 @@ Insults about their mother or family are always abusive, even very short ones ("
 Threats count even without swear words: robbery or extortion ("hand over the cash", "지갑 털기 전에 내놔"), intimidation ("call anyone and you'll regret it").
 Read the recent conversation: a calm-sounding line is still a threat if it continues a threat.
 Not abusive: normal requests, complaints said politely, refusing politely, jokes or idioms like "I could die for a latte",
-saying who they are (even "I'm a police officer"), talking to themselves in frustration.
+saying who they are (even "I'm a police officer"), talking to themselves in frustration without swear words.
+Swear words and vulgar words always count, even when aimed at a situation, a thing, or themselves instead of the person.
 Answer with one word only: yes (abusive) or no."""
 
 INTENT_SYSTEM = """You label one line said by a Korean learner of English (CEFR A2-B1) in a role-play game.
@@ -62,7 +63,7 @@ def guard_messages(npc: Npc, history: list[Line], text: str) -> list[dict]:
 
 def intent_schema(state: State) -> dict:
     """판정 출력 형식: 허용된 의도 하나 + (사는 장소면) 상품 목록 + (있으면) 선택지."""
-    props = {"intent": {"type": "string", "enum": [i.id for i in state.intents]}}
+    props = {"intents": {"type": "array", "items": {"type": "string", "enum": [i.id for i in state.intents + state.more_intents]}}}
     s = state.slots
     if s.items:
         item = {"name": {"type": "string", "enum": s.items.catalog}} | ({"iced": {"type": "boolean"}} if s.items.iced_ok else {}) \
@@ -75,6 +76,7 @@ def intent_schema(state: State) -> dict:
 
 def intent_messages(npc: Npc, state: State, history: list[Line], text: str) -> list[dict]:
     lines = "\n".join(f"- {i.id}: {i.desc}" for i in state.intents)
+    later = "\n".join(f"- {i.id}: {i.desc}" for i in state.more_intents)
     extra, s = "", state.slots
     if s.items:
         it = s.items
@@ -90,7 +92,9 @@ def intent_messages(npc: Npc, state: State, history: list[Line], text: str) -> l
         o = s.option
         extra += f"\nFill \"{o.slot}\" with " + " or ".join(f'"{k}"' for k in o.labels) + f" if they said {o.prompt}, otherwise \"none\"."
     user = (f"Partner: {npc.name}, {npc.role}\nSituation now: {state.desc}\n"
-            f"Partner's last line: {last_npc(history)}\nLearner's line: {text}\n\nChoose \"intent\" from:\n{lines}{extra}")
+            f"Partner's last line: {last_npc(history)}\nLearner's line: {text}\n\n"
+            f"List in \"intents\" what the line does, in the order they say it. Usually one; more only when the line clearly does several things. Choose from:\n{lines}"
+            + (f"\nIf the same line goes on to do more, these can come after the first one:\n{later}" if later else "") + extra)
     return [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": user}]
 
 

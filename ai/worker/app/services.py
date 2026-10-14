@@ -10,8 +10,11 @@ from .schemas import EndRequest, HintRequest, JudgeRequest, State
 
 def clean_intent(raw: dict, state: State) -> dict:
     """모델 출력을 요청 범위 안으로 (형식 강제가 풀린 json_object 대체 모드에서도 엉뚱한 값이 나가지 않게)."""
-    allowed = {i.id for i in state.intents}
-    out = {"id": raw.get("intent") if raw.get("intent") in allowed else "unclear", "slots": {}, "error": None}
+    allowed = {i.id for i in state.intents + state.more_intents}
+    got = raw.get("intents") if isinstance(raw.get("intents"), list) else [raw.get("intent")]   # 대체 모드는 intent 하나로 올 수 있음
+    ids = [i for i in dict.fromkeys(got) if i in allowed][:3] or ["unclear"]
+    # id: 첫 행동 (예전 형식과 호환), ids: 말한 순서대로 전부 — Spring은 ids를 차례로 적용한다
+    out = {"id": ids[0], "ids": ids, "slots": {}, "error": None}
     s = state.slots
     if s.items:
         items = []
@@ -55,7 +58,7 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
 
     jobs = [intent(), guard()] + ([translate()] if P.HANGUL.search(text) else [])
     res = await asyncio.gather(*jobs, return_exceptions=True)
-    it = res[0] if not isinstance(res[0], BaseException) else {"id": "unclear", "slots": {}, "error": str(res[0])[:160]}
+    it = res[0] if not isinstance(res[0], BaseException) else {"id": "unclear", "ids": ["unclear"], "slots": {}, "error": str(res[0])[:160]}
     gd = res[1] if not isinstance(res[1], BaseException) else {"abusive": False, "error": str(res[1])[:160]}
     translation = None
     if len(res) == 3:

@@ -52,6 +52,8 @@ class State(BaseModel):
     intents: list[Intent] = Field(min_length=1)
     slots: Slots = Slots()
     current: dict = {}                       # 지금 값 (예: {"order": "a latte"})
+    more_intents: list[Intent] = []          # 같은 줄에서 이어서 할 수 있는 다음 단계 의도 (예: 포장 고르기 중의 '결제').
+                                             # 판정은 말한 순서대로 여러 개를 돌려주고, Spring이 차례로 적용한다
 
 
 class JudgeRequest(BaseModel):

@@ -45,6 +45,13 @@ AI_WORKER_TOKEN=<Spring과 같은 값> .venv/Scripts/python -m uvicorn app.main:
   판정·대화 종료는 일부가 실패해도 200으로 이어 갑니다 (의도 → `unclear`, 무례 → `false`, 기억 카드 → `null` + `errors`).
 - 추적: `X-Request-Id`(없으면 만들어 응답 헤더로 돌려줌), `X-User-Id`, `X-Conv-Id`를 요청마다 로그 한 줄(JSON)로 남깁니다.
 
+### 한 줄에 행동 여러 개 (`state.more_intents`, 응답 `intent.ids`)
+
+"to go. cash"(포장+결제), "here. bye"(결제+작별)처럼 한 줄에 행동이 여러 개일 수 있다. Spring은 지금 상태의 의도(`intents`)와 함께
+같은 장소 다음 단계의 의도를 `more_intents`로 보내고, 응답의 `intent.ids`(말한 순서)를 **차례로 적용**한다.
+앞 행동으로 바뀐 상태에 맞지 않는 의도는 건너뛰고, 대화가 끝나는 상태에 이르면 멈춘다. `intent.id`는 첫 행동 (예전 형식 호환).
+규칙은 프로토타입 `apply_intent()`와 같다.
+
 ### 판정 요청의 `state.slots` (장소 데이터 형식)
 
 장소 파일(`prototype/mvp_web/places/*.json`)에서 Spring이 만듭니다. 사는 장소가 아니면 생략합니다.

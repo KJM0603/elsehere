@@ -229,8 +229,44 @@ class SocialRules(unittest.TestCase):
 
     def test_social_schema_has_moves(self):
         props = server.intent_schema("bar_chat", "chatting")["properties"]
-        self.assertEqual(props["intent"]["enum"], ["chat", "unclear", "goodbye"])
+        self.assertEqual(props["intents"]["items"]["enum"], ["chat", "unclear", "goodbye"])
         self.assertIn("follow_up", props["moves"]["items"]["enum"])
+
+
+class SeveralActions(unittest.TestCase):
+    """한 줄에 행동 여러 개: 말한 순서대로 차례로 적용 (2026-10-14 팀원 플레이 'to go. cash', 'here. bye')."""
+
+    def test_to_go_and_pay(self):
+        c = conv(state="paying", order=[latte()])
+        tr = server.apply_intent(c, {"intents": ["choose_here_or_to_go", "pay"], "intent": "choose_here_or_to_go", "choice": "to_go", "items": []})
+        self.assertEqual((tr["to"], c["slots"]["choice"], c["success"]), ("done", "to_go", True))
+        self.assertEqual(tr["intents"], ["choose_here_or_to_go", "pay"])
+        self.assertIn("several things", tr["note"])
+        self.assertIn("포장", tr["event_ko"])
+
+    def test_pay_and_bye_is_success(self):
+        c = conv(state="payment", order=[latte()], choice="to_go")
+        tr = server.apply_intent(c, {"intents": ["pay", "goodbye"], "intent": "pay", "items": []})
+        self.assertEqual((tr["to"], tr["terminal"], c["success"]), ("finished", True, True))
+
+    def test_skips_intent_that_no_longer_fits_and_stops_at_end(self):
+        c = conv(state="payment", order=[latte()], choice="here")
+        tr = server.apply_intent(c, {"intents": ["goodbye", "pay"], "intent": "goodbye", "items": []})   # 나간 뒤의 결제는 없음
+        self.assertEqual((tr["to"], tr["intents"], c["success"]), ("left", ["goodbye"], False))
+        c = conv()
+        tr = server.apply_intent(c, {"intents": ["pay"], "intent": "pay", "items": []})   # 고르기 단계엔 결제가 없음 → 못 알아들음
+        self.assertEqual((tr["to"], tr["intents"]), ("ordering", ["unclear"]))
+
+    def test_social_chat_then_goodbye(self):
+        c = conv("jake")
+        server.apply_intent(c, {"intent": "chat", "moves": ["ask_about_game", "share_self"]})
+        tr = server.apply_intent(c, {"intents": ["chat", "goodbye"], "intent": "chat", "moves": ["learn_name"]})
+        self.assertEqual((tr["to"], c["success"]), ("finished", True))
+
+    def test_schema_offers_later_intents(self):
+        names = server.intent_schema("cafe_order", "paying")["properties"]["intents"]["items"]["enum"]
+        self.assertIn("pay", names)                     # 포장을 고르는 단계에서도 '이어서 결제'를 고를 수 있어야 한다
+        self.assertEqual(names[0], "choose_here_or_to_go")
 
 
 class SubwayRules(unittest.TestCase):

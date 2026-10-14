@@ -49,8 +49,8 @@ def check(expect: dict, got: dict, npc_on: bool) -> tuple[list[str], list[str]]:
     for k, v in expect.items():
         if k == "state" and got["state"] not in as_list(v):
             fails.append(f"상태 {got['state']} (기대 {v})")
-        elif k == "intent" and got["intent"] not in as_list(v):
-            fails.append(f"의도 {got['intent']} (기대 {v})")
+        elif k == "intent" and not set(got.get("intents") or [got["intent"]]) & set(as_list(v)):
+            fails.append(f"의도 {got.get('intents') or got['intent']} (기대 {v})")
         elif k == "guard" and got["guard"] != v:
             fails.append(f"무례 판정 {got['guard']} (기대 {v})")
         elif k == "order_has":
@@ -147,7 +147,7 @@ def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
     server.add_turn(conv, say, j, reply or "(no reply)")
     intent = j["res"].get("intent", {})
     return {"say": turn["say"], "state": conv["state"], "intent": intent.get("intent"), "items": intent.get("items"),
-            "moves": intent.get("moves", []), "goals": list(conv["slots"].get("goals", [])),
+            "moves": intent.get("moves", []), "goals": list(conv["slots"].get("goals", [])), "intents": intent.get("intents"),
             "guard": j["res"]["guard"]["abusive"], "order": labels(conv["slots"].get("order")),
             "choice": conv["slots"].get("choice"), "success": conv["success"], "translated": j["heard"] is not None,
             "english": j["english"], "reply": reply, "error": err, "latency_s": round(time.perf_counter() - t, 2)}

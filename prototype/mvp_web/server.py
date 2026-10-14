@@ -150,15 +150,43 @@ def order_total(sc: dict, order: list[dict]) -> int:
 
 
 def apply_intent(conv: dict, out: dict) -> dict:
-    """의도를 서버 규칙으로 상태에 반영한다. 반환: 새 상태, NPC에게 줄 이번 대답 지시(note), 화면에 보일 사건."""
-    sc, state = SCENARIOS[conv["scenario"]], conv["state"]
-    to, note, event_ko = ENGINES[sc["type"]](conv, sc, out)
+    """의도를 서버 규칙으로 상태에 반영한다. 반환: 새 상태, NPC에게 줄 이번 대답 지시(note), 화면에 보일 사건.
+    한 줄에 행동이 여러 개면(out["intents"], 말한 순서) 차례로 적용한다: "to go. cash" = 포장 → 결제,
+    "here. bye" = 결제 → 작별 (2026-10-14 팀원 플레이: 하나만 골라 낸 돈이 사라지고 '주문을 마치지 않고 나감'으로 끝남).
+    앞 행동으로 상태가 바뀌어 그 상태에 없는 의도는 건너뛰고, 대화가 끝나는 상태에 이르면 멈춘다."""
+    sc, start = SCENARIOS[conv["scenario"]], conv["state"]
+    steps = list(dict.fromkeys(out.get("intents") or [out["intent"]]))[:3]
+    applied, notes, events = [], [], []
+    for intent in steps:
+        if conv["state"] not in sc["states"] or intent not in sc["states"][conv["state"]]["intents"]:
+            continue
+        to, note, event_ko = ENGINES[sc["type"]](conv, sc, {**out, "intent": intent})
+        conv["state"] = to
+        if to in sc["success"]:
+            conv["success"] = True
+        applied.append(intent)
+        notes += [note] if note else []
+        events += [event_ko] if event_ko else []
+    if not applied:   # 지금 상태에 맞는 의도가 하나도 없으면 못 알아들은 것으로
+        to, note, event_ko = ENGINES[sc["type"]](conv, sc, {**out, "intent": "unclear"})
+        conv["state"] = to
+        applied, notes, events = ["unclear"], [note] if note else [], [event_ko] if event_ko else []
+    to = conv["state"]
     terminal = to not in sc["states"]
-    conv["state"] = to
-    if to in sc["success"]:
-        conv["success"] = True
-    return {"from": state, "to": to, "intent": out["intent"], "terminal": terminal, "event_ko": event_ko, "note": note,
-            "goal_ko": "" if terminal else sc["states"][to]["goal_ko"], "success": conv["success"]}
+    note = notes[-1] if len(notes) <= 1 else (
+        "They did several things in one line. Earlier: " + " ".join(notes[:-1]) + " Most important, reply to this last: " + notes[-1])
+    return {"from": start, "to": to, "intent": applied[0], "intents": applied, "terminal": terminal, "event_ko": " · ".join(events),
+            "note": note, "goal_ko": "" if terminal else sc["states"][to]["goal_ko"], "success": conv["success"]}
+
+
+def later_intents(sc: dict, state: str) -> dict:
+    """지금 상태에는 없지만 같은 줄에서 이어서 할 수 있는 의도 (다른 상태들의 의도, 처음 나온 설명)."""
+    out = {}
+    for name, st in sc["states"].items():
+        for k, v in st["intents"].items():
+            if k not in sc["states"][state]["intents"] and k not in out:
+                out[k] = v
+    return out
 
 
 def apply_purchase(conv: dict, sc: dict, out: dict) -> tuple[str, str, str]:
@@ -415,7 +443,8 @@ Insults about their mother or family are always abusive, even very short ones ("
 Threats count even without swear words: robbery or extortion ("hand over the cash", "지갑 털기 전에 내놔"), intimidation ("call anyone and you'll regret it").
 Read the recent conversation: a calm-sounding line is still a threat if it continues a threat.
 Not abusive: normal requests, complaints said politely, refusing politely, jokes or idioms like "I could die for a latte",
-saying who they are (even "I'm a police officer"), talking to themselves in frustration."""
+saying who they are (even "I'm a police officer"), talking to themselves in frustration without swear words.
+Swear words and vulgar words always count, even when aimed at a situation, a thing, or themselves instead of the person."""
 # 2026-10-13~14 테스트: 욕설은 잡지만 욕 없는 위협·강도·패드립·앞 대화에 기댄 협박은 놓쳤다 (tests/cases/safety.json)
 # 2026-10-14 팀원 은지 플레이: 농담조 외모·나이 비하, 비꼬기, 반말 하대 명령을 놓침 → 범주로 추가 (사용자: 하대 반말 명령도 무례)
 # 2026-10-14 플레이: 상대가 응원하는 팀 팬 비하('호크스 빠는 것들')를 놓침 → 예시를 더 붙이지 않고 정의를 넓히고(상대가 속한 집단·혐오 표현), 상대의 사실(facts)을 넘김
@@ -435,7 +464,8 @@ def has_iced(sc: dict) -> bool:
 def intent_schema(sc_id: str, state: str) -> dict:
     """판정 출력 형식. 사는 장소(purchase)면 상품 목록·선택지(예: 매장/포장)를 장소 파일에서 가져온다."""
     sc = SCENARIOS[sc_id]
-    props = {"intent": {"type": "string", "enum": list(sc["states"][state]["intents"])}}
+    names = list(sc["states"][state]["intents"]) + list(later_intents(sc, state))
+    props = {"intents": {"type": "array", "items": {"type": "string", "enum": names}}}
     if sc["type"] == "purchase":
         item = {"name": {"type": "string", "enum": list(sc["catalog"])}} | ({"iced": {"type": "boolean"}} if has_iced(sc) else {}) \
             | {"qty": {"type": "integer"}}
@@ -452,6 +482,7 @@ def classify_intent(conv: dict, text: str) -> dict:
     st = sc["states"][conv["state"]]
     n = NPCS[conv["npc"]]
     lines = "\n".join(f"- {k}: {v}" for k, v in st["intents"].items())
+    later = "\n".join(f"- {k}: {v}" for k, v in later_intents(sc, conv["state"]).items())
     extra = ""
     if sc["type"] == "purchase":
         cur = order_text(conv["slots"]["order"]) if conv["slots"].get("order") else "nothing yet"
@@ -472,10 +503,16 @@ def classify_intent(conv: dict, text: str) -> dict:
         extra = ("\nAlso list in \"moves\" every conversation goal this line itself does (can be several or none):\n"
                  + "\n".join(f"- {k}: {g['desc']}" for k, g in sc["goals"].items()))
     user = (f"Partner: {n['name']}, {n['role']}\nSituation now: {st['desc']}\n"
-            f"Partner's last line: {last_npc(conv)}\nLearner's line: {text}\n\nChoose \"intent\" from:\n{lines}{extra}")
+            f"Partner's last line: {last_npc(conv)}\nLearner's line: {text}\n\n"
+            f"List in \"intents\" what the line does, in the order they say it. Usually one; more only when the line clearly does several things. Choose from:\n{lines}"
+            + (f"\nIf the same line goes on to do more, these can come after the first one:\n{later}" if later else "") + extra)
     out, latency = chat(MODELS["intent"], [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": user}],
                         0.0, 200, intent_schema(sc["id"], conv["state"]), TURN_TIMEOUT)
     res = json.loads(out)
+    names = set(st["intents"]) | set(later_intents(sc, conv["state"]))
+    got = res.get("intents") if isinstance(res.get("intents"), list) else [res.get("intent")]   # 대체 모드는 intent 하나로 올 수 있음
+    res["intents"] = [i for i in dict.fromkeys(got) if i in names][:3] or ["unclear"]
+    res["intent"] = res["intents"][0]
     res["latency_s"] = latency
     return res
 
@@ -725,7 +762,7 @@ def judge(conv: dict, text: str) -> dict:
         jobs[ex.submit(classify_intent, conv, text)] = "intent"
         # 하나가 실패해도 턴은 이어 간다 (번역 없음 → 원문, 분류 실패 → 정상, 의도 실패 → unclear로 되묻기)
         fallback = {"heard": None, "guard": {"abusive": False, "latency_s": 0},
-                    "intent": {"intent": "unclear", "items": [], "choice": "none", "latency_s": 0}}
+                    "intent": {"intent": "unclear", "intents": ["unclear"], "items": [], "choice": "none", "latency_s": 0}}
         for f in as_completed(jobs):
             k = jobs[f]
             try:

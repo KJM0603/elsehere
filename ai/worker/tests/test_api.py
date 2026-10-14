@@ -57,7 +57,7 @@ def test_judge_cleans_items_to_catalog(client, provider):
         {"name": "latte", "iced": True, "qty": 2}, {"name": "muffin", "iced": True, "qty": 1}, {"name": "pizza", "iced": False, "qty": 1}]}))
     provider.answers["guard"] = lambda b: ok("no")
     r = client.post("/v1/judge", json=judge_body("two iced lattes and a muffin to go")).json()
-    assert r["intent"] == {"id": "order_items", "error": None, "slots": {
+    assert r["intent"] == {"id": "order_items", "ids": ["order_items"], "error": None, "slots": {
         "items": [{"name": "latte", "iced": True, "qty": 2}, {"name": "muffin", "iced": False, "qty": 1}], "choice": "to_go"}}
     assert r["guard"] == {"abusive": False, "error": None}
     assert r["translation"] is None                         # 한국어가 없으면 번역을 부르지 않음
@@ -78,9 +78,25 @@ def test_intent_schema_follows_place_slots(client, provider):
     r = client.post("/v1/judge", json=judge_body("I have a headache", PHARMACY_STATE)).json()
     assert r["intent"]["id"] == "describe_symptom"
     props = seen["schema"]["properties"]
-    assert set(props) == {"intent", "items"}
+    assert set(props) == {"intents", "items"}
     assert set(props["items"]["items"]["properties"]) == {"name", "qty"}
     assert "products: pain reliever, cough syrup" in seen["prompt"] and "iced" not in seen["prompt"]
+
+
+def test_several_actions_in_one_line(client, provider):
+    """'to go. cash': 포장 고르기 단계에서도 다음 단계 의도(결제)를 이어서 고를 수 있고, 말한 순서대로 돌려준다."""
+    seen = {}
+
+    def intent(b):
+        seen["schema"] = b["response_format"]["json_schema"]["schema"]
+        return ok(json.dumps({"intents": ["choose_here_or_to_go", "pay", "fly"], "items": [], "choice": "to_go"}))
+    provider.answers["intent"] = intent
+    provider.answers["guard"] = lambda b: ok("no")
+    state = {**CAFE_STATE, "id": "paying", "intents": [{"id": "choose_here_or_to_go", "desc": "here or to go"}, {"id": "unclear", "desc": "?"}],
+             "more_intents": [{"id": "pay", "desc": "pays"}]}
+    r = client.post("/v1/judge", json=judge_body("to go. cash", state)).json()
+    assert r["intent"]["ids"] == ["choose_here_or_to_go", "pay"] and r["intent"]["id"] == "choose_here_or_to_go"   # 모르는 의도(fly)는 버림
+    assert "pay" in seen["schema"]["properties"]["intents"]["items"]["enum"]
 
 
 def test_korean_rude_line_hides_translation(client, provider):
