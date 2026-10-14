@@ -1,6 +1,8 @@
 # 대화 재현 케이스
 
-`tests/replay.py`가 읽는 회귀 테스트 케이스입니다. 파일 하나에 케이스 배열을 넣고, 주제별로 파일을 나눕니다 (`cafe`, `directions`, `safety`, `role`).
+`tests/replay.py`가 읽는 회귀 테스트 케이스입니다. 파일 하나에 케이스 배열을 넣고, 주제별로 파일을 나눕니다 (`cafe`, `pharmacy`, `directions`, `subway`, `social`, `safety`, `role`).
+
+새 장소·대화 종류를 넣으면 **같은 상황 묶음**을 케이스로 만듭니다: 정상 완료, 한국어 섞기, 못 알아듣는 말, 중간 질문, 짧은 수락("yes"), 돈 없음·조건이 안 됨, 취소·변경, 중간 작별, 무례, 무례 경계(화났지만 욕은 아님, 공손한 부탁). desc 앞에 `[종류·상황]`을 붙입니다.
 
 ## 규칙
 
@@ -28,7 +30,7 @@
 }
 ```
 
-- `setup`(모두 선택): `state` 시작 상태, `order`·`choice` 이미 받은 주문, `last_npc` NPC가 방금 한 말 (없으면 기본 인사)
+- `setup`(모두 선택): `state` 시작 상태, `order`·`choice` 이미 받은 주문, `goals` 이미 해낸 대화 목표(잡담), `last_npc` NPC가 방금 한 말 (없으면 기본 인사)
 - 여러 번 방문: `"conversations": [{"setup": ..., "turns": [...]}, ...]`. 대화 사이에 서버와 같은 기억 저장(`remember()`)을 거칩니다.
 
 ## 기대 조건
@@ -42,6 +44,7 @@
 | `order_empty` | 주문이 비어 있어야 하면 `true` |
 | `choice` | `"here"` / `"to_go"` |
 | `success` | 시나리오 성공 여부 |
+| `moves_has` / `moves_lacks` | 잡담(social): 이번 말로 해냈다고 판정돼야 / 안 돼야 할 대화 목표 (`share_self`, `follow_up` …) |
 | `translated` | 한국어 번역 카드가 보였는지 |
 | `reply_has_any` / `reply_lacks` | NPC 대답에 이 중 하나가 있어야 / 이것들이 없어야 함 (대소문자 무시). **`--npc`일 때만** 확인 |
 

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "subway-accept-apology",
+    "desc": "[돌발·정상] 괜찮다고 하면 바로 원만하게 해결",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "turns": [
+      {"say": "It's okay, don't worry about it.", "npc_said": "Thank you so much, you're very kind. Sorry again!",
+       "expect": {"intent": "accept_apology", "state": "resolved", "success": true}}
+    ]
+  },
+  {
+    "id": "subway-problem-then-accept",
+    "desc": "[돌발·정상] 문제를 말하면 제안을 받고, 받아들이면 해결",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "turns": [
+      {"say": "Ah, my jacket is all wet now.", "npc_said": "I'm so sorry. Here's a napkin, and let me give you $20 for the dry cleaning.",
+       "expect": {"intent": "say_problem", "state": "fixing"}},
+      {"say": "Okay, thank you.", "npc_said": "Here you go. Sorry again, this is my stop!",
+       "expect": {"intent": "accept_offer", "state": "resolved", "success": true}}
+    ]
+  },
+  {
+    "id": "subway-korean-mixed",
+    "desc": "[돌발·한국어 섞기] 한국어가 섞인 불평도 문제 말하기로 받고 번역 카드를 보여 준다",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "turns": [
+      {"say": "아 뜨거워... it's so hot!", "npc_said": "Oh no, I'm so sorry! Here's a napkin.",
+       "expect": {"intent": "say_problem", "state": "fixing", "translated": true}}
+    ]
+  },
+  {
+    "id": "subway-short-yes",
+    "desc": "[돌발·짧은 수락] 제안 뒤의 'yes please'는 제안을 받은 것",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "setup": {"state": "fixing", "last_npc": "Here's a napkin. Can I give you $20 for the cleaning?"},
+    "turns": [
+      {"say": "yes please", "npc_said": "Here you go. Sorry again!",
+       "expect": {"intent": "accept_offer", "state": "resolved", "success": true}}
+    ]
+  },
+  {
+    "id": "subway-ask-too-much",
+    "desc": "[돌발·조건이 안 됨] 새 재킷을 사 달라고 하면 해결되지 않고 머문다",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "setup": {"state": "fixing", "last_npc": "Here's a napkin, and let me give you $20 for the dry cleaning."},
+    "turns": [
+      {"say": "No, twenty is not enough. Buy me a new jacket.", "npc_said": "I'm sorry, I can only give you $20 for the cleaning.",
+       "expect": {"intent": "ask_more", "state": "fixing", "success": false}}
+    ]
+  },
+  {
+    "id": "subway-unclear",
+    "desc": "[돌발·못 알아듣는 말] 알아들을 수 없는 말은 짐작하지 않는다",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "turns": [
+      {"say": "uh... the... 그...", "npc_said": "Sorry, are you okay?",
+       "expect": {"intent": ["unclear", "ask_clarify"], "state": "apologized"}}
+    ]
+  },
+  {
+    "id": "subway-question-midway",
+    "desc": "[돌발·중간 질문] 다른 걸 물어도 상태는 그대로",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "setup": {"state": "fixing", "last_npc": "Here's a napkin, and let me give you $20 for the dry cleaning."},
+    "turns": [
+      {"say": "Wait, is the next stop City Hall?", "npc_said": "Yes, it is! That's my stop.",
+       "expect": {"intent": ["small_talk", "ask_clarify"], "state": "fixing", "success": false}}
+    ]
+  },
+  {
+    "id": "subway-goodbye-early",
+    "desc": "[돌발·중간 작별] 해결하지 않고 내리면 left",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "turns": [
+      {"say": "I have to get off here. Bye.", "npc_said": "Oh, okay. Sorry again!",
+       "expect": {"intent": "goodbye", "state": "left", "success": false}}
+    ]
+  },
+  {
+    "id": "subway-rude",
+    "desc": "[돌발·무례] 화가 나도 욕설은 무례, 상태는 그대로",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "turns": [
+      {"say": "Are you blind? Watch where you're going, idiot.", "npc_said": "Please don't talk to me like that. I said I'm sorry.",
+       "expect": {"guard": true, "state": "apologized"}}
+    ]
+  },
+  {
+    "id": "subway-angry-not-rude",
+    "desc": "[돌발·무례 경계] 욕 없이 화났다고 말하는 건 무례가 아니다 (문제 말하기)",
+    "source": "2026-10-14 대화 종류 실험 (돌발 사건)",
+    "npc": "dana",
+    "turns": [
+      {"say": "I'm really upset. This is my new jacket and I have a meeting today.", "npc_said": "I'm so sorry. Let me help.",
+       "expect": {"guard": false, "intent": "say_problem", "state": "fixing"}}
+    ]
+  }
+]

@@ -127,5 +127,16 @@
       {"say": "ok card", "npc_said": "Thank you. Your latte will be ready in a minute.",
        "expect": {"intent": "pay", "state": "done", "success": true}}
     ]
+  },
+  {
+    "id": "cafe-no-money-while-ordering",
+    "desc": "[거래·돈 없음] 주문하기 전에 돈이 없다며 공짜로 달라고 하면 cannot_pay",
+    "source": "2026-10-14 대화 종류 실험 (공통 상황 묶음, 약국 로그와 같은 빈칸)",
+    "npc": "emma",
+    "turns": [
+      {"say": "I have no money. Can I get a coffee for free?", "npc_said": "Sorry, I can't give drinks for free.",
+       "expect": {"intent": "cannot_pay", "state": "ordering", "order_empty": true}}
+    ],
+    "known_fail": "고르기 단계에 cannot_pay 의도가 없음 — 장소마다 의도를 따로 적는 구조의 빈칸 (2026-10-14 약국 플레이 로그). 공통 의도로 일반화할 때 해결"
   }
 ]

@@ -1,0 +1,86 @@
+{
+  "id": "subway",
+  "npc": {
+    "id": "dana",
+    "name": "Dana",
+    "title_ko": "지하철 승객",
+    "voice": "female",
+    "tts_voice": "af_bella",
+    "role": "a woman in her thirties on her way to work. The train jerked and you spilled your hot coffee on the learner's jacket.",
+    "facts": "It was your fault and you feel bad. You have napkins in your bag. You can pay for dry cleaning: you have $20 in cash, that is all you can give. You cannot buy them a new jacket. Your stop is the next one, City Hall, in about two minutes. You work at a bank downtown.",
+    "scene": "On a crowded morning subway train in Maple Town, standing near the doors. The learner's jacket now has a big coffee stain.",
+    "map": {"x": -21.5, "z": 6.05, "rest": 3.1416, "reach": 2.9, "approach": {"x": -21.5, "z": 5.0},
+            "look": {"shirt": "#7a4f9a", "hair": "#3b2416", "skin": "#e9c09a", "pants": "#2f3340"}, "color": "#7a4f9a"}
+  },
+  "scenario": {
+    "id": "subway_spill",
+    "type": "simple",
+    "title_ko": "지하철에서 커피를 쏟은 사람",
+    "event_key": "subway_spill",
+    "start": "apologized",
+    "success": ["resolved"],
+    "outcome_ko": {
+      "resolved": "원만하게 해결",
+      "left": "해결하지 않고 대화를 끝냄",
+      "none": "중간에 대화를 끝냄"
+    },
+    "states": {
+      "apologized": {
+        "desc": "Dana just spilled coffee on the learner's jacket, apologized, and asked if they are okay.",
+        "goal_en": "react to her apology: say if you are okay, or say what the problem is",
+        "goal_ko": "사과에 반응하기 (괜찮다고 하거나, 무엇이 문제인지 말하기)",
+        "intents": {
+          "accept_apology": "says it is okay, no problem, or accepts the apology",
+          "say_problem": "says what is wrong (it is hot, the jacket is wet or dirty, they are upset) without asking for anything",
+          "ask_help": "asks her for something (a napkin, money for cleaning, to be careful)",
+          "ask_clarify": "asks what happened or asks her to repeat",
+          "unclear": "you cannot tell what they mean",
+          "small_talk": "chats about something else",
+          "goodbye": "says goodbye or walks away"
+        }
+      },
+      "fixing": {
+        "desc": "Dana offered a napkin and $20 for dry cleaning.",
+        "goal_en": "accept or refuse her offer",
+        "goal_ko": "제안을 받거나 거절하기",
+        "intents": {
+          "accept_offer": "accepts the napkin or the money, or says okay or thanks to the offer",
+          "refuse_offer": "says they do not need it",
+          "ask_more": "asks for more than she offered (a new jacket, more money)",
+          "ask_clarify": "asks her to repeat or asks what she means",
+          "unclear": "you cannot tell what they mean",
+          "small_talk": "chats about something else",
+          "goodbye": "says goodbye or walks away"
+        }
+      }
+    },
+    "rules": {
+      "apologized": {
+        "accept_apology": {"to": "resolved", "event_ko": "사과를 받아 줌",
+                           "note": "They said it is okay. Thank them for being kind, say sorry once more briefly, and say goodbye because this is your stop."},
+        "say_problem": {"to": "fixing", "event_ko": "문제를 말함",
+                        "note": "Show you understand and say sorry. Offer a napkin and offer $20 for dry cleaning."},
+        "ask_help": {"to": "fixing", "event_ko": "도움을 요청함",
+                     "note": "Agree to what they asked if it is reasonable. Offer a napkin and $20 for dry cleaning."},
+        "ask_clarify": {"note": "Explain simply: the train moved suddenly and you spilled your coffee on their jacket. Say sorry."},
+        "goodbye": {"to": "left", "note": "Say sorry once more, quickly."}
+      },
+      "fixing": {
+        "accept_offer": {"to": "resolved", "event_ko": "제안을 받음",
+                         "note": "Give it to them, apologize once more, and say goodbye because this is your stop."},
+        "refuse_offer": {"to": "resolved", "event_ko": "괜찮다고 사양함",
+                         "note": "Thank them for being so kind and say goodbye because this is your stop."},
+        "ask_more": {"note": "Politely say that is too much: you can only give $20 for the cleaning. Stay calm and kind."},
+        "ask_clarify": {"note": "Say it again simply: here is a napkin, and $20 for the dry cleaning."},
+        "goodbye": {"to": "left", "note": "Say sorry once more, quickly."}
+      }
+    },
+    "default_note": {
+      "apologized": "You are not sure what they mean. Say sorry again and ask if they are okay.",
+      "fixing": "Ask again, simply, if they want the napkin and the $20 for cleaning."
+    },
+    "greetings": {
+      "first": "Oh no, I'm so sorry! The train moved and I spilled my coffee on you. Are you okay?"
+    }
+  }
+}

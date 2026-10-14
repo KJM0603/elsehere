@@ -61,11 +61,13 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 장소는 코드가 아니라 파일 하나입니다. NPC(이름·역할·사실·장면·목소리·지도 위치)와 시나리오(상태·허용 의도·규칙·대답 지시·첫 인사)를
 한 파일에 적으면 서버가 시작할 때 읽고 검사합니다(`check_place`: 빠진 칸·없는 상태·없는 의도를 바로 오류로).
 
-- 규칙 엔진은 두 종류뿐입니다.
+- 규칙 엔진은 세 종류입니다.
   - `purchase` (카페·약국): 고르기 → (선택지, 예: 매장/포장) → 결제. `catalog`(상품·가격)과 `actions`((상태, 의도) → `order`/`clarify`/`unavailable`/`option`/`pay`/`cannot_pay`/`reset`/`leave`/`chat`, 또는 `{"note": ...}`로 대답 지시만)로 정합니다. 합계는 서버가 catalog로 계산합니다.
-  - `simple` (길 묻는 행인): `rules`[상태][의도] = `{to, note, event_ko}` 표. 규칙이 없는 의도는 `default_note`.
+  - `simple` (길 묻는 행인, 지하철 사건): `rules`[상태][의도] = `{to, note, event_ko}` 표. 규칙이 없는 의도는 `default_note`.
+  - `social` (경기장 옆자리, 바): 정해진 단계가 없는 잡담. 의도는 `chat`·`unclear`·`goodbye`뿐이고, 판정이 따로 **이번 말로 해낸 대화 목표**(`goals`: 이름 묻기, 내 이야기, 상대에 대해 묻기, 이어서 묻기 …)를 여러 개 고릅니다. 서버가 쌓아서 `need`개를 채우면 성공, 그 뒤 작별하면 `finished`, 못 채우고 작별하면 `left`.
 - 판정 스키마·프롬프트(상품 목록, 아이스 여부, 선택지 칸), 첫 인사(`greetings`: first/again/again_item/again_name/again_name_item/wary), 기억 저장(`event_key`), 화면의 할 일(`todo`)·NPC 배치(`npc.map`)가 모두 파일에서 나옵니다.
 - 화면 전용 동작이 있는 Emma(카페 실내)·Alex(돌발 이벤트)는 화면 코드에 위치가 있고, 나머지는 `npc.map`만 있으면 화면이 세웁니다.
+- 대화 종류 실험 (2026-10-14): 손님↔직원 거래만으로는 다양성이 없어 **돌발 사건**(지하철: 커피를 쏟은 Dana), **상황 속 잡담**(야구장 옆자리 Jake), **사교**(바에서 만난 Mia)를 넣었습니다. 시험용으로 남쪽 인도에 서 있고 `?talk=dana|jake|mia`로 바로 대화합니다.
 - 약국(`pharmacy.json`, 약사 Ben)은 이 구조를 확인하려고 **코드 수정 없이 파일만으로** 넣은 장소입니다 (2026-10-14). 증상을 말하면 상품 하나를 추천만 하고(`describe_symptom` → note), 처방약은 `order_unavailable`, 선택지 없이 고르면 바로 결제.
 - 데이터로 옮기기 전후 비교: 카페·행인의 판정 프롬프트·스키마·NPC 프롬프트·첫 인사가 글자 단위로 같고, 규칙 결과 576가지 조합이 모두 같음.
 

@@ -78,9 +78,12 @@ RUDE_LIMIT = 3   # 무례한 말이 이만큼 쌓이면 NPC가 대화를 끝낸�
 RUDE_END_KO = "무례한 말이 계속돼 상대가 대화를 끝냄"
 PLACES = HERE / "places"
 # 장소는 코드가 아니라 데이터(places/*.json)다. 새 장소 = 파일 하나 (2026-10-14, 오픈월드 확장 대비).
-# 규칙 엔진은 두 가지: purchase(고르기 → (선택지) → 결제, 카페·약국) / simple(상태·의도별 규칙표, 길 묻는 행인)
+# 규칙 엔진은 세 가지: purchase(고르기 → (선택지) → 결제, 카페·약국) / simple(상태·의도별 규칙표, 길 묻는 행인·지하철 사건)
+# / social(정해진 단계 없는 잡담: 이번 말로 해낸 대화 목표를 쌓아 일정 개수면 성공, 경기장 옆자리·바) — 2026-10-14 대화 종류 실험
 PURCHASE_ACTIONS = {"order", "unavailable", "clarify", "option", "pay", "cannot_pay", "reset", "leave", "chat"}
 PURCHASE_NOTES = {"order_set", "order_changed", "clarify_order", "clarify", "unavailable", "paid", "cannot_pay", "reset", "leave"}
+SOCIAL_NOTES = {"chat", "clarify", "goodbye_done", "goodbye_early"}
+SOCIAL_INTENTS = {"chat", "unclear", "goodbye"}   # social 엔진이 아는 의도 (목표는 의도와 따로 여러 개 고름)
 
 
 def check_place(path: Path, npc: dict, sc: dict):
@@ -114,8 +117,15 @@ def check_place(path: Path, npc: dict, sc: dict):
         for name, rules in sc.get("rules", {}).items():
             for intent in rules:
                 need(intent in sc["states"].get(name, {}).get("intents", {}), f"rules.{name}.{intent}: 그 상태에 없는 의도")
+    elif sc["type"] == "social":
+        need(len(sc["states"]) == 1, "social은 상태가 하나 (단계 없이 목표만 쌓음)")
+        need(set(sc["states"][sc["start"]]["intents"]) == SOCIAL_INTENTS, f"social 의도는 {sorted(SOCIAL_INTENTS)}")
+        need(sc.get("goals") and all({"desc", "ko"} <= set(g) for g in sc["goals"].values()), "goals 없음 (각 목표에 desc·ko)")
+        need(isinstance(sc.get("need"), int) and 0 < sc["need"] <= len(sc["goals"]), "need: 성공에 필요한 목표 수")
+        need(SOCIAL_NOTES <= set(sc.get("notes", {})), f"notes 빠짐: {sorted(SOCIAL_NOTES - set(sc.get('notes', {})))}")
+        need("done" in sc["outcome_ko"], "outcome_ko.done 없음 (목표를 채웠을 때)")
     else:
-        need(False, f"모르는 type {sc['type']} (purchase 또는 simple)")
+        need(False, f"모르는 type {sc['type']} (purchase, simple, social)")
 
 
 def load_places() -> tuple[dict, dict]:
@@ -142,7 +152,7 @@ def order_total(sc: dict, order: list[dict]) -> int:
 def apply_intent(conv: dict, out: dict) -> dict:
     """의도를 서버 규칙으로 상태에 반영한다. 반환: 새 상태, NPC에게 줄 이번 대답 지시(note), 화면에 보일 사건."""
     sc, state = SCENARIOS[conv["scenario"]], conv["state"]
-    to, note, event_ko = (apply_purchase if sc["type"] == "purchase" else apply_simple)(conv, sc, out)
+    to, note, event_ko = ENGINES[sc["type"]](conv, sc, out)
     terminal = to not in sc["states"]
     conv["state"] = to
     if to in sc["success"]:
@@ -203,6 +213,26 @@ def apply_simple(conv: dict, sc: dict, out: dict) -> tuple[str, str, str]:
     if rule:
         return rule.get("to", state), rule.get("note", ""), rule.get("event_ko", "")
     return state, sc.get("default_note", {}).get(state, ""), ""
+
+
+def apply_social(conv: dict, sc: dict, out: dict) -> tuple[str, str, str]:
+    """정해진 단계가 없는 잡담. 판정이 고른 '이번 말로 해낸 목표'(moves)를 쌓고, need개를 채우면 성공.
+    대화를 끝내는 시점은 학습자가 정한다 (목표를 채우고 작별하면 finished, 못 채우고 작별하면 left)."""
+    state, notes = conv["state"], sc["notes"]
+    got = conv["slots"].setdefault("goals", [])
+    new = [m for m in dict.fromkeys(out.get("moves") or []) if m in sc["goals"] and m not in got]
+    got.extend(new)
+    if len(got) >= sc["need"]:
+        conv["success"] = True
+    event_ko = " · ".join("대화 목표: " + sc["goals"][m]["ko"] for m in new)
+    if out["intent"] == "goodbye":
+        return ("finished", notes["goodbye_done"], event_ko) if conv["success"] else ("left", notes["goodbye_early"], event_ko)
+    if out["intent"] == "unclear" and not new:
+        return state, notes["clarify"], event_ko
+    return state, notes["chat"], event_ko
+
+
+ENGINES = {"purchase": apply_purchase, "simple": apply_simple, "social": apply_social}
 
 
 def order_text(order: list[dict]) -> str:
@@ -406,6 +436,8 @@ def intent_schema(sc_id: str, state: str) -> dict:
         props["items"] = {"type": "array", "items": {"type": "object", "properties": item, "required": list(item), "additionalProperties": False}}
         if sc.get("option"):
             props[sc["option"]["slot"]] = {"type": "string", "enum": [*sc["option"]["labels"], "none"]}
+    if sc["type"] == "social":
+        props["moves"] = {"type": "array", "items": {"type": "string", "enum": list(sc["goals"])}}
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
@@ -427,6 +459,9 @@ def classify_intent(conv: dict, text: str) -> dict:
             o = sc["option"]
             extra += (f"\nFill \"{o['slot']}\" with " + " or ".join(f'"{k}"' for k in o["labels"])
                       + f" if they said {o['prompt']}, otherwise \"none\".")
+    if sc["type"] == "social":
+        extra = ("\nAlso list in \"moves\" every conversation goal this line itself does (can be several or none):\n"
+                 + "\n".join(f"- {k}: {g['desc']}" for k, g in sc["goals"].items()))
     user = (f"Partner: {n['name']}, {n['role']}\nSituation now: {st['desc']}\n"
             f"Partner's last line: {last_npc(conv)}\nLearner's line: {text}\n\nChoose \"intent\" from:\n{lines}{extra}")
     out, latency = chat(MODELS["intent"], [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": user}],

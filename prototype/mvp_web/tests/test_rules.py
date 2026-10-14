@@ -194,6 +194,60 @@ class PharmacyRules(unittest.TestCase):
         self.assertEqual(server.greeting(u, "ben"), "Hi again! Did the cold medicine help?")
 
 
+class SocialRules(unittest.TestCase):
+    """잡담(social): 단계 없이 '이번 말로 해낸 대화 목표'를 쌓고, need개를 채우면 성공 (2026-10-14 대화 종류 실험)."""
+
+    def say(self, c, intent="chat", moves=()):
+        return server.apply_intent(c, {"intent": intent, "moves": list(moves)})
+
+    def test_goals_accumulate_once_and_unknown_dropped(self):
+        c = conv("mia")
+        tr = self.say(c, moves=["share_self", "learn_name", "share_self", "fly_away"])
+        self.assertEqual(c["slots"]["goals"], ["share_self", "learn_name"])
+        self.assertIn("대화 목표", tr["event_ko"])
+        self.assertEqual(self.say(c, moves=["share_self"])["event_ko"], "")   # 이미 해낸 목표는 다시 알리지 않음
+        self.assertFalse(c["success"])
+
+    def test_success_at_need_and_goodbye_outcomes(self):
+        c = conv("mia")
+        self.say(c, moves=["share_self", "learn_name"])
+        tr = self.say(c, "goodbye")
+        self.assertEqual((tr["to"], tr["terminal"], c["success"]), ("left", True, False))
+        c = conv("jake")
+        self.say(c, moves=["ask_about_game", "share_self"])
+        self.say(c, moves=["follow_up"])
+        self.assertTrue(c["success"])
+        self.assertEqual(c["state"], "chatting")             # 목표를 채워도 대화는 학습자가 끝낼 때까지
+        tr = self.say(c, "goodbye")
+        self.assertEqual(tr["to"], "finished")
+        self.assertEqual(server.outcome_of(c), "즐겁게 대화를 마침")
+
+    def test_unclear_without_goal_asks_again(self):
+        c = conv("jake")
+        self.assertIn("not sure", self.say(c, "unclear")["note"])
+        self.assertNotIn("not sure", self.say(c, "unclear", ["share_self"])["note"])   # 목표를 해냈으면 그냥 대화
+
+    def test_social_schema_has_moves(self):
+        props = server.intent_schema("bar_chat", "chatting")["properties"]
+        self.assertEqual(props["intent"]["enum"], ["chat", "unclear", "goodbye"])
+        self.assertIn("follow_up", props["moves"]["items"]["enum"])
+
+
+class SubwayRules(unittest.TestCase):
+    def test_apology_paths(self):
+        for name, to, success in (("accept_apology", "resolved", True), ("say_problem", "fixing", False),
+                                  ("ask_help", "fixing", False), ("goodbye", "left", False), ("unclear", "apologized", False)):
+            c = conv("dana")
+            tr = server.apply_intent(c, {"intent": name})
+            self.assertEqual((tr["to"], c["success"]), (to, success), name)
+
+    def test_asking_too_much_stays(self):
+        c = conv("dana", state="fixing")
+        tr = server.apply_intent(c, {"intent": "ask_more"})
+        self.assertEqual(tr["to"], "fixing")
+        self.assertIn("$20", tr["note"])
+
+
 class JudgePipeline(unittest.TestCase):
     """judge(): 모델 호출 세 개를 가짜로 바꿔 서버 쪽 처리만 본다."""
 

@@ -67,6 +67,10 @@ def check(expect: dict, got: dict, npc_on: bool) -> tuple[list[str], list[str]]:
             fails.append(f"매장/포장 {got['choice']} (기대 {v})")
         elif k == "success" and got["success"] != v:
             fails.append(f"성공 {got['success']} (기대 {v})")
+        elif k in ("moves_has", "moves_lacks"):   # 잡담: 이번 말로 해낸 대화 목표 (판정 결과)
+            for x in as_list(v):
+                if (x in got.get("moves", [])) != (k == "moves_has"):
+                    fails.append(f"대화 목표 {x} {'없음' if k == 'moves_has' else '있음'} (판정 {got.get('moves', [])})")
         elif k == "dropped" and got.get("dropped", False) != v:
             fails.append(f"행동만 있어 보내지 않음 {got.get('dropped', False)} (기대 {v})")
         elif k == "translated" and got["translated"] != v:
@@ -83,7 +87,7 @@ def check(expect: dict, got: dict, npc_on: bool) -> tuple[list[str], list[str]]:
                     if x.lower() in reply:
                         fails.append(f"대답에 {x!r} 있음: {got['reply']!r}")
         elif k not in ("state", "intent", "guard", "order_has", "order_lacks", "order_empty", "choice", "success",
-                       "dropped", "translated", "reply_has_any", "reply_lacks"):
+                       "dropped", "translated", "reply_has_any", "reply_lacks", "moves_has", "moves_lacks"):
             fails.append(f"모르는 기대 조건 {k}")
     return fails, skipped
 
@@ -100,6 +104,9 @@ def start(u: dict, npc: str, setup: dict) -> dict:
         conv["slots"]["total"] = server.order_total(server.SCENARIOS[conv["scenario"]], setup["order"])
     if setup.get("choice"):
         conv["slots"]["choice"] = setup["choice"]
+    if setup.get("goals"):   # 잡담(social): 이미 해낸 대화 목표
+        conv["slots"]["goals"] = list(setup["goals"])
+        conv["success"] = len(setup["goals"]) >= server.SCENARIOS[conv["scenario"]].get("need", 99)
     if setup.get("last_npc"):   # NPC가 방금 한 말 (의도 판정이 짧은 대답을 이해하는 데 씀)
         conv["history"] = [{"who": "npc", "text": setup["last_npc"]}]
     return conv
@@ -140,6 +147,7 @@ def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
     server.add_turn(conv, say, j, reply or "(no reply)")
     intent = j["res"].get("intent", {})
     return {"say": turn["say"], "state": conv["state"], "intent": intent.get("intent"), "items": intent.get("items"),
+            "moves": intent.get("moves", []), "goals": list(conv["slots"].get("goals", [])),
             "guard": j["res"]["guard"]["abusive"], "order": labels(conv["slots"].get("order")),
             "choice": conv["slots"].get("choice"), "success": conv["success"], "translated": j["heard"] is not None,
             "english": j["english"], "reply": reply, "error": err, "latency_s": round(time.perf_counter() - t, 2)}
