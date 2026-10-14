@@ -14,7 +14,7 @@ export interface TaxiStand {
 // 정류장 이름은 예시 콘텐츠다.
 export const TAXI_STANDS: readonly TaxiStand[] = [
   { name: '카페 앞', x: 22 },
-  { name: '서쪽 상점가', x: -28 },
+  { name: '서쪽 상점가', x: -50 },
 ];
 
 const CRUISE_SPEED = 8;

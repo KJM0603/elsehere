@@ -9,7 +9,8 @@ export interface PatrolRoute {
 }
 
 export const PATROL_ROUTES: Partial<Record<NpcId, PatrolRoute>> = {
-  alex: { fromX: -30, toX: 30, speed: 1.4 },
+  // 옆길 교차로를 건너지 않도록 교차로 동쪽 인도에서 돌아선다.
+  alex: { fromX: -18, toX: 30, speed: 1.4 },
 };
 
 const FACING_EAST = Math.PI / 2;

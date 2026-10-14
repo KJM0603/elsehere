@@ -3,6 +3,9 @@ import type { SceneId } from '../world/scenes';
 
 export type NpcId = 'emma' | 'alex';
 
+/** NPC 캐릭터 모델 크기. 플레이어보다 조금 작게 보인다. */
+export const NPC_SCALE = 0.8;
+
 export interface NpcProfile {
   id: NpcId;
   name: string;

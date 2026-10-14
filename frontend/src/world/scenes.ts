@@ -3,7 +3,12 @@ import { taxiCollider } from '../vehicles/taxiRide';
 import { trafficCarColliders } from '../vehicles/trafficCars';
 import { CAFE_BOUNDS, CAFE_PLACEMENTS } from './cafeLayout';
 import { collidersOf, type BoxCollider } from './placement';
-import { STREET_BOUNDS, STREET_PLACEMENTS, streetGroundHeight } from './streetLayout';
+import {
+  STREET_BLOCKERS,
+  STREET_BOUNDS,
+  STREET_PLACEMENTS,
+  streetGroundHeight,
+} from './streetLayout';
 
 export type SceneId = 'street' | 'cafe';
 
@@ -23,7 +28,7 @@ const STREET_MOVING_COLLIDERS = () => [...trafficCarColliders(), taxiCollider()]
 export const SCENES: Record<SceneId, SceneDefinition> = {
   street: {
     bounds: STREET_BOUNDS,
-    colliders: collidersOf(STREET_PLACEMENTS),
+    colliders: [...collidersOf(STREET_PLACEMENTS), ...STREET_BLOCKERS],
     groundHeightAt: streetGroundHeight,
     movingColliders: STREET_MOVING_COLLIDERS,
   },

@@ -6,11 +6,10 @@ import { CharacterModel, type CharacterAnimation } from '../characters/Character
 import { useGameStore } from '../game/gameStore';
 import { playerPose } from '../game/playerPose';
 import { useAmbientGreetingStore } from './ambientGreetingStore';
-import { NPC_PROFILES, type NpcId } from './npcProfiles';
+import { NPC_PROFILES, NPC_SCALE, type NpcId } from './npcProfiles';
 import { npcPoses } from './npcPoses';
 import { advancePatrol, PATROL_ROUTES } from './patrol';
 
-const NPC_SCALE = 0.8;
 const SPEECH_MARK_HEIGHT = 2.3;
 
 export function Npc({ npcId }: { npcId: NpcId }) {

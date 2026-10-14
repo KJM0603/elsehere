@@ -12,9 +12,9 @@ afterEach(() => {
 });
 
 describe('의자·벤치에 앉기', () => {
-  it('카페 의자 4개와 광장 벤치 2개를 앉을 자리로 만든다', () => {
+  it('카페 의자 4개와 거리 벤치 3개(광장 2·교차로 모퉁이 1)를 앉을 자리로 만든다', () => {
     expect(SEATS.filter((seat) => seat.sceneId === 'cafe')).toHaveLength(4);
-    expect(SEATS.filter((seat) => seat.sceneId === 'street')).toHaveLength(2);
+    expect(SEATS.filter((seat) => seat.sceneId === 'street')).toHaveLength(3);
   });
 
   it.each(SEATS.map((seat) => [seat.id, seat] as const))(
