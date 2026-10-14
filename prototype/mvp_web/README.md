@@ -30,7 +30,7 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 |---|---|
 | 3D 거리 1 + 카페 1, 이동·카메라·사물 상호작용 | ✅ Three.js. 마우스 왼쪽 드래그로 시점 회전, 휠 확대·축소, 카메라가 벽에 막히면 당겨지고 나무는 반투명 |
 | 3인칭 탐험 ↔ 이동 제한 1인칭 대화 ↔ 복귀 | ✅ |
-| 음성 입력·STT·AI 응답·TTS | ✅ STT는 서버 Whisper(Groq). TTS는 브라우저 음성(NPC별 목소리)으로 대체 |
+| 음성 입력·STT·AI 응답·TTS | ✅ STT는 서버 Whisper(Groq). TTS는 서버 Kokoro(아래), 꺼져 있으면 브라우저 음성 |
 | 요청형 코칭 | ✅ 💡 힌트 (문장 2개 + 한국어 뜻 + 핵심 표현 저장). 한국어가 섞이면 "영어로는" 카드를 바로 보여 줌 |
 | 카페 1건 + 거리 이벤트 1건, 의도별 2가지 이상 결과 | ✅ 아래 상태 기계 |
 | 사물 약 10개 정보·저장 | ✅ 15개 (거리 11, 카페 4) |
@@ -72,6 +72,33 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 - 음성 인식: 0.4s 안팎 (asr_eval 합성 음성)
 - 힌트 0.6s, 피드백 1.5s
 
+## 음성 합성 (Kokoro TTS)
+
+NPC 대사를 서버에서 Kokoro-82M(8비트, CPU)으로 읽습니다. 켜져 있지 않으면 화면이 브라우저 TTS로 읽습니다.
+
+```bash
+python -m venv .venv-tts
+.venv-tts/Scripts/python -m pip install -r tts_requirements.txt
+# models/ 에 두 파일: github.com/thewh1teagle/kokoro-onnx 릴리스 model-files-v1.0의
+#   kokoro-v1.0.int8.onnx (약 90MB), voices-v1.0.bin (약 28MB)
+.venv-tts/Scripts/python tts_server.py      # http://127.0.0.1:8012, 그다음 server.py를 켜면 자동으로 씀
+```
+
+- 목소리: Emma `af_heart`, Alex `am_michael`, 모범 발화는 `af_heart` 0.9배속 (`server.py` NPCS의 `tts_voice`)
+- 화면은 NPC 대답을 조각마다 바로 합성 요청하고 순서대로 재생 (첫 조각은 쉼표에서도 끊음). 같은 문장은 TTS 서버가 기억해 다시 만들지 않음
+- 2.5초 안에 음성이 안 오면 그 조각은 브라우저 TTS, 2번 연속이면 그 세션은 브라우저 TTS로 전환. `?browsertts`로 강제
+- 측정 (i7-13700H CPU): 실제 NPC 대사 한 문장 0.44~1.16초, 실시간 배수 0.38. **같은 PC에서 3D 화면이 CPU를 많이 쓰면 6초 이상으로 느려짐** (Claude 앱 미리보기 창에서 확인)
+
+## 녹음 수집과 STT 평가
+
+팀원 실제 목소리로 음성 인식을 재기 위한 기능입니다. 녹음은 게임 🎤와 같은 설정(잡음 제거, 같은 음성 형식)으로 받습니다.
+
+- **대본 녹음:** http://localhost:8010/collect.html — 동의 체크 → 영문 이름 → 문장 60개(영어 주문, 한영 혼합, 머뭇거림, 짧은 대답, 길 안내, 질문)를 하나씩 녹음·저장. 같은 이름으로 다시 오면 이어서, 다시 녹음하면 덮어씀. 문장은 `static/collect_prompts.json`
+- **게임 중 녹음:** `?collect`로 들어와 동의하면 그 세션의 🎤 음성을 저장 (정답 문장은 없음 — 나중에 사람이 받아 적을 자료)
+- **저장 위치:** `data/recordings/` (git 제외). 동의하지 않으면 음성은 인식 후 버림
+- **STT 기록:** 🎤를 쓸 때마다 `logs/turns.jsonl`에 `kind: "stt"`로 인식 결과·지연·녹음 길이·대화 id·상태가 남음
+- **평가:** `python tests/stt_eval.py` → 분류별 단어 오류율(머뭇거림 말 제외, 정답 후보 중 최소), 빈 결과, 한글 유지, 지연. `--no-prompt`로 한영 혼합 예시 프롬프트의 효과 비교. Groq Whisper 한도는 qwen과 따로지만 분당 요청이 작아 호출 사이를 쉼
+
 ## 회귀 테스트
 
 프롬프트·모델·규칙을 바꿀 때 예전에 고친 문제가 다시 생기지 않았는지 확인합니다. `prototype/mvp_web`에서 실행합니다.
@@ -92,7 +119,7 @@ python tests/replay.py --from-log <대화 id>                 # 로그의 대화
 ## 한계
 
 - 의도 판정·피드백 품질은 소수 문장으로만 봤음. 테스터 대화는 `logs/turns.jsonl`에 남으니, 이상한 판정은 테스트셋에 추가해 다시 잴 것
-- TTS는 브라우저 음성이라 목소리 품질·종류가 브라우저/OS마다 다름
+- Kokoro TTS 서버가 꺼져 있거나 느리면 브라우저 음성으로 읽어서, 그때는 목소리 품질·종류가 브라우저/OS마다 다름
 - Groq 무료 한도(모델당 분당 약 8,000토큰)라 여럿이 한 키를 쓰면 막힘. NPC·적절성·의도가 같은 모델이라 한 턴에 약 1,400토큰
 - 진행 중 대화는 서버 메모리에 있어서 서버를 다시 켜면 끊김 (끝난 대화·단어장·기억은 `data/users/`에 남음)
 - 모바일 터치 조작, 로그인, 발음 평가, 실시간 자동 힌트는 없음

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STT 평가 녹음</title>
+<style>
+  :root { --bg: #f6f5f1; --card: #fff; --ink: #24231f; --quiet: #6b6a64; --line: #dcdad2; --accent: #2f6fd6; --accent-bg: #e8f0fc; --rec: #d23c3c; --ok: #2e8a4e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1d1d1b; --card: #262624; --ink: #ecebe6; --quiet: #a3a199; --line: #3a3936; --accent: #79a6f2; --accent-bg: #23314a; --rec: #f07272; --ok: #6cc28a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--quiet); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  label { display: flex; gap: 8px; align-items: center; }
+  input[type=text] { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); width: 180px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.rec { background: var(--rec); border-color: var(--rec); color: #fff; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cat { display: inline-block; font-size: 12px; color: var(--accent); background: var(--accent-bg); border-radius: 999px; padding: 2px 10px; }
+  .say-text { font-size: 26px; font-weight: 600; margin: 10px 0 4px; word-break: keep-all; }
+  .hint { color: var(--quiet); min-height: 1.6em; }
+  .status { color: var(--quiet); min-height: 1.6em; margin-top: 8px; }
+  .status.err { color: var(--rec); } .status.ok { color: var(--ok); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+  .grid button { padding: 4px 0; font-size: 13px; }
+  .grid button.done { border-color: var(--ok); color: var(--ok); }
+  .grid button.cur { outline: 2px solid var(--accent); }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 8px 0 0; }
+  .bar > i { display: block; height: 100%; background: var(--ok); width: 0; }
+  .locked { opacity: .45; pointer-events: none; }
+  small { color: var(--quiet); }
+</style>
+</head>
+<body>
+<main>
+  <h1>STT 평가 녹음</h1>
+  <p class="sub">게임의 🎤와 같은 방식으로 녹음해서, 음성 인식이 한영 혼합·머뭇거림·짧은 대답을 얼마나 잘 받는지 잽니다. 한 사람당 60문장, 10분쯤 걸려요.</p>
+
+  <section class="card">
+    <label><input type="checkbox" id="consent"> 녹음 저장에 동의합니다</label>
+    <small>녹음은 이 PC의 프로토타입 서버(<code>data/recordings/</code>)에만 저장되고 음성 인식 평가에만 씁니다. git에 올리지 않으며, 요청하면 지웁니다.</small>
+    <div class="row" style="margin-top:10px">
+      <label>이름(영문 소문자) <input type="text" id="speaker" placeholder="예: minsu" maxlength="32"></label>
+      <small>같은 이름으로 다시 오면 이어서 녹음해요</small>
+    </div>
+  </section>
+
+  <section class="card" id="work">
+    <div class="row" style="justify-content:space-between">
+      <span class="cat" id="cat"></span><small id="progress"></small>
+    </div>
+    <div class="say-text" id="text"></div>
+    <div class="hint" id="hint"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="recBtn" class="primary">🎤 녹음 (Space)</button>
+      <button id="playBtn" disabled>▶ 들어 보기</button>
+      <button id="saveBtn" disabled>저장하고 다음 (Enter)</button>
+      <button id="prevBtn">이전</button>
+      <button id="skipBtn">건너뛰기</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="bar"><i id="bar"></i></div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><strong style="font-weight:600">전체 문장</strong><small>초록 = 저장됨 · 눌러서 다시 녹음</small></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+// 게임 화면(index.html)과 같은 게스트 id를 쓴다 (서버가 X-User로 사용자 형식을 검사)
+const UID = (() => {
+  const make = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  try { let u = localStorage.getItem("mvp_uid"); if (!u) { u = make(); localStorage.setItem("mvp_uid", u); } return u; } catch { return make(); }
+})();
+const S = {prompts: [], cats: {}, i: 0, done: new Set(), blob: null, url: null, recMs: 0};
+const rec = {mr: null, stream: null, chunks: [], t0: 0, timer: null};
+
+const speaker = () => $("speaker").value.trim().toLowerCase();
+const ready = () => $("consent").checked && /^[a-z0-9_-]{1,32}$/.test(speaker());
+function status(msg, cls = "") { $("status").textContent = msg; $("status").className = "status " + cls; }
+
+function render() {
+  const p = S.prompts[S.i];
+  $("work").classList.toggle("locked", !ready());
+  $("cat").textContent = S.cats[p.category] || p.category;
+  $("text").textContent = p.text;
+  $("hint").textContent = p.say ? "이렇게 말해 보세요: " + p.say : "";
+  $("progress").textContent = `${S.i + 1} / ${S.prompts.length} · 저장 ${S.done.size}개`;
+  $("bar").style.width = (100 * S.done.size / S.prompts.length) + "%";
+  $("playBtn").disabled = !S.blob; $("saveBtn").disabled = !S.blob || !!rec.mr;
+  $("grid").innerHTML = "";
+  S.prompts.forEach((q, k) => {
+    const b = document.createElement("button");
+    b.textContent = q.id; b.title = q.text;
+    if (S.done.has(q.id)) b.classList.add("done");
+    if (k === S.i) b.classList.add("cur");
+    b.onclick = () => go(k);
+    $("grid").appendChild(b);
+  });
+}
+function go(k) {
+  if (rec.mr) return;
+  S.i = Math.max(0, Math.min(S.prompts.length - 1, k));
+  S.blob = null; if (S.url) URL.revokeObjectURL(S.url); S.url = null;
+  status(S.done.has(S.prompts[S.i].id) ? "이미 저장한 문장이에요. 다시 녹음하면 덮어써요." : "");
+  render();
+}
+const nextUndone = () => { for (let d = 1; d <= S.prompts.length; d++) { const k = (S.i + d) % S.prompts.length; if (!S.done.has(S.prompts[k].id)) return k; } return S.i; };
+
+// 녹음 설정은 index.html startRec와 같게 둔다 (게임과 같은 경로로 재기 위해)
+async function toggleRec() {
+  if (!ready()) { status("먼저 동의하고 이름을 넣어 주세요.", "err"); return; }
+  if (rec.mr) { rec.mr.stop(); return; }
+  try { rec.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); }
+  catch (e) { status("마이크를 쓸 수 없어요 (" + e.name + "). 주소창의 마이크 권한을 확인해 주세요.", "err"); return; }
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => window.MediaRecorder?.isTypeSupported?.(t)) || "";
+  rec.mr = new MediaRecorder(rec.stream, type ? {mimeType: type} : undefined); rec.chunks = []; rec.t0 = performance.now();
+  rec.mr.ondataavailable = e => e.data.size && rec.chunks.push(e.data);
+  rec.mr.onstop = () => {
+    rec.stream.getTracks().forEach(t => t.stop()); clearTimeout(rec.timer);
+    const blob = new Blob(rec.chunks, {type: (rec.mr.mimeType || "audio/webm").split(";")[0]}); rec.mr = null;
+    S.recMs = Math.round(performance.now() - rec.t0);
+    $("recBtn").className = "primary"; $("recBtn").textContent = "🎤 다시 녹음 (Space)";
+    if (S.recMs < 400 || blob.size < 1500) { status("너무 짧았어요. 다시 녹음해 주세요.", "err"); S.blob = null; render(); return; }
+    S.blob = blob; if (S.url) URL.revokeObjectURL(S.url); S.url = URL.createObjectURL(blob);
+    status(`녹음됨 ${(S.recMs / 1000).toFixed(1)}초. 들어 보고 괜찮으면 저장하세요.`);
+    render();
+  };
+  rec.mr.start();
+  $("recBtn").className = "rec"; $("recBtn").textContent = "■ 멈추기 (Space)"; status("녹음 중… 말한 뒤 멈추기를 누르세요.");
+  rec.timer = setTimeout(() => rec.mr && rec.mr.stop(), 20000);
+  render();
+}
+async function save() {
+  if (!S.blob || rec.mr) return;
+  const p = S.prompts[S.i];
+  $("saveBtn").disabled = true; status("저장 중…");
+  try {
+    const r = await fetch("/api/collect/save", {method: "POST", body: S.blob, headers: {
+      "X-User": UID, "Content-Type": S.blob.type || "audio/webm", "X-Speaker": speaker(), "X-Prompt": p.id,
+      "X-Consent": "1", "X-Rec-Ms": String(S.recMs)}});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    S.done = new Set(j.done);
+    status(`${p.id} 저장됨.`, "ok");
+    if (S.done.size === S.prompts.length) { status("60문장 모두 저장했어요. 고맙습니다!", "ok"); S.blob = null; render(); return; }
+    go(nextUndone());
+    status(`${p.id} 저장됨.`, "ok");
+  } catch (e) { status("저장 실패: " + e.message, "err"); $("saveBtn").disabled = false; }
+}
+async function loadDone() {
+  if (!/^[a-z0-9_-]{1,32}$/.test(speaker())) { S.done = new Set(); render(); return; }
+  try { localStorage.setItem("collect_speaker", speaker()); } catch {}
+  const j = await fetch("/api/collect/status?speaker=" + encodeURIComponent(speaker()), {headers: {"X-User": UID}}).then(r => r.json());
+  S.done = new Set(j.done || []);
+  go(S.done.has(S.prompts[S.i].id) ? nextUndone() : S.i);
+}
+
+$("recBtn").onclick = toggleRec; $("saveBtn").onclick = save;
+$("playBtn").onclick = () => S.url && new Audio(S.url).play();
+$("prevBtn").onclick = () => go(S.i - 1); $("skipBtn").onclick = () => go(S.i + 1);
+$("consent").onchange = render;
+$("speaker").onchange = loadDone;
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); toggleRec(); }
+  if (e.code === "Enter") { e.preventDefault(); save(); }
+});
+
+(async () => {
+  const d = await fetch("collect_prompts.json").then(r => r.json());
+  S.prompts = d.prompts; S.cats = d.categories;
+  try { $("speaker").value = localStorage.getItem("collect_speaker") || ""; } catch {}
+  await loadDone();
+})();
+</script>
+</body>
+</html>

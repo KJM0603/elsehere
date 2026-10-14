@@ -22,6 +22,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LOG = HERE / "logs" / "turns.jsonl"
 USERS = HERE / "data" / "users"
+RECORDINGS = HERE / "data" / "recordings"   # 녹음 수집에 동의한 음성만 (STT 평가셋용). data/는 git에서 제외
+PROMPTS = HERE / "static" / "collect_prompts.json"
+SLUG = re.compile(r"[a-z0-9_-]{1,32}")
 BASE_URL = "https://api.groq.com/openai/v1"
 API_KEY = ""
 MODELS = {
@@ -36,6 +39,8 @@ FALLBACK = {"qwen/qwen3.8-27b": "openai/gpt-oss-20b", "openai/gpt-oss-20b": "ope
             "openai/gpt-oss-120b": "openai/gpt-oss-20b"}
 # Whisper 프롬프트: 한영 혼합 예시를 주면 "muffin 하나"의 muffin을 한글로 바꾸지 않는다 (asr_eval 음성으로 확인)
 STT_PROMPT = "I want... 아이스 라떼... Can I get a muffin, 음, 하나? The bus stop is over there."
+TTS_URL = "http://127.0.0.1:8012"   # tts_server.py (Kokoro). 켜져 있지 않으면 화면이 브라우저 TTS로 읽는다
+TTS_ON = False
 TURN_TIMEOUT = 8  # 한 턴 안의 호출(판정·번역·NPC 첫 응답)을 기다리는 최대 초. 넘으면 끊고 다시 (평소 0.3~1.3s, 최대 5.8s)
 DAILY_TURNS = 0   # 0이면 무제한 (테스트 기본값). 시연할 때만 --daily-turns 40 처럼 켠다
 LOCK = threading.Lock()
@@ -62,7 +67,7 @@ RUDE_END_KO = "무례한 말이 계속돼 상대가 대화를 끝냄"
 
 NPCS = {
     "emma": {
-        "name": "Emma", "title_ko": "카페 직원", "voice": "female", "scenario": "cafe_order",
+        "name": "Emma", "title_ko": "카페 직원", "voice": "female", "tts_voice": "af_heart", "scenario": "cafe_order",
         "role": "the barista at Maple Cafe. You take orders and payment at the counter.",
         "facts": "Menu: americano $4, latte $5, cappuccino $5, hot chocolate $4, muffin $3, bagel $3. "
                  "Americano and latte can be hot or iced. Card, cash, or phone payment is fine. Wi-Fi password: maple2026. "
@@ -72,7 +77,7 @@ NPCS = {
         "scene": "Inside Maple Cafe, a cozy coffee shop on Main Street. It is a sunny morning.",
     },
     "alex": {
-        "name": "Alex", "title_ko": "행인", "voice": "male", "scenario": "ask_directions",
+        "name": "Alex", "title_ko": "행인", "voice": "male", "tts_voice": "am_michael", "scenario": "ask_directions",
         "role": "a young man visiting Maple Town for the first time. You stopped the learner on the street to ask the way.",
         "facts": "You are looking for the bus stop because you need the number 12 bus downtown. You do not know this town at all. "
                  "You only know the bus stop is somewhere on Main Street.",
@@ -362,9 +367,14 @@ def chat(model: str, messages: list[dict], temperature: float, max_tokens: int, 
     return (data["choices"][0]["message"]["content"] or "").strip(), round(time.perf_counter() - t, 2)
 
 
+def audio_ext(mime: str) -> str:
+    return {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4", "audio/wav": "wav", "audio/x-wav": "wav",
+            "audio/mpeg": "mp3"}.get(mime.split(";")[0].strip(), "webm")
+
+
 def stt(audio: bytes, mime: str) -> dict:
-    """Groq Whisper. 음성은 인식에만 쓰고 저장하지 않는다."""
-    ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4", "audio/wav": "wav", "audio/mpeg": "mp3"}.get(mime.split(";")[0], "webm")
+    """Groq Whisper. 음성은 인식에만 쓴다 (녹음 수집에 동의한 경우만 호출한 쪽에서 따로 저장)."""
+    ext = audio_ext(mime)
     b = uuid.uuid4().hex
     parts = []
     for k, v in (("model", MODELS["stt"]), ("response_format", "json"), ("temperature", "0"), ("prompt", STT_PROMPT)):
@@ -737,12 +747,17 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path == "/api/world":
                 return self._json(200, {"npcs": {k: {kk: v[kk] for kk in ("name", "title_ko", "voice", "scenario")} for k, v in NPCS.items()},
                                         "scenarios": {k: {"title_ko": v["title_ko"]} for k, v in SCENARIOS.items()},
-                                        "menu": MENU, "daily_turns": DAILY_TURNS, "models": MODELS})
+                                        "menu": MENU, "daily_turns": DAILY_TURNS, "models": MODELS, "tts": "kokoro" if TTS_ON else "browser"})
             if self.path == "/api/me":
                 u = load_user(self._uid())
                 convs = [{k: c.get(k) for k in ("id", "npc", "title_ko", "ended", "outcome_ko", "success")} for c in u["conversations"]]
                 return self._json(200, {"vocab": u["vocab"], "conversations": convs[::-1], "events": u["events"],
                                         "npc_memory": u["npc_memory"], "turns": u["usage"]["turns"], "daily_turns": DAILY_TURNS})
+            if self.path.startswith("/api/collect/status?speaker="):
+                speaker = self.path.split("=", 1)[1]
+                d = RECORDINGS / "script" / speaker
+                done = sorted(x.stem for x in d.iterdir()) if SLUG.fullmatch(speaker) and d.is_dir() else []
+                return self._json(200, {"done": done})
             if self.path.startswith("/api/conversation?id="):
                 cid = self.path.split("=", 1)[1]
                 u = load_user(self._uid())
@@ -756,16 +771,18 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             uid = self._uid()
             size = int(self.headers.get("Content-Length", 0))
-            if self.path == "/api/stt":
+            if self.path in ("/api/stt", "/api/collect/save"):
                 if size > 3_000_000:
                     return self._json(413, {"error": "녹음이 너무 깁니다 (30초 이내로 말해 주세요)"})
-                res = stt(self.rfile.read(size), self.headers.get("Content-Type", "audio/webm"))
-                count_call(uid, "stt")
-                log("stt", None, text=res["text"], latency_s=res["latency_s"], bytes=size)
-                return self._json(200, res)
+                audio, mime = self.rfile.read(size), self.headers.get("Content-Type", "audio/webm")
+                if self.path == "/api/collect/save":
+                    return self._collect_save(uid, audio, mime)
+                return self._stt(uid, audio, mime)
             req = json.loads(self.rfile.read(size) or b"{}")
             if self.path == "/api/vocab":
                 return self._vocab(uid, req)
+            if self.path == "/api/tts":
+                return self._tts(uid, req)
             if self.path == "/api/talk/start":
                 return self._start(uid, req)
             conv = CONVS.get(str(req.get("conv_id")))
@@ -785,6 +802,73 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(403, {"error": str(e)})
         except Exception as e:
             return self._json(500, {"error": f"{e.__class__.__name__}: {e}"})
+
+    def _stt(self, uid, audio, mime):
+        """게임 속 🎤. 어느 대화·상태에서 한 말인지 같이 남긴다. X-Collect: 1(녹음 수집 동의)일 때만 음성을 저장."""
+        conv = CONVS.get(self.headers.get("X-Conv", ""))
+        conv = conv if conv and conv["uid"] == uid else None
+        res = stt(audio, mime)
+        count_call(uid, "stt")
+        saved = None
+        if self.headers.get("X-Collect") == "1":
+            d = RECORDINGS / "game" / uid
+            d.mkdir(parents=True, exist_ok=True)
+            f = d / f"{datetime.now():%Y%m%d-%H%M%S}-{conv['id'] if conv else 'none'}.{audio_ext(mime)}"
+            f.write_bytes(audio)
+            saved = f.relative_to(HERE).as_posix()
+        log("stt", conv, text=res["text"], latency_s=res["latency_s"], bytes=len(audio), mime=mime.split(";")[0],
+            rec_ms=int(self.headers.get("X-Rec-Ms") or 0) or None, saved=saved)
+        return self._json(200, res)
+
+    def _tts(self, uid, req):
+        """NPC 대사 한 조각을 Kokoro 서버에서 음성으로 받아 넘긴다. 실패하면 503 → 화면이 브라우저 TTS로 읽는다."""
+        text, who = str(req.get("text", "")).strip()[:400], str(req.get("who", ""))
+        if not text:
+            return self._json(400, {"error": "빈 문장"})
+        voice = NPCS[who]["tts_voice"] if who in NPCS else "af_heart"
+        body = json.dumps({"text": text, "voice": voice, "speed": 0.9 if who == "model" else 1.0}).encode("utf-8")
+        t = time.perf_counter()
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(f"{TTS_URL}/tts", data=body, headers={"Content-Type": "application/json"}),
+                                       timeout=TURN_TIMEOUT)
+            wav, hdr = r.read(), r.headers
+        except Exception as e:
+            log("tts_error", CONVS.get(str(req.get("conv_id"))), text=text[:80], error=str(e)[:160])
+            return self._json(503, {"error": f"TTS 서버 응답 없음: {e}"})
+        took = round(time.perf_counter() - t, 3)
+        conv = CONVS.get(str(req.get("conv_id")))
+        log("tts", conv if conv and conv["uid"] == uid else None, who=who, chars=len(text), synth_s=float(hdr.get("X-Synth-S") or 0),
+            audio_s=float(hdr.get("X-Audio-S") or 0), cache=hdr.get("X-Cache"), total_s=took)
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(wav)))
+        self.send_header("X-Synth-S", hdr.get("X-Synth-S") or "0")
+        self.end_headers()
+        self.wfile.write(wav)
+
+    def _collect_save(self, uid, audio, mime):
+        """대본 녹음 페이지(collect.html): 문장 하나를 읽은 녹음을 화자·문장 id로 저장한다 (다시 녹음하면 덮어씀)."""
+        speaker, pid = self.headers.get("X-Speaker", ""), self.headers.get("X-Prompt", "")
+        prompts = {p["id"]: p for p in json.loads(PROMPTS.read_text(encoding="utf-8"))["prompts"]}
+        if not SLUG.fullmatch(speaker) or pid not in prompts:
+            return self._json(400, {"error": "화자 이름(영문 소문자·숫자) 또는 문장 id가 잘못됐습니다"})
+        if self.headers.get("X-Consent") != "1":
+            return self._json(403, {"error": "녹음 저장 동의가 필요합니다"})
+        d = RECORDINGS / "script" / speaker
+        d.mkdir(parents=True, exist_ok=True)
+        for old in d.glob(f"{pid}.*"):
+            old.unlink()
+        f = d / f"{pid}.{audio_ext(mime)}"
+        f.write_bytes(audio)
+        p = prompts[pid]
+        rec = {"t": now(), "kind": "script", "speaker": speaker, "uid": uid, "prompt": pid, "category": p["category"],
+               "text": p["text"], "accept": p.get("accept", []), "file": f.relative_to(HERE).as_posix(),
+               "mime": mime.split(";")[0], "bytes": len(audio), "rec_ms": int(self.headers.get("X-Rec-Ms") or 0) or None,
+               "ua": self.headers.get("User-Agent", "")[:160]}
+        with LOCK:
+            with open(RECORDINGS / "manifest.jsonl", "a", encoding="utf-8") as m:
+                m.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        return self._json(200, {"saved": rec["file"], "done": sorted(x.stem for x in d.iterdir())})
 
     def _vocab(self, uid, req):
         item = req.get("item") or {}
@@ -887,10 +971,12 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def main():
-    global API_KEY, DAILY_TURNS
+    global API_KEY, DAILY_TURNS, TTS_ON
     ap = argparse.ArgumentParser(description="3D 생활형 영어 학습 MVP 프로토타입")
     ap.add_argument("--port", type=int, default=8010)
     ap.add_argument("--daily-turns", type=int, default=0, help="하루 AI 대화 턴 한도 (사용자별, 서버에서 셈). 0이면 무제한")
+    ap.add_argument("--tts", choices=["auto", "browser"], default="auto",
+                    help="auto: tts_server.py(Kokoro)가 켜져 있으면 그걸로, 아니면 브라우저 TTS · browser: 항상 브라우저 TTS")
     for role in MODELS:
         ap.add_argument(f"--{role}-model", help=f"{role} 모델 (기본 {MODELS[role]})")
     a = ap.parse_args()
@@ -901,7 +987,13 @@ def main():
     for role in MODELS:
         MODELS[role] = getattr(a, f"{role}_model") or MODELS[role]
     DAILY_TURNS = a.daily_turns
-    print(f"MVP 프로토타입: http://localhost:{a.port}  (하루 AI 대화 {DAILY_TURNS or "무제한"}{"턴" if DAILY_TURNS else ""}, 모델 {MODELS})", flush=True)
+    if a.tts == "auto":
+        try:
+            TTS_ON = json.loads(urllib.request.urlopen(f"{TTS_URL}/health", timeout=2).read()).get("ok", False)
+        except Exception:
+            TTS_ON = False
+    print(f"MVP 프로토타입: http://localhost:{a.port}  (하루 AI 대화 {DAILY_TURNS or "무제한"}{"턴" if DAILY_TURNS else ""}, "
+          f"TTS {'Kokoro' if TTS_ON else '브라우저'}, 모델 {MODELS})", flush=True)
     ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
 
 
