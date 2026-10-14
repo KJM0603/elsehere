@@ -6,6 +6,8 @@ import { ReviewQuiz } from './learning/ReviewQuiz';
 import { VocabularyCard } from './learning/VocabularyCard';
 import { VocabularyNotebook } from './learning/VocabularyNotebook';
 import { AmbientGreeting } from './npc/AmbientGreeting';
+import { QuestPanel } from './quests/QuestPanel';
+import { QuestTracker } from './quests/QuestTracker';
 import { ControlsHint } from './ui/ControlsHint';
 import { Crosshair } from './ui/Crosshair';
 import { HudMenu } from './ui/HudMenu';
@@ -21,6 +23,8 @@ export default function App() {
       <GameCanvas />
       <div className="hud">
         <HudMenu />
+        <QuestPanel />
+        <QuestTracker />
         <VocabularyNotebook />
         <ReviewQuiz />
         <FeedbackHistory />

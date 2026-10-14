@@ -669,6 +669,10 @@ kbd {
     left: 1rem;
     bottom: 3.2rem;
   }
+
+  .quest-tracker {
+    bottom: 6.6rem;
+  }
 }
 
 .crosshair {
@@ -784,5 +788,47 @@ kbd {
   color: #fff4dc;
   font-size: 0.85rem;
   white-space: nowrap;
+  pointer-events: none;
+}
+
+.quest-item .primary-button {
+  align-self: flex-start;
+  margin-top: 0.3rem;
+}
+
+/* 진행 중인 퀘스트는 위쪽 메뉴가 여러 줄로 감겨도 겹치지 않도록 오른쪽 아래, 조작 안내 위에 둔다. */
+.quest-tracker {
+  position: absolute;
+  right: 1rem;
+  bottom: 3.2rem;
+  width: min(280px, calc(100% - 2rem));
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.quest-tracker p {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.quest-tracker p + p {
+  margin-top: 0.5rem;
+}
+
+.quest-tracker span {
+  color: var(--muted);
+}
+
+.quest-complete {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  margin: 0;
+  padding: 0.7rem 1.1rem;
+  transform: translateX(-50%);
+  font-size: 1.05rem;
   pointer-events: none;
 }

@@ -6,6 +6,7 @@ import { CharacterModel, type CharacterAnimation } from '../characters/Character
 import { clampFrameDelta } from '../game/frameDelta';
 import { useGameStore } from '../game/gameStore';
 import { playerPose } from '../game/playerPose';
+import { isQuestTarget, useQuestStore } from '../quests/questStore';
 import { useAmbientGreetingStore } from './ambientGreetingStore';
 import { NPC_PROFILES, NPC_SCALE, type NpcId } from './npcProfiles';
 import { SCENES } from '../world/scenes';
@@ -20,6 +21,7 @@ export function Npc({ npcId }: { npcId: NpcId }) {
   const groupRef = useRef<Group>(null);
   const [animation, setAnimation] = useState<CharacterAnimation>('idle');
   const isGreeting = useAmbientGreetingStore((state) => state.greetingNpcId === npcId);
+  const hasQuest = useQuestStore((state) => isQuestTarget(state.board, npcId));
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -77,10 +79,11 @@ export function Npc({ npcId }: { npcId: NpcId }) {
         partColors={profile.partColors}
         scale={NPC_SCALE}
       />
-      {isGreeting && (
+      {(isGreeting || hasQuest) && (
         <Html position={[0, SPEECH_MARK_HEIGHT, 0]} center>
+          {/* 수락한 퀘스트가 찾아가라고 가리키는 NPC에는 느낌표를 띄운다. */}
           <div className="speech-mark" aria-hidden="true">
-            💬
+            {isGreeting ? '💬' : '❗'}
           </div>
         </Html>
       )}

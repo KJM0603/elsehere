@@ -4,6 +4,7 @@ import { UsageBadge } from '../usage/UsageBadge';
 import { usePanelStore, type LearningPanel } from './panelStore';
 
 const PANEL_KEYS: Record<string, LearningPanel> = {
+  KeyQ: 'quests',
   KeyB: 'vocabulary',
   KeyR: 'review',
   KeyH: 'history',
@@ -15,7 +16,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /**
- * 탐험 중 언제든 여는 단어장·복습·지난 피드백 메뉴와 시점 전환.
+ * 탐험 중 언제든 여는 퀘스트·단어장·복습·지난 피드백 메뉴와 시점 전환.
  * 대화 중에는 대화에 집중하도록 숨긴다.
  */
 export function HudMenu() {
@@ -56,6 +57,13 @@ export function HudMenu() {
   }
   return (
     <nav className="hud-menu" aria-label="학습 메뉴">
+      <button
+        type="button"
+        className={openPanel === 'quests' ? 'primary-button' : 'secondary-button'}
+        onClick={() => togglePanel('quests')}
+      >
+        📜 퀘스트 <kbd>Q</kbd>
+      </button>
       <button
         type="button"
         className={openPanel === 'vocabulary' ? 'primary-button' : 'secondary-button'}

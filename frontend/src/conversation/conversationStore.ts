@@ -4,6 +4,7 @@ import type { NpcId } from '../npc/npcProfiles';
 import { speakEnglish, stopSpeaking } from '../speech/speakEnglish';
 import { AiQuotaExhaustedError } from '../usage/mockUsageServer';
 import * as conversationApi from './conversationApi';
+import { useQuestStore } from '../quests/questStore';
 import { ServerApiError } from './serverConversationApi';
 import type { AiResponseMeta, FeedbackSummary, Recommendation } from './types';
 
@@ -29,6 +30,8 @@ export interface ConversationTurn {
 interface ConversationState {
   conversationId: string | null;
   npcId: NpcId | null;
+  /** 대화가 시작된 계기. 행인이 먼저 말을 건 대화인지 퀘스트 판정에 쓴다. */
+  trigger: DialogueTrigger | null;
   /** 마지막 AI 응답의 모델·지연·토큰 수 */
   lastResponseMeta: AiResponseMeta | null;
   status: ConversationStatus;
@@ -70,6 +73,7 @@ function attachSuggestionToLastLearnerTurn(
 const INITIAL_STATE = {
   conversationId: null,
   npcId: null,
+  trigger: null,
   lastResponseMeta: null,
   status: 'AWAIT_SPEECH' as ConversationStatus,
   turns: [],
@@ -91,8 +95,8 @@ export const useConversationStore = create<ConversationState>((set, get) => {
   }
 
   async function sendToNpc(text: string) {
-    const { conversationId } = get();
-    if (!conversationId) {
+    const { conversationId, npcId, trigger } = get();
+    if (!conversationId || !npcId || !trigger) {
       return;
     }
     set({ status: 'AI_PROCESSING', errorMessage: null, pendingLearnerText: text });
@@ -116,6 +120,10 @@ export const useConversationStore = create<ConversationState>((set, get) => {
         lastResponseMeta: result.meta,
         pendingLearnerText: null,
       }));
+      // AI는 의도 후보만 고르고, 퀘스트 진행·완료는 퀘스트 규칙이 정한다.
+      useQuestStore
+        .getState()
+        .record({ type: 'NPC_INTENT', npcId, trigger, intent: result.analysis.intent });
       speakNpcLine(result.npcLine.text);
     } catch (error) {
       handleRequestError(error);
@@ -158,6 +166,7 @@ export const useConversationStore = create<ConversationState>((set, get) => {
         ...INITIAL_STATE,
         conversationId,
         npcId,
+        trigger,
         recommendation,
         turns: [
           { id: nextTurnId(), speaker: 'npc', text: introLine.text, korean: introLine.korean },
