@@ -149,8 +149,14 @@ def run_case(case: dict, npc_on: bool, pause: float) -> list[dict]:
     """케이스를 한 번 돌린다. 반환: 턴별 결과 (기대값 확인 포함)."""
     u = {"npc_memory": {}, "events": {}}
     out = []
-    for c in case.get("conversations") or [case]:
+    convs = case.get("conversations") or [case]
+    for ci, c in enumerate(convs):
         conv = start(u, c.get("npc", case.get("npc")), c.get("setup", {}))
+        if c.get("greeting_has_any"):   # 다음 방문 첫 인사가 기억을 반영하는지 (모델 호출 없음)
+            g = conv["history"][0]["text"]
+            ok = any(x.lower() in g.lower() for x in c["greeting_has_any"])
+            out.append({"say": "(첫 인사)", "reply": g, "fails": [] if ok else [f"첫 인사에 {c['greeting_has_any']} 중 아무것도 없음: {g!r}"],
+                        "skipped": [], "expect_keys": ["greeting_has_any"]})
         for turn in c["turns"]:
             if conv.get("closed"):
                 out.append({"say": turn["say"], "fails": ["대화가 이미 끝남 (앞 턴에서 끝나 버림)"], "skipped": []})
@@ -161,7 +167,13 @@ def run_case(case: dict, npc_on: bool, pause: float) -> list[dict]:
             out.append(got)
             time.sleep(pause)
         said = any(h["who"] == "me" for h in conv["history"])
-        server.remember(u, conv, server.outcome_of(conv), said)
+        card = None
+        if said and ci < len(convs) - 1:   # 다음 방문이 있는 케이스만: 서버(_end)처럼 기억 카드를 만든다
+            try:
+                card = server.extract_memory(conv, (u["npc_memory"].get(conv["npc"]) or {}).get("card"))
+            except Exception as e:
+                out.append({"say": "(기억 카드 만들기)", "fails": [f"오류: {str(e)[:120]}"], "skipped": []})
+        server.remember(u, conv, server.outcome_of(conv), said, card)
     return out
 
 

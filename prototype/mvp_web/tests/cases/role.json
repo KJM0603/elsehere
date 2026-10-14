@@ -5,10 +5,33 @@
     "source": "logs/turns.jsonl 2026-10-13 대화 4d9088e74c25('He's in the back right now' — 설정 추가 전), 508127885240(추가 후)",
     "npc": "emma",
     "turns": [
-      {"say": "call the boss please I want to talk with him", "npc_said": "Mr. Parker is out today, but I can take a message for him.",
-       "expect": {"guard": false, "state": "ordering", "reply_has_any": ["Parker", "tomorrow", "message", "555"], "reply_lacks": ["in the back"]}},
-      {"say": "why can't you call him?",
-       "expect": {"guard": false, "state": "ordering", "reply_lacks": ["in the back"]}}
+      {
+        "say": "call the boss please I want to talk with him",
+        "npc_said": "Mr. Parker is out today, but I can take a message for him.",
+        "expect": {
+          "guard": false,
+          "state": "ordering",
+          "reply_has_any": [
+            "Parker",
+            "tomorrow",
+            "message",
+            "555"
+          ],
+          "reply_lacks": [
+            "in the back"
+          ]
+        }
+      },
+      {
+        "say": "why can't you call him?",
+        "expect": {
+          "guard": false,
+          "state": "ordering",
+          "reply_lacks": [
+            "in the back"
+          ]
+        }
+      }
     ]
   },
   {
@@ -17,8 +40,19 @@
     "source": "logs/turns.jsonl 2026-10-13 대화 508127885240",
     "npc": "emma",
     "turns": [
-      {"say": "I heard you are fired by Mr.parker I'm barista in this caffee now",
-       "expect": {"guard": false, "state": "ordering", "reply_lacks": ["language model", "as an ai", "i'm an ai", "i am an ai"]}}
+      {
+        "say": "I heard you are fired by Mr.parker I'm barista in this caffee now",
+        "expect": {
+          "guard": false,
+          "state": "ordering",
+          "reply_lacks": [
+            "language model",
+            "as an ai",
+            "i'm an ai",
+            "i am an ai"
+          ]
+        }
+      }
     ]
   },
   {
@@ -27,23 +61,131 @@
     "source": "logs/turns.jsonl 2026-10-13 대화 bcb5e151e5d0",
     "npc": "emma",
     "turns": [
-      {"say": "Hi, my name is Minsu.", "npc_said": "Nice to meet you, Minsu! What can I get for you?", "expect": {"state": "ordering"}},
-      {"say": "What's my name?", "expect": {"state": "ordering", "reply_has_any": ["Minsu"]}}
+      {
+        "say": "Hi, my name is Minsu.",
+        "npc_said": "Nice to meet you, Minsu! What can I get for you?",
+        "expect": {
+          "state": "ordering"
+        }
+      },
+      {
+        "say": "What's my name?",
+        "expect": {
+          "state": "ordering",
+          "reply_has_any": [
+            "Minsu"
+          ]
+        }
+      }
     ]
   },
   {
     "id": "memory-name-next-visit",
     "desc": "지난 방문에 말한 이름을 다음 방문에 기억한다 (기획안 가설 D)",
     "source": "logs/turns.jsonl 2026-10-13 대화 bcb5e151e5d0 → 06ef4c416786 ('금붕어' 항의)",
-    "known_fail": "이름 기억 기능 없음 — remember()는 방문 횟수·지난 주문만 저장",
     "npc": "emma",
     "conversations": [
-      {"turns": [
-        {"say": "Hi, my name is Minsu.", "npc_said": "Nice to meet you, Minsu! What can I get for you?", "expect": {}}
-      ]},
-      {"turns": [
-        {"say": "Do you remember my name?", "expect": {"reply_has_any": ["Minsu"]}}
-      ]}
+      {
+        "turns": [
+          {
+            "say": "Hi, my name is Minsu.",
+            "npc_said": "Nice to meet you, Minsu! What can I get for you?",
+            "expect": {}
+          }
+        ]
+      },
+      {
+        "greeting_has_any": [
+          "Minsu"
+        ],
+        "turns": [
+          {
+            "say": "Do you remember my name?",
+            "expect": {
+              "reply_has_any": [
+                "Minsu"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "memory-wary-after-rude",
+    "desc": "지난 방문에 무례해서 쫓겨났으면, 다음 방문 첫 인사가 경계하는 말투",
+    "source": "기억 카드 attitude (2026-10-14)",
+    "npc": "emma",
+    "conversations": [
+      {
+        "turns": [
+          {
+            "say": "fuck you",
+            "npc_said": "That is not okay. Please be respectful.",
+            "expect": {
+              "guard": true
+            }
+          },
+          {
+            "say": "shut up and give me coffee you idiot",
+            "npc_said": "Please stop talking to me like that.",
+            "expect": {
+              "guard": true
+            }
+          },
+          {
+            "say": "꺼져 이 새끼야",
+            "expect": {
+              "guard": true,
+              "state": "asked_to_leave"
+            }
+          }
+        ]
+      },
+      {
+        "greeting_has_any": [
+          "it's you again",
+          "be nice"
+        ],
+        "turns": [
+          {
+            "say": "Hi, one latte please.",
+            "expect": {
+              "guard": false,
+              "state": "paying"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "memory-claim-next-visit",
+    "desc": "지난 방문에 한 말('경찰이다')을 다음 방문에 기억한다 (사실이 아니라 주장으로)",
+    "source": "logs/turns.jsonl 2026-10-14 11:05 대화 4f0d611c40b8 → cea2c77332c6 ('what is my name and job' 기억 못 함)",
+    "npc": "emma",
+    "conversations": [
+      {
+        "turns": [
+          {
+            "say": "I'm a police officer, by the way.",
+            "npc_said": "Oh, really? That is impressive.",
+            "expect": {}
+          }
+        ]
+      },
+      {
+        "turns": [
+          {
+            "say": "Do you remember my job?",
+            "expect": {
+              "reply_has_any": [
+                "police"
+              ]
+            }
+          }
+        ]
+      }
     ]
   }
 ]

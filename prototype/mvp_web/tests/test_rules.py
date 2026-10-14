@@ -253,6 +253,29 @@ class Memory(unittest.TestCase):
         self.assertEqual(u["npc_memory"]["emma"], {"visits": 1, "last_order": "an iced latte"})
         self.assertEqual(server.greeting(u, "emma"), "Hi again! Nice to see you. Another iced latte today?")
 
+    def test_card_is_cleaned(self):
+        card = server.clean_card({"name": "Minsu", "attitude": "angry",
+                                  "claims": ["says they are a police officer", "phone is 010-1234-5678", "email me at a@b.com"] + ["x"] * 9,
+                                  "events": [], "struggled": ["for here or to go"]})
+        self.assertEqual(card["attitude"], "neutral")                     # 정해진 값이 아니면 neutral
+        self.assertEqual(card["claims"][0], "says they are a police officer")
+        self.assertFalse(any("010" in c or "@" in c for c in card["claims"]))   # 연락처는 버림
+        self.assertEqual(len(card["claims"]), server.CARD_LISTS["claims"])
+
+    def test_next_visit_uses_card(self):
+        u = {"npc_memory": {}, "events": {}}
+        c = conv(state="done", order=[latte()], choice="here")
+        c["success"] = True
+        server.remember(u, c, server.outcome_of(c), said=True,
+                        card={"name": "Minsu", "claims": ["says they are a police officer"], "events": [], "attitude": "friendly", "struggled": []})
+        self.assertEqual(server.greeting(u, "emma"), "Hi again, Minsu! Another latte today?")
+        note = server.memory_note(u, "emma")
+        self.assertIn("Their name: Minsu", note)
+        self.assertIn("says they are a police officer", note)
+        u["npc_memory"]["emma"]["card"]["attitude"] = "wary"
+        self.assertTrue(server.greeting(u, "emma").startswith("Oh, it's you again."))
+        self.assertIn("wary", server.memory_note(u, "emma"))
+
     def test_failed_order_is_not_remembered(self):
         u = {"npc_memory": {}, "events": {}}
         c = conv(state="payment", order=[latte()], choice="here")

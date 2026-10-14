@@ -32,7 +32,7 @@ MODELS = {
     # 의도 판정: 16문장 자체 테스트에서 gpt-oss-20b·qwen3.8-27b 모두 16/16, qwen이 중앙값 0.32s vs 0.60s라 qwen
     "npc": "qwen/qwen3.8-27b", "guard": "qwen/qwen3.8-27b", "intent": "qwen/qwen3.8-27b",
     "translate": "openai/gpt-oss-20b", "hint": "openai/gpt-oss-20b",
-    "feedback": "openai/gpt-oss-120b",
+    "feedback": "openai/gpt-oss-120b", "memory": "openai/gpt-oss-120b",
     "stt": "whisper-large-v3-turbo",
 }
 FALLBACK = {"qwen/qwen3.8-27b": "openai/gpt-oss-20b", "openai/gpt-oss-20b": "openai/gpt-oss-120b",
@@ -40,7 +40,21 @@ FALLBACK = {"qwen/qwen3.8-27b": "openai/gpt-oss-20b", "openai/gpt-oss-20b": "ope
 # Whisper 프롬프트: 한영 혼합 예시를 주면 "muffin 하나"의 muffin을 한글로 바꾸지 않는다 (asr_eval 음성으로 확인)
 STT_PROMPT = "I want... 아이스 라떼... Can I get a muffin, 음, 하나? The bus stop is over there."
 TTS_URL = "http://127.0.0.1:8012"   # tts_server.py (Kokoro). 켜져 있지 않으면 화면이 브라우저 TTS로 읽는다
-TTS_ON = False
+TTS_ON = False      # --tts browser면 끝까지 False
+TTS_CHECK = {"auto": True, "at": 0.0, "ok": False}
+
+
+def tts_available() -> bool:
+    """Kokoro 서버가 떠 있는지. 30초마다 다시 확인한다 (게임 서버를 먼저 켜고 TTS 서버가 나중에 준비돼도 붙게)."""
+    if not TTS_CHECK["auto"]:
+        return False
+    if time.time() - TTS_CHECK["at"] > 30:
+        try:
+            TTS_CHECK["ok"] = json.loads(urllib.request.urlopen(f"{TTS_URL}/health", timeout=1).read()).get("ok", False)
+        except Exception:
+            TTS_CHECK["ok"] = False
+        TTS_CHECK["at"] = time.time()
+    return TTS_CHECK["ok"]
 TURN_TIMEOUT = 8  # 한 턴 안의 호출(판정·번역·NPC 첫 응답)을 기다리는 최대 초. 넘으면 끊고 다시 (평소 0.3~1.3s, 최대 5.8s)
 DAILY_TURNS = 0   # 0이면 무제한 (테스트 기본값). 시연할 때만 --daily-turns 40 처럼 켠다
 LOCK = threading.Lock()
@@ -573,20 +587,88 @@ def last_npc(conv: dict) -> str:
     return next((h["text"] for h in reversed(conv["history"]) if h["who"] == "npc"), "(none)")
 
 
+# ---------- NPC 기억 카드 ----------
+# 손님×NPC마다 하나. 대화가 끝날 때 LLM이 고쳐 쓰고(extract_memory), 서버가 칸 수·길이를 제한해 저장한다(clean_card).
+# 실제 서비스에서는 이 모양 그대로 Spring DB(NPCMemory)에 저장했다가, 다음 대화 시작 때 AI 워커에 넘긴다.
+# 그전에는 방문 횟수·마지막 주문만 기억해서 이름·있었던 일을 다음 방문에 잊었다 ('금붕어' 항의, 2026-10-13)
+CARD_LISTS = {"claims": 5, "events": 5, "struggled": 5}
+CONTACT = re.compile(r"\d{2,4}[-. ]?\d{3,4}[-. ]?\d{4}|[\w.]+@[\w.]+")   # 연락처는 저장하지 않는다
+MEMORY_SCHEMA = {"type": "object", "properties": {
+    "name": {"type": "string"}, "claims": {"type": "array", "items": {"type": "string"}},
+    "events": {"type": "array", "items": {"type": "string"}}, "attitude": {"type": "string", "enum": ["friendly", "neutral", "wary"]},
+    "struggled": {"type": "array", "items": {"type": "string"}}},
+    "required": ["name", "claims", "events", "attitude", "struggled"], "additionalProperties": False}
+MEMORY_SYSTEM = """You keep the memory a character in a role-play game has about one customer (a Korean learner of English) across visits.
+You get what the character remembered before and the conversation that just ended. Return the updated memory.
+- name: the name the customer gave for themselves. If none this time, keep the old one. Unknown: "".
+- claims: what the customer said about themselves, written as claims, not facts ("says they are a police officer"). Max 5, newest first.
+  Never keep phone numbers, emails, addresses or other contact details.
+- events: what happened between them, short, from the character's view ("was rude and threatened me, so I asked them to leave"). Max 5, newest first; keep important old ones.
+- attitude: how the character feels about them now: friendly, neutral, or wary (wary after rudeness or threats; it can soften if they were kind later).
+- struggled: English expressions the customer clearly had trouble with in this conversation (short phrases). Max 5.
+Only write what the conversation shows. Do not invent. Each item is a short English phrase (max 12 words)."""
+
+
+def clean_card(card: dict) -> dict:
+    out = {"name": str(card.get("name") or "").strip()[:40],
+           "attitude": card.get("attitude") if card.get("attitude") in ("friendly", "neutral", "wary") else "neutral"}
+    if CONTACT.search(out["name"]):
+        out["name"] = ""
+    for k, n in CARD_LISTS.items():
+        items = [str(x).strip()[:100] for x in (card.get(k) or []) if str(x).strip()]
+        out[k] = [x for x in items if not CONTACT.search(x)][:n]
+    return out
+
+
+def extract_memory(conv: dict, old: dict | None) -> dict:
+    """대화가 끝날 때 기억 카드를 고쳐 쓴다. 종료 피드백과 동시에 부른다."""
+    n = NPCS[conv["npc"]]
+    rows = []
+    for h in conv["history"]:
+        if h["who"] == "me":
+            rows.append("Customer: " + h["text"] + (f"  (meant: {h['english']})" if h.get("english") and h["english"] != h["text"] else "")
+                        + (" [RUDE]" if h.get("rude") else ""))
+        else:
+            rows.append(f"{n['name']}: {h['text']}")
+    user = (f"Character: {n['name']}, {n['role']}\nWhat {n['name']} remembered before: {json.dumps(old or {}, ensure_ascii=False)}\n"
+            f"How this conversation ended: {outcome_of(conv)}\n\nConversation:\n" + "\n".join(rows))
+    out, _ = chat(MODELS["memory"], [{"role": "system", "content": MEMORY_SYSTEM}, {"role": "user", "content": user}], 0.0, 500, MEMORY_SCHEMA)
+    return clean_card(json.loads(out))
+
+
 def memory_note(u: dict, npc_id: str) -> str:
-    """visits: 한 마디 이상 나눈 지난 대화 수 (대화가 끝날 때 센다)."""
+    """NPC 지시문에 넣을 '이 손님에 대해 기억하는 것'. visits: 한 마디 이상 나눈 지난 대화 수 (대화가 끝날 때 센다)."""
     m = u["npc_memory"].get(npc_id) or {}
-    if npc_id == "emma" and m.get("visits", 0) >= 1:
-        s = f"You remember this customer: you have talked {m['visits']} time(s) before."
-        if m.get("last_order"):
-            s += f" Last time they ordered {m['last_order']}."
-        return s
-    return ""
+    if m.get("visits", 0) < 1:
+        return ""
+    c = m.get("card") or {}
+    lines = [f"You remember this customer: you have talked {m['visits']} time(s) before."]
+    if c.get("name"):
+        lines.append(f"- Their name: {c['name']}")
+    if c.get("claims"):
+        lines.append("- They told you: " + "; ".join(c["claims"]))
+    if c.get("events"):
+        lines.append("- What happened before: " + "; ".join(c["events"]))
+    if c.get("attitude") == "wary":
+        lines.append("- You are wary of them because of what happened. Stay polite but a little careful.")
+    elif c.get("attitude") == "friendly":
+        lines.append("- You like this customer.")
+    if c.get("struggled"):
+        lines.append("- English they found hard last time: " + "; ".join(c["struggled"]) + " (use one of these naturally if it fits; never teach)")
+    if m.get("last_order"):
+        lines.append(f"- Last time they ordered {m['last_order']}.")
+    return "\n".join(lines)
 
 
 def greeting(u: dict, npc_id: str) -> str:
     m = u["npc_memory"].get(npc_id) or {}
+    c = m.get("card") or {}
     if npc_id == "emma":
+        if m.get("visits", 0) >= 1 and c.get("attitude") == "wary":
+            return "Oh, it's you again. Please be nice this time. What can I get for you?"
+        if m.get("visits", 0) >= 1 and c.get("name"):
+            more = f" Another {m['last_order'].removeprefix('a ').removeprefix('an ')} today?" if m.get("last_order") else " What can I get for you today?"
+            return f"Hi again, {c['name']}!{more}"
         if m.get("visits", 0) >= 1 and m.get("last_order"):
             return f"Hi again! Nice to see you. Another {m['last_order'].removeprefix('a ').removeprefix('an ')} today?"
         if m.get("visits", 0) >= 1:
@@ -697,11 +779,13 @@ def outcome_of(conv: dict) -> str:
     return outcome_ko
 
 
-def remember(u: dict, conv: dict, outcome_ko: str, said: bool):
-    """대화가 끝날 때 NPC 기억·사건 결과를 사용자 기록에 반영한다 (저장은 호출한 쪽에서)."""
+def remember(u: dict, conv: dict, outcome_ko: str, said: bool, card: dict | None = None):
+    """대화가 끝날 때 NPC 기억·사건 결과를 사용자 기록에 반영한다 (저장은 호출한 쪽에서). card: extract_memory 결과."""
     m = u["npc_memory"].setdefault(conv["npc"], {})
     if said:
         m["visits"] = m.get("visits", 0) + 1
+    if card is not None:
+        m["card"] = clean_card(card)
     if conv["npc"] == "emma" and conv["slots"].get("order") and conv["success"]:
         m["last_order"] = order_text(conv["slots"]["order"][:1])
     if conv["npc"] == "alex":
@@ -765,7 +849,7 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path == "/api/world":
                 return self._json(200, {"npcs": {k: {kk: v[kk] for kk in ("name", "title_ko", "voice", "scenario")} for k, v in NPCS.items()},
                                         "scenarios": {k: {"title_ko": v["title_ko"]} for k, v in SCENARIOS.items()},
-                                        "menu": MENU, "daily_turns": DAILY_TURNS, "models": MODELS, "tts": "kokoro" if TTS_ON else "browser"})
+                                        "menu": MENU, "daily_turns": DAILY_TURNS, "models": MODELS, "tts": "kokoro" if tts_available() else "browser"})
             if self.path == "/api/me":
                 u = load_user(self._uid())
                 convs = [{k: c.get(k) for k in ("id", "npc", "title_ko", "ended", "outcome_ko", "success")} for c in u["conversations"]]
@@ -976,19 +1060,28 @@ class Handler(SimpleHTTPRequestHandler):
         rec = {"id": conv["id"], "npc": conv["npc"], "scenario": conv["scenario"], "title_ko": sc["title_ko"],
                "started": conv["started"], "ended": now(), "state": conv["state"], "success": conv["success"], "outcome_ko": outcome_ko,
                "slots": conv["slots"], "history": conv["history"], "timings": conv["timings"]}
-        if said:   # 한 마디라도 했으면 피드백을 한 번 만들어 저장 (다시 열 때는 저장본을 보여 줌)
-            try:
-                rec["feedback"] = feedback(conv, outcome_ko)
-                count_call(uid, "feedback")
-            except Exception as e:
-                rec["feedback_error"] = f"{e.__class__.__name__}: {e}"
+        card, t = None, time.perf_counter()
+        if said:   # 한 마디라도 했으면 피드백(저장해 두고 다시 보여 줌)과 NPC 기억 카드를 동시에 만든다
+            old = (load_user(uid)["npc_memory"].get(conv["npc"]) or {}).get("card")
+            with ThreadPoolExecutor(2) as ex:
+                fb, mem = ex.submit(feedback, conv, outcome_ko), ex.submit(extract_memory, conv, old)
+                try:
+                    rec["feedback"] = fb.result()
+                    count_call(uid, "feedback")
+                except Exception as e:
+                    rec["feedback_error"] = f"{e.__class__.__name__}: {e}"
+                try:
+                    card = mem.result()
+                except Exception as e:   # 기억을 못 만들면 이전 카드를 그대로 둔다
+                    log("soft_error", conv, step="memory", error=str(e)[:300])
         with LOCK:
             u = load_user(uid)
             if said:
                 u["conversations"].append(rec)
-            remember(u, conv, outcome_ko, bool(said))
+            remember(u, conv, outcome_ko, bool(said), card)
             save_user(u)
-        log("end", conv, outcome=outcome_ko, said=len(said), feedback_s=(rec.get("feedback") or {}).get("latency_s"))
+        log("end", conv, outcome=outcome_ko, said=len(said), feedback_s=(rec.get("feedback") or {}).get("latency_s"),
+            memory=card, end_s=round(time.perf_counter() - t, 2))
         return self._json(200, rec if said else {"id": conv["id"], "empty": True, "outcome_ko": outcome_ko})
 
     def log_message(self, fmt, *args):
@@ -1013,13 +1106,10 @@ def main():
     for role in MODELS:
         MODELS[role] = getattr(a, f"{role}_model") or MODELS[role]
     DAILY_TURNS = a.daily_turns
-    if a.tts == "auto":
-        try:
-            TTS_ON = json.loads(urllib.request.urlopen(f"{TTS_URL}/health", timeout=2).read()).get("ok", False)
-        except Exception:
-            TTS_ON = False
+    TTS_CHECK["auto"] = a.tts == "auto"
+    TTS_ON = tts_available()
     print(f"MVP 프로토타입: http://localhost:{a.port}  (하루 AI 대화 {DAILY_TURNS or "무제한"}{"턴" if DAILY_TURNS else ""}, "
-          f"TTS {'Kokoro' if TTS_ON else '브라우저'}, 모델 {MODELS})", flush=True)
+          f"TTS {'Kokoro' if TTS_ON else '브라우저 (Kokoro 서버가 켜지면 30초 안에 자동으로 붙음)' if TTS_CHECK['auto'] else '브라우저'}, 모델 {MODELS})", flush=True)
     ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
 
 
