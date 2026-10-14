@@ -5,12 +5,14 @@ export interface PatrolRoute {
   /** 인도를 따라 왕복할 x 구간 */
   fromX: number;
   toX: number;
+  /** 걷는 인도의 z 위치. 플레이어에게 다가갔다가 돌아올 곳이다. */
+  z: number;
   speed: number;
 }
 
 export const PATROL_ROUTES: Partial<Record<NpcId, PatrolRoute>> = {
-  // 옆길 교차로를 건너지 않도록 교차로 동쪽 인도에서 돌아선다.
-  alex: { fromX: -18, toX: 30, speed: 1.4 },
+  // 남쪽 인도를 걷고, 옆길 교차로를 건너지 않도록 교차로 동쪽 인도에서 돌아선다.
+  alex: { fromX: -18, toX: 30, z: 7.6, speed: 1.4 },
 };
 
 const FACING_EAST = Math.PI / 2;

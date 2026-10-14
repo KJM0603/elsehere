@@ -1,5 +1,6 @@
 import { useGameStore } from '../game/gameStore';
 import { playerPose } from '../game/playerPose';
+import { npcPoses } from '../npc/npcPoses';
 import { MODELS, type ModelName } from '../world/modelCatalog';
 import type { BoxCollider } from '../world/placement';
 import { advanceCar, LANE_Z, type CarState, type Obstacle } from './traffic';
@@ -53,9 +54,9 @@ export function trafficCarColliders(): BoxCollider[] {
   });
 }
 
-/** 이 차 앞을 막을 수 있는 것: 거리에 있는 플레이어와 다른 차들 */
+/** 이 차 앞을 막을 수 있는 것: 거리에 있는 플레이어, 길을 건너는 행인, 다른 차들 */
 function obstaclesFor(car: TrafficCar): Obstacle[] {
-  const obstacles: Obstacle[] = [];
+  const obstacles: Obstacle[] = [{ x: npcPoses.alex.x, z: npcPoses.alex.z }];
   if (useGameStore.getState().sceneId === 'street') {
     obstacles.push({ x: playerPose.x, z: playerPose.z });
   }
