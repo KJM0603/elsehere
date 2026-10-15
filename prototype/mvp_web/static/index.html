@@ -24,6 +24,8 @@
 
   /* ---------- 3D 위 라벨 ---------- */
   .lbl { pointer-events: none; }
+  .portal { font-size: 12px; font-weight: 800; color: #fff; background: rgba(47, 138, 87, .92); padding: 4px 11px; border-radius: 99px; white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.35); }
   .tag { font-size: 12px; font-weight: 700; color: #fff; background: rgba(28, 24, 20, .78); padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
   .tag small { font-weight: 500; opacity: .75; margin-left: 4px; }
   .marker { font-size: 17px; font-weight: 900; color: #fff; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
@@ -213,7 +215,7 @@
   <button class="glass" id="openBook">📒 학습 기록 <span style="opacity:.6">B</span></button>
   <button class="glass" id="ttsBtn" title="NPC 음성 켜기/끄기">🔊</button>
 </div>
-<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기 · <kbd>T</kbd> 할 일</div>
+<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · <kbd>Shift</kbd> 달리기 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기 · <kbd>T</kbd> 할 일</div>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
 <div id="card"></div>
@@ -376,7 +378,7 @@ walkTex.wrapS = walkTex.wrapT = THREE.RepeatWrapping; walkTex.repeat.set(75, 2);
 });
 
 // ---------------------------------------------------------------- 건물 (정면 텍스처 + 간판)
-function facadeTex(w, h, color, shop, brick) {
+function facadeTex(w, h, color, shop, brick, see = false) {
   const P = 40;
   return canvasTexture(Math.round(w * P), Math.round(h * P), (g, cw, ch) => {
     g.fillStyle = hex(color); g.fillRect(0, 0, cw, ch);
@@ -401,6 +403,10 @@ function facadeTex(w, h, color, shop, brick) {
       for (let x = 1.2; x < w - 1; x += 3) { g.beginPath(); g.moveTo(x * P, Y(2.6)); g.lineTo(x * P + 30, Y(2.6)); g.lineTo(x * P - 20, Y(.4)); g.lineTo(x * P - 50, Y(.4)); g.fill(); }
       g.fillStyle = "#4a3a30"; g.fillRect((w / 2 + 1.5) * P, Y(2.4), 1.1 * P, 2.4 * P);
       g.fillStyle = "#9fc3d8"; g.fillRect((w / 2 + 1.62) * P, Y(2.25), .86 * P, 1.4 * P);
+      if (see) {   // 들어갈 수 있는 가게: 쇼윈도를 뚫어 뒤의 실내가 보이게 (문 자리 빼고)
+        const d0 = (w / 2 + 1.45) * P, d1 = (w / 2 + 2.65) * P;
+        g.clearRect(.7 * P, Y(2.6), d0 - .7 * P, 2.2 * P); g.clearRect(d1, Y(2.6), (w - .7) * P - d1, 2.2 * P);
+      }
     }
   });
 }
@@ -416,10 +422,14 @@ function signBox(lines, w, h, x, y, z, faceIdx, bg, fg) {   // faceIdx: 글씨�
   [faceIdx].flat().forEach(i => mats[i] = face);
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .12), mats); m.position.set(x, y, z); m.castShadow = true; scene.add(m); return m;
 }
-function building({x0, x1, side, h, color, sign, bg = "#2b2b2b", fg = "#fff", shop = true, brick = false, depth = 11}) {
+function building({x0, x1, side, h, color, sign, bg = "#2b2b2b", fg = "#fff", shop = true, brick = false, depth = 11, see = false}) {
   const w = x1 - x0, cx = (x0 + x1) / 2, front = side === "n" ? -6.6 : 6.6, dir = side === "n" ? -1 : 1;
   const plain = mat(color, {roughness: .9}), mats = [plain, plain, mat(0x5a5550), plain, plain, plain];
-  mats[side === "n" ? 4 : 5] = new THREE.MeshStandardMaterial({map: facadeTex(w, h, color, shop, brick), roughness: .85});
+  mats[side === "n" ? 4 : 5] = new THREE.MeshStandardMaterial({map: facadeTex(w, h, color, shop, brick, see), roughness: .85, alphaTest: see ? .5 : 0});
+  if (see) {   // 뚫린 쇼윈도 앞의 얇은 유리 (살짝 비침)
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(w - 1.4, 2.2), new THREE.MeshStandardMaterial({color: 0xd8ecf7, transparent: true, opacity: .16, roughness: .05, metalness: .2}));
+    gl.position.set(cx, SW + 1.5, front - dir * .02); gl.rotation.y = side === "n" ? 0 : Math.PI; scene.add(gl);
+  }
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mats);
   m.position.set(cx, h / 2 + SW, front + dir * depth / 2); m.castShadow = m.receiveShadow = true; scene.add(m);
   camBlockers.push(m);
@@ -439,8 +449,8 @@ building({x0: 22, x1: 36, side: "n", h: 10, color: 0xb8a48a, shop: false, brick:
 building({x0: -36, x1: -24, side: "s", h: 8, color: 0x9a9da3, shop: false});
 building({x0: -24, x1: -14, side: "s", h: 7, color: 0xd9d4c7, sign: [["POST OFFICE", 58, 64]], bg: "#2c4f8c", fg: "#fff"});
 building({x0: -14, x1: -4, side: "s", h: 6, color: 0xe8b8b0, sign: [["FLOWERS", 66, 64]], bg: "#fff", fg: "#b04a6b"});
-building({x0: -4, x1: 7, side: "s", h: 11, color: 0xc28b5c, shop: false, brick: true});
-building({x0: 7, x1: 17, side: "s", h: 7, color: 0xdfe8e3, sign: [["PHARMACY", 62, 64]], bg: "#2f8a57", fg: "#fff"});
+building({x0: -4, x1: 7, side: "s", h: 11, color: 0xc28b5c, brick: true, see: true, sign: [["THE MAPLE LEAF", 52, 58], ["BAR · GRILL", 30, 104]], bg: "#2a1a12", fg: "#f2c27a"});
+building({x0: 7, x1: 17, side: "s", h: 7, color: 0xdfe8e3, sign: [["PHARMACY", 62, 64]], bg: "#2f8a57", fg: "#fff", see: true});
 building({x0: 17, x1: 27, side: "s", h: 8.5, color: 0x8f9ba6, sign: [["BANK", 72, 64]], bg: "#1f2d3d", fg: "#e7d29a"});
 building({x0: 27, x1: 36, side: "s", h: 9, color: 0xa88b6e, shop: false});
 // 늘어난 거리 (2026-10-14): 서쪽·동쪽으로 가게를 더 세운다 (나중에 장소 파일로 열 곳들)
@@ -605,7 +615,7 @@ for (const x of [-56, -33, 36, 58]) streetlight(x, 3.5, -1);
 for (const x of [-62, -38, 26, 49]) streetlight(x, -3.5, 1);
 bench(-57, 12.4, 1); bench(-51, 12.4, 1); trashcan(-49.3, 12.6);
 trafficLight(-42.6, 3.45, -1); trafficLight(-37.4, -3.45, 1); trafficLight(37.4, 3.45, -1); trafficLight(42.6, -3.45, 1);
-car(-28, 1.6); car(48, -1.6); hydrant(34, 3.55);
+car(-28, 1.6); car(47.5, 1.6); hydrant(34, 3.55);   // 차를 가로등·나무 바로 옆에 세우면 사이에 사람이 끼어 길 찾기가 멈춘다
 
 // =====================================================================
 // Maple Cafe (x -1~11, z -18.5~-6.6) — 들어갈 수 있는 건물
@@ -730,13 +740,16 @@ const animators = [];   // 매 프레임 움직이는 것 (터널 불빛 등): f
 const AREAS = {
   subway: {bounds: [-69, -51, 52.5, 57.5], door: [-22.2, -20.8, 5.3, 6.3], exit: [-67.6, -67.1, 54.4, 55.6],
            spawn: {x: -65.6, z: 55.0, dir: Math.PI / 2}, out: {x: -21.5, z: 4.2, dir: Math.PI}},
-  bar: {bounds: [53.5, 66.5, 49.5, 60.5], door: [0.85, 2.15, 6.1, 6.35], exit: [59.3, 60.7, 50.45, 50.95],
-        spawn: {x: 59.0, z: 52.8, dir: .93}, out: {x: 1.5, z: 5.0, dir: Math.PI}},
+  bar: {bounds: [53.5, 66.5, 49.5, 60.5], door: [2.95, 4.15, 6.1, 6.35], exit: [59.3, 60.7, 50.45, 50.95],
+        spawn: {x: 59.0, z: 52.8, dir: .93}, out: {x: 3.4, z: 5.0, dir: Math.PI}},
   pharmacy: {bounds: [69.5, 82.5, 49.5, 60.5], door: [13.45, 14.65, 6.1, 6.35], exit: [75.3, 76.7, 50.45, 50.95],
              spawn: {x: 76, z: 51.8, dir: 0}, out: {x: 13.8, z: 4.6, dir: Math.PI}},
   stadium: {bounds: [-12, 12, -58, -43], door: [22.6, 24.0, -6.35, -6.1], exit: [-9.6, -9.0, -55.6, -53.8],
             spawn: {x: -6.5, z: -54.9, dir: Math.PI / 2, camYaw: -Math.PI / 2 + .4}, out: {x: 23.3, z: -4.9, dir: 0}},
 };
+const PORTAL_SIGNS = [   // [이름표, x, y, z]: 입구 위. 가까이(22m 안) 가면 보인다
+  ["☕ 카페 · 들어가기", 5, 2.9, -6.0], ["🍸 바 · 들어가기", 3.55, 2.7, 6.0], ["💊 약국 · 들어가기", 14.05, 2.7, 6.0],
+  ["🚇 지하철 타는 곳", -21.5, 2.9, 5.6], ["⚾ 야구장 입구", 23.3, 3.0, -6.0]];
 const inRect = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 const areaOf = (x, z) => Object.keys(AREAS).find(k => inRect(AREAS[k].bounds, x, z)) || "town";
 const rectCenter = r => ({x: (r[0] + r[1]) / 2, z: (r[2] + r[3]) / 2, portal: true});
@@ -754,6 +767,36 @@ function plankTex(base, line) {
         g.fillStyle = `rgb(${base[0] + k},${base[1] + k},${base[2] + k})`; g.fillRect(x, y, len, 32); g.fillStyle = line; g.fillRect(x, y, 2, 32); x += len; }
       g.fillStyle = line; g.fillRect(0, y, w, 1.5); }
   });
+}
+function showroom(x0, x1, kind) {   // 들어갈 수 있는 가게의 창 너머 실내 (실제 실내는 입구로 들어가는 별도 공간)
+  const f = 6.6, D = 3.0, w = x1 - x0, cx = (x0 + x1) / 2, H = 2.9, bar = kind === "bar";
+  const wallM = mat(bar ? 0x2f3d33 : 0xf2f5f4, {roughness: .9}), floorM = mat(bar ? 0x5a3a26 : 0xd9dee0, {roughness: .8});
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - .4, D), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, SW + .01, f + D / 2); scene.add(fl);
+  box(w - .4, H, .1, wallM, cx, SW + H / 2, f + D); box(w - .4, .1, D, mat(bar ? 0x221a16 : 0xfafafa), cx, SW + H, f + D / 2).castShadow = false;
+  [x0 + .25, x1 - .25].forEach(x => box(.1, H, D, wallM, x, SW + H / 2, f + D / 2));
+  const pl = new THREE.PointLight(bar ? 0xffb36b : 0xf4fbff, bar ? 6 : 7, 6, 2); pl.position.set(cx, SW + 2.4, f + 1.6); scene.add(pl);
+  if (bar) {
+    box(w - 3, 1.0, .6, mat(0x4a2e1e, {roughness: .6}), cx - .8, SW + .5, f + 2.3); box(w - 2.9, .06, .75, mat(0x8a5a36), cx - .8, SW + 1.03, f + 2.3);
+    const bottle = [0x3f7a3a, 0x8a4a1a, 0xd9c27a, 0x2f4a7a, 0x9a2f3a];
+    for (let i = 0; i < 14; i++) cyl(.06, .07, .3, new THREE.MeshStandardMaterial({color: bottle[i % 5], emissive: bottle[i % 5], emissiveIntensity: .35}), x0 + 1.2 + i * .55, SW + 1.75, f + D - .15, 8);
+    box(w - 1, .05, .3, mat(0x8a5a36), cx, SW + 1.58, f + D - .15);
+    const bulb = new THREE.MeshBasicMaterial({color: 0xffd9a0});
+    [cx - 3, cx - .5, cx + 2].forEach(x => sphere(.09, bulb, x, SW + 2.2, f + 1.8));
+    [[cx - 2.5, 0x5a7a9a], [cx + .5, 0x9a5a7a]].forEach(([x, c]) => extra({shirt: c, hair: 0x2b1d14, skin: 0xe0b48f}, x, f + 1.4, 0));   // 카운터를 보는 손님
+    extra({shirt: 0x1f1f24, hair: 0x6b4a2a, skin: 0xf2d1b3, apron: true}, cx - 1.2, f + 2.75, Math.PI);   // 바텐더
+    const open = canvasTexture(256, 96, (g, cw, ch) => { g.fillStyle = "#120a08"; g.fillRect(0, 0, cw, ch); g.font = "bold 58px Pretendard, sans-serif"; g.textAlign = "center";
+      g.shadowColor = "#ff5a3d"; g.shadowBlur = 18; g.fillStyle = "#ffb09a"; g.fillText("OPEN", cw / 2, 70); });
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .42), new THREE.MeshBasicMaterial({map: open})); o.position.set(x0 + 1.6, SW + 2.0, f + .12); o.rotation.y = Math.PI; scene.add(o);
+  } else {
+    const c = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0x9b59b6, 0xe67e22];
+    box(w - .8, 2.1, .35, mat(0xe8ecea), cx, SW + 1.05, f + D - .25);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 16; i++) box(.4, .3, .2, mat(c[(i + r * 2) % 6]), x0 + .8 + i * .55, SW + .4 + r * .48, f + D - .5).castShadow = false;
+    box(3.2, 1.0, .6, mat(0x2f8a57, {roughness: .6}), cx - 1.5, SW + .5, f + 1.8); box(3.3, .06, .7, mat(0xf2f2ee), cx - 1.5, SW + 1.03, f + 1.8);
+    const cross = new THREE.MeshBasicMaterial({color: 0x3fbf6a});
+    box(.5, .16, .05, cross, cx + 2.5, SW + 2.4, f + D - .06); box(.16, .5, .05, cross, cx + 2.5, SW + 2.4, f + D - .06);
+    extra({shirt: 0xf4f4f2, hair: 0x2b2622, skin: 0xe0b48f, pants: 0x3a4656, apron: true}, cx - 1.5, f + 2.3, Math.PI);   // 카운터 직원
+    extra({shirt: 0x8a6a9a, hair: 0x3b2416, skin: 0xf0d0b0}, cx + 2.2, f + 1.3, 0);   // 진열대를 보는 손님
+  }
 }
 const extra = (look, x, z, ry) => { const p = makePerson(look); p.position.set(x, SW, z); p.rotation.y = ry; circle(x, z, .35); return p; };   // 말하지 않는 사람 (분위기)
 
@@ -810,11 +853,11 @@ const extra = (look, x, z, ry) => { const p = makePerson(look); p.position.set(x
 // ---------------------------------------------------------------- 바: 거리의 벽돌 건물 문 + 실내
 {
   // 거리 쪽 (남쪽 벽돌 건물 x -4~7): 문, 간판, 벽등
-  box(1.2, 2.3, .08, mat(0x3b2418, {roughness: .6}), 1.5, SW + 1.15, 6.57);
-  box(.06, .06, .06, mat(0xd9b46a, {metalness: .8}), 1.95, SW + 1.1, 6.52);
-  signBox([["THE MAPLE LEAF", 52, 58], ["BAR · GRILL", 30, 104]], 3.2, .9, 1.5, SW + 3.0, 6.5, 5, "#2a1a12", "#f2c27a");
+  box(1.2, 2.3, .08, mat(0x3b2418, {roughness: .6}), 3.55, SW + 1.15, 6.57);   // 정면 그림의 문 자리
+  box(.06, .06, .06, mat(0xd9b46a, {metalness: .8}), 4.0, SW + 1.1, 6.52);
   const lampM = new THREE.MeshStandardMaterial({color: 0xffd28a, emissive: 0xffb050, emissiveIntensity: 1.2});
-  [0.6, 2.4].forEach(x => sphere(.1, lampM, x, SW + 2.5, 6.45));
+  [2.75, 4.35].forEach(x => sphere(.1, lampM, x, SW + 2.5, 6.45));
+  showroom(-4, 7, "bar");
   // 실내 (x 54~66, z 50~60): 북쪽 벽에 문, 동쪽에 바 카운터, 서쪽에 테이블
   const X0 = 54, X1 = 66, Z0 = 50, Z1 = 60, H = 3.4;
   const brick = mat(0x6a3a2a, {roughness: .9}), green = mat(0x2f4a3d, {roughness: .8}), woodD = mat(0x4a2e1e, {roughness: .6}), woodL = mat(0x8a5a36, {roughness: .5});
@@ -857,6 +900,7 @@ const extra = (look, x, z, ry) => { const p = makePerson(look); p.position.set(x
   // 거리 쪽: 정면 그림의 문 자리에 실제 문과 녹십자 간판
   box(1.1, 2.3, .08, mat(0x2f8a57, {roughness: .5}), 14.05, SW + 1.15, 6.57);
   box(.5, 1.2, .02, mat(0xd6ecf7, {transparent: true, opacity: .5}), 14.05, SW + 1.5, 6.52);
+  showroom(7, 17, "pharmacy");
   const cross = new THREE.MeshStandardMaterial({color: 0x3fbf6a, emissive: 0x2fae5a, emissiveIntensity: .8});
   box(.7, .22, .1, cross, 16.0, SW + 3.3, 6.5); box(.22, .7, .1, cross, 16.0, SW + 3.3, 6.5);
   // 실내 (x 70~82, z 50~60): 북쪽 벽에 문, 남쪽에 카운터와 처방전 창구, 양옆과 가운데에 진열대
@@ -1045,6 +1089,12 @@ function spawnFromWorld(world) {
   }
 }
 
+// 들어갈 수 있는 곳의 입구 이름표 (PORTAL_SIGNS): 거리에서 가까이 가면 보인다
+const portalSigns = PORTAL_SIGNS.map(([text, x, y, z]) => {
+  const holder = new THREE.Object3D(); holder.position.set(x, SW + y, z); scene.add(holder);
+  return {obj: label3d(div("portal", text), holder, 0), x, z};
+});
+
 // =====================================================================
 // 상태 (서버에서 받은 사용자 기록)
 // =====================================================================
@@ -1073,7 +1123,8 @@ function goTo(x, z, talkTo = null) {   // 카페 안팎을 오가면 문을 거�
   const to = toA === "town" && inCafe(x, z);
   if (fromA !== toA && fromA !== "town") path.push(rectCenter(AREAS[fromA].exit));
   if (from !== to && (toA === "town" || from)) path.push(...(from ? [DOOR_IN, DOOR_OUT] : [DOOR_OUT, DOOR_IN]));
-  if (fromA !== toA && toA !== "town") path.push(rectCenter(AREAS[toA].door));
+  // 입구 앞(길 쪽, 나올 때 서는 곳)을 먼저 거친다: 옆에서 비스듬히 가면 계단 난간·자전거에 걸려 길 찾기를 포기했다 (2026-10-15)
+  if (fromA !== toA && toA !== "town") path.push({x: AREAS[toA].out.x, z: AREAS[toA].out.z}, rectCenter(AREAS[toA].door));
   path.push({x, z});
   me.path = path.map(p => ({...p})); me.talkTo = talkTo; me.pathSteps = 0;
 }
@@ -1098,7 +1149,10 @@ function step(dt) {
   if (S.talk || modalOpen()) return;
   let f = 0, s = 0;
   for (const [code, dir] of Object.entries(MOVE)) if (keys[code]) { if (dir === "f") f = 1; if (dir === "b") f = -1; if (dir === "l") s = -1; if (dir === "r") s = 1; }
-  const sp = 4.2 * dt;
+  // 달리기 (마을이 넓어져서, 2026-10-15): Shift를 누른 채 이동하거나, 클릭으로 먼 길(남은 거리 12m 넘음)을 갈 때
+  const left = me.path ? me.path.reduce((s, p, i, a) => s + Math.hypot(p.x - (i ? a[i - 1].x : me.x), p.z - (i ? a[i - 1].z : me.z)), 0) : 0;
+  me.running = keys.ShiftLeft || keys.ShiftRight || left > 12;
+  const sp = (me.running ? 8.5 : 4.2) * dt;
   let dx = 0, dz = 0;
   if (f || s) {
     me.path = null;
@@ -1111,7 +1165,7 @@ function step(dt) {
     if (target && near(me.talkTo)) { me.path = null; openTalk(me.talkTo); return; }
     if (d < .15) { me.path.shift(); if (!me.path.length) { me.path = null; if (target && near(me.talkTo)) openTalk(me.talkTo); } return; }
     const base = Math.atan2(tz, tx);
-    for (const off of [0, .5, -.5, 1, -1, 1.5, -1.5]) {   // 막히면 각도를 틀어 돌아간다
+    for (const off of [0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5]) {   // 막히면 각도를 틀어 돌아간다 (난간·주차된 차 옆구리에 걸리면 뒤로 비켜야 해서 2.5rad까지)
       const a = base + off * (me.side || 1), nx = me.x + Math.cos(a) * Math.min(sp, d), nz = me.z + Math.sin(a) * Math.min(sp, d);
       if (!blocked(nx, nz)) { if (off) me.side = Math.sign(off) * (me.side || 1); me.x = nx; me.z = nz; me.dir = Math.atan2(Math.cos(a), Math.sin(a)); me.moving = true; break; }
     }
@@ -1244,7 +1298,7 @@ function frame() {
   let want = me.dir;
   if (S.talk) { const p = NPC[S.talk.id].obj.position; want = Math.atan2(p.x - me.x, p.z - me.z); }
   let d = want - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * (1 - Math.exp(-dt * 14));
-  animatePerson(player, t, me.moving);
+  animatePerson(player, me.running ? t * 1.7 : t, me.moving);   // 달릴 때는 팔다리를 빨리
   const nearId = S.talk ? null : nearestNpc();
   for (const [id, n] of Object.entries(NPC)) {
     const p = n.obj.position;
@@ -1261,13 +1315,16 @@ function frame() {
     mk.className = done ? "marker done" : "marker"; mk.textContent = done ? "✓" : "!";
     if (!n.tagged && S.world) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}</small>`; n.tagged = true; }
   }
+  const inTown = areaOf(me.x, me.z) === "town";
+  for (const s of portalSigns) s.obj.visible = !S.talk && inTown && Math.hypot(s.x - me.x, s.z - me.z) < 22;
   for (const s of sparks) s.obj.visible = !S.talk && !S.seen.has(s.key) && Math.hypot(s.pos.x - me.x, s.pos.z - me.z) < 7;
   if (me.path && !me.talkTo) { const l = me.path[me.path.length - 1]; targetRing.position.set(l.x, groundY(l.x, l.z) + .02, l.z); targetRing.visible = true; }
   else targetRing.visible = false;
   // 그림자 영역이 나를 따라오게
   sun.position.set(me.x - 14, 26, me.z + 10); sun.target.position.set(me.x, 0, me.z);
   updateCamera(dt);
-  if (window.dbgEl) dbgEl.textContent = `me ${me.x.toFixed(1)},${me.z.toFixed(1)} yaw ${cam.yaw.toFixed(2)} cam ${camera.position.toArray().map(v => v.toFixed(1))} area ${areaOf(me.x, me.z)}`;
+  if (window.dbgEl) dbgEl.textContent = `me ${me.x.toFixed(1)},${me.z.toFixed(1)} yaw ${cam.yaw.toFixed(2)} area ${areaOf(me.x, me.z)} 가까운 충돌: ` +
+    JSON.stringify(solids.filter(o => o.r !== undefined ? Math.hypot(me.x - o.x, me.z - o.z) < o.r + 1 : (me.x > o.x0 - 1 && me.x < o.x1 + 1 && me.z > o.z0 - 1 && me.z < o.z1 + 1)).map(o => Object.values(o).map(v => +v.toFixed(2))));
   // 대화 중에는 화면이 거의 멈춰 있으니 초당 20번만 그린다: 같은 PC에서 도는 음성 합성(Kokoro, CPU)이 쓸 몫을 남긴다
   // (2026-10-14 플레이: 3D 화면과 합성이 CPU를 나눠 써서 한 조각 합성이 중앙값 5.3초 → 대부분 자막만 나옴)
   if (!S.talk || t - lastDraw >= 1 / 20) { lastDraw = t; renderer.render(scene, camera); labelRenderer.render(scene, camera); }
@@ -1389,6 +1446,7 @@ addEventListener("keydown", e => {
   if (e.key.startsWith("Arrow")) e.preventDefault();
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
+addEventListener("keydown", e => { if (e.code.startsWith("Shift")) keys[e.code] = true; });   // 달리기 (이동 키와 같이)
 addEventListener("blur", releaseKeys);
 document.addEventListener("visibilitychange", releaseKeys);
 
@@ -1857,7 +1915,10 @@ try {
   if (tp === "cafe") Object.assign(me, {x: 5.5, z: -13.5, dir: Math.PI}), cam.yaw = 0;
   if (AREAS[tp]) teleport(AREAS[tp].spawn);
   if (AREAS[tp?.replace(/_out$/, "")] && tp.endsWith("_out")) teleport({...AREAS[tp.slice(0, -4)].out, dir: AREAS[tp.slice(0, -4)].out.dir + Math.PI});   // 확인용: 입구를 바라보며 시작
-  if (qp.has("debug")) window.dbg = {me, cam, camera, camBlockers, AREAS, areaOf, player};   // 확인용
+  if (qp.has("debug")) window.dbg = {me, cam, camera, camBlockers, AREAS, areaOf, player, step, keys, blocked, solids, goTo, NPC};   // 확인용
+  if (qp.get("goto") && NPC[qp.get("goto")]) {   // 확인용: 그 NPC를 클릭한 것처럼 걸어가기 (입구·출구를 거치는지 시험)
+    const n = NPC[qp.get("goto")], ap = n.approach || n.obj.position; setTimeout(() => goTo(ap.x, ap.z, qp.get("goto")), 500);
+  }
   if (qp.has("debug")) { window.dbgEl = Object.assign(document.createElement("div"), {style: "position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#000a;color:#fff;font:14px monospace;padding:4px 8px;z-index:60"}); document.body.appendChild(dbgEl); }
   let introSeen = false; try { introSeen = !!localStorage.getItem("mvp_intro"); } catch {}
   if (!introSeen && !qp.has("nointro")) $("intro").classList.add("show");
