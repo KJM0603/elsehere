@@ -263,6 +263,14 @@ class SeveralActions(unittest.TestCase):
         tr = server.apply_intent(c, {"intents": ["chat", "goodbye"], "intent": "chat", "moves": ["learn_name"]})
         self.assertEqual((tr["to"], c["success"]), ("finished", True))
 
+    def test_intent_without_note_does_not_crash(self):
+        # 2026-10-15: 약국 고르기 단계의 질문은 대답 지시가 없어 빈 목록에서 꺼내다 'list index out of range'로 턴이 죽음
+        for npc, state in (("ben", "ordering"), ("emma", "ordering"), ("alex", "asking")):
+            for name in server.SCENARIOS[server.NPCS[npc]["scenario"]]["states"][state]["intents"]:
+                c = conv(npc)
+                tr = server.apply_intent(c, {"intent": name, "intents": [name], "items": [], "moves": []})
+                self.assertIsInstance(tr["note"], str, f"{npc} {name}")
+
     def test_schema_offers_later_intents(self):
         names = server.intent_schema("cafe_order", "paying")["properties"]["intents"]["items"]["enum"]
         self.assertIn("pay", names)                     # 포장을 고르는 단계에서도 '이어서 결제'를 고를 수 있어야 한다

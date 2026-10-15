@@ -173,7 +173,8 @@ def apply_intent(conv: dict, out: dict) -> dict:
         applied, notes, events = ["unclear"], [note] if note else [], [event_ko] if event_ko else []
     to = conv["state"]
     terminal = to not in sc["states"]
-    note = notes[-1] if len(notes) <= 1 else (
+    # 지시가 없는 의도도 있다 (예: 약국 고르기 단계의 질문) → 빈 지시 (2026-10-15 'list index out of range')
+    note = "" if not notes else notes[-1] if len(notes) == 1 else (
         "They did several things in one line. Earlier: " + " ".join(notes[:-1]) + " Most important, reply to this last: " + notes[-1])
     return {"from": start, "to": to, "intent": applied[0], "intents": applied, "terminal": terminal, "event_ko": " · ".join(events),
             "note": note, "goal_ko": "" if terminal else sc["states"][to]["goal_ko"], "success": conv["success"]}
