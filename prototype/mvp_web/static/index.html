@@ -69,7 +69,7 @@
   #controls kbd { font-family: inherit; background: rgba(255,255,255,.18); border-radius: 5px; padding: 1px 6px; margin: 0 2px; }
   body.talking #controls, body.talking #hud, body.talking #topright { display: none; }
   #toast { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -140%); max-width: min(520px, calc(100vw - 32px));
-    padding: 11px 16px; font-size: 13.5px; line-height: 1.5; transition: transform .35s; z-index: 30; }
+    padding: 11px 16px; font-size: 13.5px; line-height: 1.5; transition: transform .35s; z-index: 30; white-space: pre-line; }
   #toast.show { transform: translate(-50%, 0); }
 
   /* ---------- 사물 학습 ---------- */
@@ -127,7 +127,8 @@
   .thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
   @keyframes dots { 50% { transform: translateY(-4px); opacity: .5; } }
   .err { align-self: stretch; color: var(--err); font-size: 12px; background: #fbeeec; border-radius: 10px; padding: 7px 10px; }
-  #hintbox { display: none; border-top: 1px solid var(--line); padding: 10px 16px; background: #fffaf3; }
+  #hintbox { display: none; border-top: 1px solid var(--line); padding: 10px 16px; background: #fffaf3; max-height: 22vh; overflow-y: auto; flex: 0 1 auto; }   /* 낮은 화면에서도 입력창이 밀려나지 않게 */
+  #dlog { flex: 1 1 auto; min-height: 60px; }
   #hintbox.show { display: block; }
   .hint-title { font-size: 12px; font-weight: 800; color: var(--accent-2); margin-bottom: 6px; }
   .hint-title span { font-weight: 500; color: var(--muted); }
@@ -188,6 +189,31 @@
   .conv:hover { background: #fbf5ee; }
   .conv small { color: var(--muted); }
   .empty { color: var(--muted); font-size: 13.5px; padding: 18px 0; text-align: center; }
+  /* ---------- 난도·번역·자막·환경설정 (2026-10-15) ---------- */
+  .lvl { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; color: #fff; background: #6a8a3a; }
+  .lvl.l2 { background: #c98a2b; } .lvl.l3 { background: #b8433a; }
+  .ln.npc .t.veil { filter: blur(6px); cursor: pointer; }   /* 듣기 연습: 눌러서 보기 */
+  .ln.npc .t.veil:hover { filter: blur(3px); }
+  .ko-line { align-self: flex-start; max-width: 88%; margin-top: -4px; font-size: 13px; color: #4b423a; background: #f7f1ea; border: 1.5px solid #e6d8c6; border-radius: 12px; padding: 5px 10px; line-height: 1.45; }
+  .ko-line .lab { display: block; font-size: 11px; color: var(--accent-2); font-weight: 700; }
+  .ln .say.tr { font-size: 12px; }
+  .ln .say.tr.on { opacity: 1; }
+  .set { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+  .set h3 { margin: 0 0 2px; font-size: 14px; }
+  .set .d { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; line-height: 1.45; }
+  .set .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .set .opts .sbtn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .person { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .person .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; font-size: 17px; }
+  .person .main { flex: 1; min-width: 0; }
+  .person .nm { font-weight: 800; font-size: 15px; }
+  .person .nm small { font-weight: 500; color: var(--muted); margin-left: 5px; font-size: 12px; }
+  .person .intro { font-size: 13px; color: #4b423a; line-height: 1.45; margin: 3px 0 5px; }
+  .person .where { font-size: 12px; color: var(--blue); }
+  .person .ph { display: none; margin-top: 8px; }
+  .person.open .ph { display: block; }
+  .person .ph .kw { margin: 0 4px 4px 0; }
+  .person .ph .kw small { color: var(--muted); margin-left: 4px; }
   #intro .mbox { width: min(520px, 100%); }
   #intro ul { padding-left: 18px; line-height: 1.8; font-size: 14px; margin: 12px 0; }
   #intro kbd { font-family: inherit; background: #efe7dd; border-radius: 5px; padding: 1px 6px; }
@@ -213,9 +239,10 @@
 </div>
 <div id="topright">
   <button class="glass" id="openBook">📒 학습 기록 <span style="opacity:.6">B</span></button>
+  <button class="glass" id="openSettings" title="환경설정: 난도 · 번역 · 할 말 추천 · 자막">⚙️ 설정</button>
   <button class="glass" id="ttsBtn" title="NPC 음성 켜기/끄기">🔊</button>
 </div>
-<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · <kbd>Shift</kbd> 달리기 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기 · <kbd>T</kbd> 할 일</div>
+<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · <kbd>Shift</kbd> 달리기 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기 · <kbd>T</kbd> 할 일 · <kbd>O</kbd> 설정</div>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
 <div id="card"></div>
@@ -228,6 +255,7 @@
     <div class="avatar" id="tAvatar"></div>
     <div class="sh-name" id="tName"></div>
     <div class="sp"></div>
+    <button class="btn ghost" id="whoBtn" title="이 사람은 누구?">👤</button>
     <button class="btn ghost" id="hintBtn" title="막히면 눌러 보세요">💡 힌트</button>
     <button class="btn ghost" id="endBtn" title="대화 끝내기 (Esc)">대화 끝내기</button>
   </div>
@@ -247,6 +275,7 @@
 
 <div class="modal" id="fb"><div class="mbox" id="fbBox"></div></div>
 <div class="modal" id="book"><div class="mbox" id="bookBox"></div></div>
+<div class="modal" id="settings"><div class="mbox" id="settingsBox"></div></div>
 <div class="modal" id="intro"><div class="mbox">
   <h2>🍁 Maple Town에 오신 걸 환영해요</h2>
   <div class="meta">미국의 작은 마을에서 영어로 생활해 보는 프로토타입이에요</div>
@@ -254,7 +283,8 @@
     <li><kbd>W A S D</kbd>로 걷고, <b>마우스 왼쪽 버튼을 누른 채 끌어서</b> 둘러봐요 (휠로 확대·축소)</li>
     <li>거리의 <b>사물에 마우스를 올리면</b> 영어 이름과 예문이 나와요. 클릭하면 단어장에 저장할 수 있어요</li>
     <li>사람 가까이에서 <kbd>Space</kbd>를 누르면 대화가 시작돼요. 🎤로 <b>영어로 말하면</b> 돼요 (한국어를 섞어도 알아들어요)</li>
-    <li>막히면 <b>💡 힌트</b>, 대화가 끝나면 짧은 피드백이 나와요</li>
+    <li>마을 사람 11명은 저마다 사연·말투가 달라요. 길 동쪽 끝 <b>Maple Park</b>와 식당·도서관도 가 보세요</li>
+    <li>막히면 <b>💡 힌트</b>, 대화가 끝나면 짧은 피드백이 나와요. <b>⚙️ 설정</b>에서 난도·번역·할 말 추천을 바꿀 수 있어요</li>
   </ul>
   <div class="foot">🎤 처음 말할 때 브라우저가 마이크 권한을 물어봐요. 녹음은 인식에만 쓰고 저장하지 않아요.</div>
   <div class="row"><button class="btn" id="introGo">시작하기</button></div>
@@ -263,6 +293,8 @@
 <script type="module">
 import * as THREE from "three";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -330,7 +362,36 @@ const solids = [], camBlockers = [], vocabRoots = [], fadeables = [];   // fadea
 const rect = (x0, x1, z0, z1) => solids.push({x0, x1, z0, z1});
 const circle = (x, z, r) => solids.push({x, z, r});
 const SW = 0.12;   // 보도 높이
-const groundY = (x, z) => Math.abs(z) > 3 ? SW : 0;
+const PARK_X = 74;   // 이 동쪽은 Maple Park (도로가 끝나고 공원 바닥)
+const groundY = (x, z) => (Math.abs(z) > 3 || x > PARK_X + 1) ? SW : 0;
+
+// ---------------------------------------------------------------- 무료 3D 에셋 (Kenney, CC0): GitHub 저장소를 jsDelivr로 바로 읽는다 (2026-10-15)
+// 파일을 이 저장소에 넣지 않고 three.js처럼 CDN에서 받는다. 못 받으면 그 자리만 비고 게임은 그대로 돈다.
+// 모델은 1타일 = 1m 기준(건물·나무·분수는 1×1 타일, 트럭은 실제 크기)이라 scale로 마을 크기에 맞춘다.
+const KENNEY = {
+  city: "https://cdn.jsdelivr.net/gh/KenneyNL/Starter-Kit-City-Builder@main/models/",       // 건물·나무·분수 (MIT 저장소, 모델은 CC0)
+  racing: "https://cdn.jsdelivr.net/gh/KenneyNL/Starter-Kit-Racing@main/models/",           // 트럭·오토바이
+  platformer: "https://cdn.jsdelivr.net/gh/KenneyNL/Starter-Kit-3D-Platformer@main/models/", // 걷는 캐릭터·구름
+};
+const gltfLoader = new GLTFLoader();
+const assetCache = {};
+const loadAsset = url => assetCache[url] ??= gltfLoader.loadAsync(url).catch(e => { console.warn("에셋을 못 받음", url, e.message); return null; });
+const animators = [];   // 매 프레임 움직이는 것 (터널 불빛, 꼬리, 구름, 조깅하는 사람): f(dt, t)
+function placeModel(kit, name, x, z, {scale = 1, ry = 0, y = SW, anim = null, onLoad = null} = {}) {
+  const holder = group(x, y, z); holder.rotation.y = ry; holder.scale.setScalar(scale);
+  loadAsset(KENNEY[kit] + name + ".glb").then(g => {
+    if (!g) return;
+    const obj = anim ? cloneSkinned(g.scene) : g.scene.clone();
+    obj.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+    holder.add(obj);
+    if (anim && g.animations.length) {
+      const mixer = new THREE.AnimationMixer(obj), clip = g.animations.find(a => a.name === anim) || g.animations[0];
+      mixer.clipAction(clip).play(); animators.push(dt => mixer.update(dt));
+    }
+    onLoad?.(obj);
+  });
+  return holder;
+}
 
 // ---------------------------------------------------------------- 조명
 scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x6a5f50, 0.85));
@@ -344,7 +405,7 @@ sun.shadow.bias = -0.0004; scene.add(sun); scene.add(sun.target);
 // =====================================================================
 await Promise.race([document.fonts.load("bold 40px Pretendard"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat(0x8a8f86, {roughness: 1}));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(360, 320), mat(0x8a8f86, {roughness: 1}));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
 // 도로
 const roadTex = canvasTexture(512, 64, (g, w, h) => {
@@ -454,10 +515,11 @@ building({x0: 7, x1: 17, side: "s", h: 7, color: 0xdfe8e3, sign: [["PHARMACY", 6
 building({x0: 17, x1: 27, side: "s", h: 8.5, color: 0x8f9ba6, sign: [["BANK", 72, 64]], bg: "#1f2d3d", fg: "#e7d29a"});
 building({x0: 27, x1: 36, side: "s", h: 9, color: 0xa88b6e, shop: false});
 // 늘어난 거리 (2026-10-14): 서쪽·동쪽으로 가게를 더 세운다 (나중에 장소 파일로 열 곳들)
-building({x0: -70, x1: -58, side: "n", h: 9, color: 0x9a8f7e, sign: [["LIBRARY", 66, 64]], bg: "#3b4a3a", fg: "#f2ead8", shop: false, brick: true});
+building({x0: -70, x1: -58, side: "n", h: 9, color: 0x9a8f7e, sign: [["LIBRARY", 66, 64]], bg: "#3b4a3a", fg: "#f2ead8", brick: true, see: true});   // 들어갈 수 있음 (사서 Priya)
 building({x0: -58, x1: -47, side: "n", h: 11, color: 0x8a2f3a, sign: [["CINEMA", 72, 64]], bg: "#1a1a1a", fg: "#f2c94c"});
 building({x0: -47, x1: -36, side: "n", h: 7, color: 0xe7c9a0, sign: [["PIZZA", 72, 64]], bg: "#b83227", fg: "#fff"});
-building({x0: -48, x1: -36, side: "s", h: 7.5, color: 0xbcd3e0, sign: [["LAUNDRY", 64, 64]], bg: "#fff", fg: "#2c6e9e"});
+// 세탁소 자리는 식당으로 (2026-10-15, 종업원 Darlene). 들어갈 수 있는 곳이라 쇼윈도가 뚫려 있다
+building({x0: -48, x1: -36, side: "s", h: 7.5, color: 0xf1dfc0, sign: [["SUNNY SIDE DINER", 46, 56], ["Breakfast all day", 28, 102]], bg: "#c0392b", fg: "#fff7e0", see: true});
 building({x0: -70, x1: -60, side: "s", h: 8, color: 0xc9b79c, sign: [["SCHOOL", 68, 64]], bg: "#2f5d50", fg: "#fff", shop: false, brick: true});
 building({x0: 36, x1: 47, side: "n", h: 8, color: 0x5a5f6a, sign: [["GYM", 76, 64]], bg: "#111", fg: "#ff7a1a"});
 building({x0: 47, x1: 58, side: "n", h: 14, color: 0xd8cbb5, sign: [["HOTEL", 72, 64]], bg: "#3a2a1a", fg: "#e7c27a", shop: false});
@@ -476,10 +538,10 @@ building({x0: 58, x1: 70, side: "s", h: 7.5, color: 0xf2d36b, sign: [["TOYS", 76
   [-60.2, -47.8].forEach(x => { box(.8, 1.1, 7.6, mat(0x3f6b3a, {roughness: 1}), x, SW + .55, 10.4); rect(x - .4, x + .4, 6.6, 14.6); });
 }
 
-// 길 양 끝 공사 바리케이드 (걸어갈 수 있는 범위)
+// 길 서쪽 끝 공사 바리케이드 (동쪽 끝은 공원으로 이어진다, 2026-10-15)
 const stripe = canvasTexture(256, 64, (g, w, h) => { for (let i = -2; i < 10; i++) { g.fillStyle = i % 2 ? "#f2f2f2" : "#e2542c"; g.beginPath();
   g.moveTo(i * 32, 0); g.lineTo(i * 32 + 32, 0); g.lineTo(i * 32 + 64, h); g.lineTo(i * 32 + 32, h); g.fill(); } });
-[-70.5, 70.5].forEach(x => {
+[-70.5].forEach(x => {
   for (let z = -5.6; z <= 5.6; z += 2.8) {
     const b = box(.15, .35, 2.4, mat(0xffffff, {map: stripe}), x, .85, z); b.rotation.y = 0;
     [-1, 1].forEach(o => box(.1, 1, .1, mat(0x666666), x, .5, z + o * 1.0));
@@ -504,6 +566,17 @@ const WORDS = {
   cup: {en: "cup", ko: "컵", ex: "Can I get a cup of coffee?", ex_ko: "커피 한 잔 주시겠어요?"},
   muffin: {en: "muffin", ko: "머핀", ex: "I'd like a blueberry muffin, please.", ex_ko: "블루베리 머핀 하나 주세요."},
   chair: {en: "chair", ko: "의자", ex: "Is this chair free?", ex_ko: "이 의자 비어 있나요?"},
+  // 공원·식당·도서관 (2026-10-15)
+  fountain: {en: "fountain", ko: "분수", ex: "Let's meet at the fountain at noon.", ex_ko: "정오에 분수에서 만나자."},
+  duck: {en: "duck", ko: "오리", ex: "Please don't feed the ducks bread.", ex_ko: "오리에게 빵을 주지 마세요."},
+  pond: {en: "pond", ko: "연못", ex: "There are ducks on the pond.", ex_ko: "연못에 오리들이 있어요."},
+  dog: {en: "dog", ko: "개", ex: "Can I pet your dog?", ex_ko: "강아지 만져 봐도 돼요?"},
+  skateboard: {en: "skateboard", ko: "스케이트보드", ex: "He fell off his skateboard.", ex_ko: "그는 스케이트보드에서 떨어졌어요."},
+  foodtruck: {en: "food truck", ko: "푸드트럭", ex: "The food truck sells tacos.", ex_ko: "그 푸드트럭은 타코를 팔아요."},
+  bandstand: {en: "bandstand", ko: "야외 음악당", ex: "A band plays at the bandstand on Fridays.", ex_ko: "금요일마다 음악당에서 밴드가 연주해요."},
+  pie: {en: "pie", ko: "파이", ex: "A slice of apple pie, please.", ex_ko: "애플파이 한 조각 주세요."},
+  jukebox: {en: "jukebox", ko: "주크박스", ex: "Put a quarter in the jukebox.", ex_ko: "주크박스에 25센트를 넣어요."},
+  bookshelf: {en: "bookshelf", ko: "책장", ex: "The mysteries are on the top bookshelf.", ex_ko: "추리소설은 맨 위 책장에 있어요."},
 };
 const word = (g, key) => { g.userData.word = key; vocabRoots.push(g); return g; };
 const metal = mat(0x4a4f55, {metalness: .6, roughness: .4}), darkGreen = mat(0x2f4a3a, {roughness: .6});
@@ -612,7 +685,7 @@ busStop(20.5, 4.9); bicycle(9.6, 5.95, .1);   // 정류장은 은행 앞 (약국
 for (const x of [-66, -44, 32, 52, 64]) tree(x, 4.0);
 for (const x of [-64, -51, 30, 44, 61]) tree(x, -4.0, .95);
 for (const x of [-56, -33, 36, 58]) streetlight(x, 3.5, -1);
-for (const x of [-62, -38, 26, 49]) streetlight(x, -3.5, 1);
+for (const x of [-66, -38, 26, 49]) streetlight(x, -3.5, 1);   // -66: 도서관 문(-62) 앞을 비워 둔다
 bench(-57, 12.4, 1); bench(-51, 12.4, 1); trashcan(-49.3, 12.6);
 trafficLight(-42.6, 3.45, -1); trafficLight(-37.4, -3.45, 1); trafficLight(37.4, 3.45, -1); trafficLight(42.6, -3.45, 1);
 car(-28, 1.6); car(47.5, 1.6); hydrant(34, 3.55);   // 차를 가로등·나무 바로 옆에 세우면 사이에 사람이 끼어 길 찾기가 멈춘다
@@ -736,7 +809,6 @@ const inCafe = (x, z) => x > CAFE.x0 + .3 && x < CAFE.x1 - .3 && z < CAFE.z1 - .
 // 마을 밖 먼 곳에 따로 지어 두고, 거리의 입구로 들어가면 그 공간으로 옮겨 간다 (출구로 나오면 입구 앞).
 // door: 거리에 있는 입구(밟으면 들어감) · exit: 공간 안의 출구 · spawn: 들어왔을 때 서는 곳 · out: 나왔을 때 서는 곳
 // =====================================================================
-const animators = [];   // 매 프레임 움직이는 것 (터널 불빛 등): f(dt, t)
 const AREAS = {
   subway: {bounds: [-69, -51, 52.5, 57.5], door: [-22.2, -20.8, 5.3, 6.3], exit: [-67.6, -67.1, 54.4, 55.6],
            spawn: {x: -65.6, z: 55.0, dir: Math.PI / 2}, out: {x: -21.5, z: 4.2, dir: Math.PI}},
@@ -746,10 +818,16 @@ const AREAS = {
              spawn: {x: 76, z: 51.8, dir: 0}, out: {x: 13.8, z: 4.6, dir: Math.PI}},
   stadium: {bounds: [-12, 12, -58, -43], door: [22.6, 24.0, -6.35, -6.1], exit: [-9.6, -9.0, -55.6, -53.8],
             spawn: {x: -6.5, z: -54.9, dir: Math.PI / 2, camYaw: -Math.PI / 2 + .4}, out: {x: 23.3, z: -4.9, dir: 0}},
+  // 2026-10-15: 식당(세탁소 자리, 남쪽)·도서관(북쪽 서쪽 끝). 실내는 바·약국보다 더 멀리(z 75~85) 두어 공원에서 보이지 않게
+  diner: {bounds: [85.5, 100.5, 74.5, 85.5], door: [-40.55, -39.35, 6.1, 6.35], exit: [92.3, 93.7, 75.45, 75.95],
+          spawn: {x: 93, z: 77.8, dir: Math.PI / 2}, out: {x: -39.95, z: 5.0, dir: Math.PI}},
+  library: {bounds: [103.5, 118.5, 74.5, 85.5], door: [-62.55, -61.35, -6.35, -6.1], exit: [110.3, 111.7, 75.45, 75.95],
+            spawn: {x: 111, z: 77.8, dir: 0}, out: {x: -61.95, z: -4.9, dir: 0}},
 };
 const PORTAL_SIGNS = [   // [이름표, x, y, z]: 입구 위. 가까이(22m 안) 가면 보인다
   ["☕ 카페 · 들어가기", 5, 2.9, -6.0], ["🍸 바 · 들어가기", 3.55, 2.7, 6.0], ["💊 약국 · 들어가기", 14.05, 2.7, 6.0],
-  ["🚇 지하철 타는 곳", -21.5, 2.9, 5.6], ["⚾ 야구장 입구", 23.3, 3.0, -6.0]];
+  ["🚇 지하철 타는 곳", -21.5, 2.9, 5.6], ["⚾ 야구장 입구", 23.3, 3.0, -6.0],
+  ["🍳 식당 · 들어가기", -39.95, 2.7, 6.0], ["📚 도서관 · 들어가기", -61.95, 2.9, -6.0], ["🌳 Maple Park", 76.5, 3.6, -5.5]];
 const inRect = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 const areaOf = (x, z) => Object.keys(AREAS).find(k => inRect(AREAS[k].bounds, x, z)) || "town";
 const rectCenter = r => ({x: (r[0] + r[1]) / 2, z: (r[2] + r[3]) / 2, portal: true});
@@ -768,34 +846,54 @@ function plankTex(base, line) {
       g.fillStyle = line; g.fillRect(0, y, w, 1.5); }
   });
 }
-function showroom(x0, x1, kind) {   // 들어갈 수 있는 가게의 창 너머 실내 (실제 실내는 입구로 들어가는 별도 공간)
-  const f = 6.6, D = 3.0, w = x1 - x0, cx = (x0 + x1) / 2, H = 2.9, bar = kind === "bar";
-  const wallM = mat(bar ? 0x2f3d33 : 0xf2f5f4, {roughness: .9}), floorM = mat(bar ? 0x5a3a26 : 0xd9dee0, {roughness: .8});
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - .4, D), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, SW + .01, f + D / 2); scene.add(fl);
-  box(w - .4, H, .1, wallM, cx, SW + H / 2, f + D); box(w - .4, .1, D, mat(bar ? 0x221a16 : 0xfafafa), cx, SW + H, f + D / 2).castShadow = false;
-  [x0 + .25, x1 - .25].forEach(x => box(.1, H, D, wallM, x, SW + H / 2, f + D / 2));
-  const pl = new THREE.PointLight(bar ? 0xffb36b : 0xf4fbff, bar ? 6 : 7, 6, 2); pl.position.set(cx, SW + 2.4, f + 1.6); scene.add(pl);
+function showroom(x0, x1, kind, side = "s") {   // 들어갈 수 있는 가게의 창 너머 실내 (실제 실내는 입구로 들어가는 별도 공간)
+  const f = 6.6, D = 3.0, w = x1 - x0, cx = (x0 + x1) / 2, H = 2.9, bar = kind === "bar", diner = kind === "diner", lib = kind === "library";
+  const Z = d => side === "s" ? f + d : -f - d, R = r => side === "s" ? r : r + Math.PI;   // 북쪽 가게는 거울처럼 (깊이 -z, 사람은 반대로)
+  const wallC = bar ? 0x2f3d33 : diner ? 0xf6e7cf : lib ? 0xe9e2d2 : 0xf2f5f4, floorC = bar ? 0x5a3a26 : lib ? 0x8a6a4a : diner ? 0xe8e8e2 : 0xd9dee0;
+  const wallM = mat(wallC, {roughness: .9}), floorM = mat(floorC, {roughness: .8});
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - .4, D), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, SW + .01, Z(D / 2)); scene.add(fl);
+  box(w - .4, H, .1, wallM, cx, SW + H / 2, Z(D)); box(w - .4, .1, D, mat(bar ? 0x221a16 : 0xfafafa), cx, SW + H, Z(D / 2)).castShadow = false;
+  [x0 + .25, x1 - .25].forEach(x => box(.1, H, D, wallM, x, SW + H / 2, Z(D / 2)));
+  const pl = new THREE.PointLight(bar ? 0xffb36b : diner ? 0xffe2b0 : 0xf4fbff, bar ? 6 : 7, 6, 2); pl.position.set(cx, SW + 2.4, Z(1.6)); scene.add(pl);
   if (bar) {
-    box(w - 3, 1.0, .6, mat(0x4a2e1e, {roughness: .6}), cx - .8, SW + .5, f + 2.3); box(w - 2.9, .06, .75, mat(0x8a5a36), cx - .8, SW + 1.03, f + 2.3);
+    box(w - 3, 1.0, .6, mat(0x4a2e1e, {roughness: .6}), cx - .8, SW + .5, Z(2.3)); box(w - 2.9, .06, .75, mat(0x8a5a36), cx - .8, SW + 1.03, Z(2.3));
     const bottle = [0x3f7a3a, 0x8a4a1a, 0xd9c27a, 0x2f4a7a, 0x9a2f3a];
-    for (let i = 0; i < 14; i++) cyl(.06, .07, .3, new THREE.MeshStandardMaterial({color: bottle[i % 5], emissive: bottle[i % 5], emissiveIntensity: .35}), x0 + 1.2 + i * .55, SW + 1.75, f + D - .15, 8);
-    box(w - 1, .05, .3, mat(0x8a5a36), cx, SW + 1.58, f + D - .15);
+    for (let i = 0; i < 14; i++) cyl(.06, .07, .3, new THREE.MeshStandardMaterial({color: bottle[i % 5], emissive: bottle[i % 5], emissiveIntensity: .35}), x0 + 1.2 + i * .55, SW + 1.75, Z(D - .15), 8);
+    box(w - 1, .05, .3, mat(0x8a5a36), cx, SW + 1.58, Z(D - .15));
     const bulb = new THREE.MeshBasicMaterial({color: 0xffd9a0});
-    [cx - 3, cx - .5, cx + 2].forEach(x => sphere(.09, bulb, x, SW + 2.2, f + 1.8));
-    [[cx - 2.5, 0x5a7a9a], [cx + .5, 0x9a5a7a]].forEach(([x, c]) => extra({shirt: c, hair: 0x2b1d14, skin: 0xe0b48f}, x, f + 1.4, 0));   // 카운터를 보는 손님
-    extra({shirt: 0x1f1f24, hair: 0x6b4a2a, skin: 0xf2d1b3, apron: true}, cx - 1.2, f + 2.75, Math.PI);   // 바텐더
+    [cx - 3, cx - .5, cx + 2].forEach(x => sphere(.09, bulb, x, SW + 2.2, Z(1.8)));
+    [[cx - 2.5, 0x5a7a9a], [cx + .5, 0x9a5a7a]].forEach(([x, c]) => extra({shirt: c, hair: 0x2b1d14, skin: 0xe0b48f}, x, Z(1.4), R(0)));   // 카운터를 보는 손님
+    extra({shirt: 0x1f1f24, hair: 0x6b4a2a, skin: 0xf2d1b3, apron: true}, cx - 1.2, Z(2.75), R(Math.PI));   // 바텐더
     const open = canvasTexture(256, 96, (g, cw, ch) => { g.fillStyle = "#120a08"; g.fillRect(0, 0, cw, ch); g.font = "bold 58px Pretendard, sans-serif"; g.textAlign = "center";
       g.shadowColor = "#ff5a3d"; g.shadowBlur = 18; g.fillStyle = "#ffb09a"; g.fillText("OPEN", cw / 2, 70); });
-    const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .42), new THREE.MeshBasicMaterial({map: open})); o.position.set(x0 + 1.6, SW + 2.0, f + .12); o.rotation.y = Math.PI; scene.add(o);
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .42), new THREE.MeshBasicMaterial({map: open})); o.position.set(x0 + 1.6, SW + 2.0, Z(.12)); o.rotation.y = R(Math.PI); scene.add(o);
+  } else if (diner) {   // 창 너머 식당: 카운터·스툴·파이 진열장·종업원
+    box(w - 3, 1.0, .6, mat(0xc0392b, {roughness: .6}), cx - .5, SW + .5, Z(2.2)); box(w - 2.9, .06, .75, mat(0xf2f2ee), cx - .5, SW + 1.03, Z(2.2));
+    for (let i = 0; i < 5; i++) { const x = cx - 3.5 + i * 1.5; cyl(.22, .22, .06, mat(0xc0392b), x, SW + .7, Z(1.3), 14); cyl(.04, .04, .66, metal, x, SW + .35, Z(1.3), 8); }
+    const glass = new THREE.MeshStandardMaterial({color: 0xdff2ff, transparent: true, opacity: .25, roughness: .05});
+    box(1.4, .5, .5, glass, x1 - 2.2, SW + 1.32, Z(2.2)); [-.4, 0, .4].forEach(o => cyl(.17, .17, .08, mat(0xc98a4a), x1 - 2.2 + o, SW + 1.14, Z(2.2), 14));
+    extra({shirt: 0xe8b4c8, hair: 0xd9c9b0, skin: 0xf0d0b0, apron: true, glasses: true, hair_style: "bun"}, cx + 1.2, Z(2.65), R(Math.PI));   // 종업원
+    extra({shirt: 0x3a6a9a, hair: 0x5a4632, skin: 0xf2d1b3}, cx - 2, Z(1.0), R(0));   // 스툴 손님
+    const open = canvasTexture(256, 96, (g, cw, ch) => { g.fillStyle = "#1a0d0a"; g.fillRect(0, 0, cw, ch); g.font = "bold 58px Pretendard, sans-serif"; g.textAlign = "center";
+      g.shadowColor = "#ffd23d"; g.shadowBlur = 18; g.fillStyle = "#fff0a0"; g.fillText("OPEN", cw / 2, 70); });
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .42), new THREE.MeshBasicMaterial({map: open})); o.position.set(x0 + 1.6, SW + 2.0, Z(.12)); o.rotation.y = R(Math.PI); scene.add(o);
+  } else if (lib) {   // 창 너머 도서관: 책장·열람 테이블·사서
+    const shelfM = mat(0x6e4a36, {roughness: .8}), spines = [0x8a2f3a, 0x2f4a7a, 0x3f7a3a, 0xd9c27a, 0x5a3a7a, 0xe67e22, 0xf2f2ee];
+    box(w - 1, 2.4, .35, shelfM, cx, SW + 1.2, Z(D - .25));
+    for (let r = 0; r < 4; r++) for (let i = 0; i < Math.floor((w - 1.4) / .22); i++) box(.18, .42, .22, mat(spines[(i * 3 + r) % 7]), x0 + .9 + i * .22, SW + .45 + r * .55, Z(D - .5)).castShadow = false;
+    cyl(.9, .9, .06, mat(0xd9b88a, {roughness: .6}), cx - 1.5, SW + .76, Z(1.3), 24); cyl(.06, .06, .74, shelfM, cx - 1.5, SW + .38, Z(1.3), 8);
+    extra({shirt: 0x6b4a8a, hair: 0x1a1410, skin: 0xc98e66, glasses: true, hair_style: "long"}, cx + 2.4, Z(2.0), R(Math.PI));   // 사서
+    extra({shirt: 0x7a8a5a, hair: 0x2b1d14, skin: 0xe0b48f}, cx - 1.5, Z(.5), R(0));   // 책 읽는 사람
+    signBox([["QUIET PLEASE", 44, 64]], 1.6, .4, x1 - 1.4, SW + 2.3, Z(.14), side === "s" ? 5 : 4, "#f2ead8", "#3b4a3a");
   } else {
     const c = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0x9b59b6, 0xe67e22];
-    box(w - .8, 2.1, .35, mat(0xe8ecea), cx, SW + 1.05, f + D - .25);
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 16; i++) box(.4, .3, .2, mat(c[(i + r * 2) % 6]), x0 + .8 + i * .55, SW + .4 + r * .48, f + D - .5).castShadow = false;
-    box(3.2, 1.0, .6, mat(0x2f8a57, {roughness: .6}), cx - 1.5, SW + .5, f + 1.8); box(3.3, .06, .7, mat(0xf2f2ee), cx - 1.5, SW + 1.03, f + 1.8);
+    box(w - .8, 2.1, .35, mat(0xe8ecea), cx, SW + 1.05, Z(D - .25));
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 16; i++) box(.4, .3, .2, mat(c[(i + r * 2) % 6]), x0 + .8 + i * .55, SW + .4 + r * .48, Z(D - .5)).castShadow = false;
+    box(3.2, 1.0, .6, mat(0x2f8a57, {roughness: .6}), cx - 1.5, SW + .5, Z(1.8)); box(3.3, .06, .7, mat(0xf2f2ee), cx - 1.5, SW + 1.03, Z(1.8));
     const cross = new THREE.MeshBasicMaterial({color: 0x3fbf6a});
-    box(.5, .16, .05, cross, cx + 2.5, SW + 2.4, f + D - .06); box(.16, .5, .05, cross, cx + 2.5, SW + 2.4, f + D - .06);
-    extra({shirt: 0xf4f4f2, hair: 0x2b2622, skin: 0xe0b48f, pants: 0x3a4656, apron: true}, cx - 1.5, f + 2.3, Math.PI);   // 카운터 직원
-    extra({shirt: 0x8a6a9a, hair: 0x3b2416, skin: 0xf0d0b0}, cx + 2.2, f + 1.3, 0);   // 진열대를 보는 손님
+    box(.5, .16, .05, cross, cx + 2.5, SW + 2.4, Z(D - .06)); box(.16, .5, .05, cross, cx + 2.5, SW + 2.4, Z(D - .06));
+    extra({shirt: 0xf4f4f2, hair: 0x2b2622, skin: 0xe0b48f, pants: 0x3a4656, apron: true}, cx - 1.5, Z(2.3), R(Math.PI));   // 카운터 직원
+    extra({shirt: 0x8a6a9a, hair: 0x3b2416, skin: 0xf0d0b0}, cx + 2.2, Z(1.3), R(0));   // 진열대를 보는 손님
   }
 }
 const extra = (look, x, z, ry) => { const p = makePerson(look); p.position.set(x, SW, z); p.rotation.y = ry; circle(x, z, .35); return p; };   // 말하지 않는 사람 (분위기)
@@ -1007,8 +1105,229 @@ const extra = (look, x, z, ry) => { const p = makePerson(look); p.position.set(x
     .forEach(([x, z, r, look]) => { const p = makePerson(look); p.position.set(x, .02, z); p.rotation.y = r; });
 }
 
+// ---------------------------------------------------------------- 식당 (Sunny Side Diner): 거리의 문 + 실내 (종업원 Darlene은 카운터 뒤) — 2026-10-15
+{
+  box(1.2, 2.3, .08, mat(0xc0392b, {roughness: .5}), -39.95, SW + 1.15, 6.57);   // 정면 그림의 문 자리
+  box(.5, 1.2, .02, mat(0xd6ecf7, {transparent: true, opacity: .5}), -39.95, SW + 1.5, 6.52);
+  showroom(-48, -36, "diner");
+  const X0 = 86, X1 = 100, Z0 = 75, Z1 = 85, H = 3.2, cx = 93;
+  const red = mat(0xc0392b, {roughness: .55}), cream = mat(0xf6e7cf, {roughness: .9}), chrome = mat(0xd8dde2, {metalness: .7, roughness: .25});
+  const checker = canvasTexture(256, 256, (g, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? "#1f1f24" : "#f2f2ec"; g.fillRect(x * 32, y * 32, 32, 32); } });
+  checker.wrapS = checker.wrapT = THREE.RepeatWrapping; checker.repeat.set(7, 5);
+  const {wall} = room({x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, wallM: cream, ceilM: mat(0xfaf3e6), floorM: mat(0xffffff, {map: checker, roughness: .5})});
+  wall(6.3, H, .2, X0 + 3.15, SW + H / 2, Z0 + .1); wall(6.3, H, .2, X1 - 3.15, SW + H / 2, Z0 + .1); wall(1.4, H - 2.4, .2, cx, SW + 2.4 + (H - 2.4) / 2, Z0 + .1);
+  rect(X0, 92.3, Z0, Z0 + .2); rect(93.7, X1, Z0, Z0 + .2);
+  camBlockers.push(box(1.3, 2.4, .05, mat(0xc0392b), cx, SW + 1.2, Z0 + .02));   // 문 (출구)
+  signBox([["EXIT", 72, 70]], .8, .28, cx, SW + 2.6, Z0 + .25, 4, "#c0392b", "#fff");
+  wall(X1 - X0, H, .2, cx, SW + H / 2, Z1 - .1); rect(X0, X1, Z1 - .2, Z1);
+  wall(.2, H, Z1 - Z0, X0 + .1, SW + H / 2, 80); rect(X0, X0 + .2, Z0, Z1);
+  wall(.2, H, Z1 - Z0, X1 - .1, SW + H / 2, 80); rect(X1 - .2, X1, Z0, Z1);
+  box(.05, 1.0, Z1 - Z0 - .4, red, X0 + .23, SW + .5, 80); box(X1 - X0 - .4, 1.0, .05, red, cx, SW + .5, Z1 - .23);   // 아래 붉은 벽판
+  // 카운터 (동쪽), 스툴, 파이 진열장, 커피포트, 계산대
+  box(.8, 1.0, 7, red, 97.6, SW + .5, 80); box(1.0, .08, 7.2, mat(0xf2f2ee, {roughness: .4}), 97.6, SW + 1.04, 80); box(.06, .9, 7, chrome, 97.2, SW + .5, 80); rect(97.1, 98.0, 76.5, 83.5);
+  for (let i = 0; i < 5; i++) { const z = 77 + i * 1.5; cyl(.24, .24, .07, red, 96.5, SW + .72, z, 16); cyl(.04, .04, .7, chrome, 96.5, SW + .36, z, 8); cyl(.2, .2, .03, chrome, 96.5, SW + .02, z, 12); circle(96.5, z, .3); }
+  const pieG = word(group(97.6, SW + 1.08, 77.4), "pie");
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(.9, .55, 1.4), new THREE.MeshStandardMaterial({color: 0xdff2ff, transparent: true, opacity: .22, roughness: .05})); glass.position.y = .3; pieG.add(glass);
+  [[0, -.4], [0, 0], [0, .4]].forEach(([a, b]) => { cyl(.22, .2, .09, mat(0xc98a4a, {roughness: .8}), a, .05, b, 16, pieG); cyl(.19, .19, .03, mat(0xd9a35b), a, .11, b, 16, pieG); });
+  cyl(.11, .09, .22, mat(0x2b2b2b), 97.6, SW + 1.19, 82.4, 12); cyl(.1, .1, .02, mat(0x6b3a1f), 97.6, SW + 1.3, 82.4, 12);   // 커피포트
+  box(.6, .4, .05, new THREE.MeshStandardMaterial({color: 0x1f3a4d, emissive: 0x2a6f99, emissiveIntensity: .7}), 97.6, SW + 1.3, 83.2).rotation.x = -.3;
+  box(9.5, 2.2, .4, mat(0xf2ead8), 93, SW + 1.1, 84.8); box(5.5, 1.0, .5, mat(0xe9d9c0), 97.5, SW + 1.9, 84.6);   // 뒤 선반과 머그컵
+  for (let i = 0; i < 9; i++) cyl(.09, .08, .18, mat([0xf4f4f0, 0xc0392b, 0x3a6a9a][i % 3]), 95.2 + i * .55, SW + 2.5, 84.6, 12);
+  const menuTex = canvasTexture(768, 260, (g, w, h) => { g.fillStyle = "#1f1f24"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff0a0"; g.textAlign = "center"; g.font = "bold 40px Pretendard, sans-serif"; g.fillText("SUNNY SIDE DINER", w / 2, 50);
+    g.font = "24px Pretendard, sans-serif"; g.fillStyle = "#f2f2ec"; const items = [["Pancakes", "$7"], ["Eggs & Bacon", "$8"], ["Burger", "$9"], ["Grilled Cheese", "$6"], ["Coffee (free refills)", "$2"], ["Orange Juice", "$3"], ["Apple Pie", "$4"]];
+    items.forEach(([a, b], i) => { const col = i % 2, row = Math.floor(i / 2), x0 = 40 + col * 370; g.textAlign = "left"; g.fillText(a, x0, 100 + row * 44); g.textAlign = "right"; g.fillText(b, x0 + 330, 100 + row * 44); }); });
+  const mb = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.5), new THREE.MeshBasicMaterial({map: menuTex})); mb.position.set(X1 - .21, SW + 2.5, 80); mb.rotation.y = -Math.PI / 2; scene.add(mb);
+  // 주방 창 (남쪽 벽): 요리사 Earl, ORDER UP 종
+  box(2.6, 1.4, .1, mat(0x3b2a20), 90.5, SW + 1.9, Z1 - .2); box(2.3, 1.1, .02, mat(0xffe2b0, {emissive: 0xffc070, emissiveIntensity: .4}), 90.5, SW + 1.9, Z1 - .24);
+  extra({shirt: 0xf4f4f0, hair: 0x8a8a80, skin: 0xe0b48f, apron: true, hat: "cap", hat_color: 0xf4f4f0}, 90.5, Z1 - .6, 0);   // Earl (말하지 않음)
+  signBox([["ORDER UP", 46, 64]], 1.4, .34, 90.5, SW + 2.8, Z1 - .22, 5, "#c0392b", "#fff");
+  // 서쪽 부스 세 개 (테이블 + 붉은 좌석), 손님 한 명
+  [77.4, 80.0, 82.6].forEach((z, k) => {
+    box(1.4, .08, 1.0, mat(0xf2f2ee, {roughness: .4}), 87.5, SW + .78, z); box(.1, .74, .1, chrome, 87.5, SW + .39, z);
+    [-1, 1].forEach(o => { box(1.4, .5, .5, red, 87.5, SW + .25, z + o * .95); box(1.4, .6, .12, red, 87.5, SW + .8, z + o * 1.14); });
+    rect(86.8, 88.2, z - 1.2, z + 1.2);
+    cyl(.07, .06, .14, mat(0xf4f4f0), 87.3, SW + .89, z + .2, 10);
+    if (k === 1) extra({shirt: 0x5a7a9a, hair: 0x6b4a2a, skin: 0xf2d1b3, hat: "cap", hat_color: 0x2f5d50}, 87.5, z - .7, Math.PI);
+  });
+  // 주크박스 (북서쪽 구석), 네온 간판, 조명
+  const juke = word(group(86.9, SW, 76.6), "jukebox");
+  box(.9, 1.5, .6, mat(0x6b2a1a, {roughness: .5}), 0, .75, 0, juke); box(.7, .5, .05, new THREE.MeshStandardMaterial({color: 0xffd9a0, emissive: 0xffb050, emissiveIntensity: 1.0}), 0, 1.1, .31, juke);
+  [0xff5a3d, 0x3fbf6a, 0x3a7bd5].forEach((c, i) => box(.08, 1.2, .05, new THREE.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: .8}), -.3 + i * .3, .7, .31, juke));
+  circle(86.9, 76.6, .6);
+  const neon = canvasTexture(512, 128, (g, w, h) => { g.fillStyle = "#1a0f0c"; g.fillRect(0, 0, w, h); g.font = "bold 60px Pretendard, sans-serif";
+    g.textAlign = "center"; g.shadowColor = "#ffd23d"; g.shadowBlur = 24; g.fillStyle = "#fff0a0"; g.fillText("Sunny Side", w / 2, 84); });
+  const nm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .8), new THREE.MeshBasicMaterial({map: neon})); nm.position.set(89.5, SW + 2.5, Z0 + .22); scene.add(nm);
+  for (let x = 89; x <= 97; x += 4) box(1.8, .04, .3, new THREE.MeshBasicMaterial({color: 0xfff6dd}), x, SW + H - .02, 80).castShadow = false;
+  [[90, 79], [96, 81]].forEach(([x, z]) => { const pl = new THREE.PointLight(0xffe2b0, 8, 11, 2); pl.position.set(x, SW + 2.7, z); scene.add(pl); });
+}
+
+// ---------------------------------------------------------------- 도서관 (Maple Town Library): 거리의 문 + 실내 (사서 Priya는 대출 데스크 뒤) — 2026-10-15
+{
+  box(1.2, 2.3, .08, mat(0x3b4a3a, {roughness: .5}), -61.95, SW + 1.15, -6.57);   // 정면 그림의 문 자리 (북쪽 건물)
+  box(.5, 1.2, .02, mat(0xd6ecf7, {transparent: true, opacity: .5}), -61.95, SW + 1.5, -6.52);
+  showroom(-70, -58, "library", "n");
+  const X0 = 104, X1 = 118, Z0 = 75, Z1 = 85, H = 3.8, cx = 111;
+  const cream = mat(0xe9e2d2, {roughness: .9}), oak = mat(0x6e4a36, {roughness: .8}), spines = [0x8a2f3a, 0x2f4a7a, 0x3f7a3a, 0xd9c27a, 0x5a3a7a, 0xe67e22, 0xf2f2ee, 0x1f1f24];
+  const {wall} = room({x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, wallM: cream, ceilM: mat(0xf7f2e8),
+                       floorM: mat(0xffffff, {map: plankTex([150, 112, 78], "rgba(60,36,18,.5)"), roughness: .6})});
+  wall(6.3, H, .2, X0 + 3.15, SW + H / 2, Z0 + .1); wall(6.3, H, .2, X1 - 3.15, SW + H / 2, Z0 + .1); wall(1.4, H - 2.4, .2, cx, SW + 2.4 + (H - 2.4) / 2, Z0 + .1);
+  rect(X0, 110.3, Z0, Z0 + .2); rect(111.7, X1, Z0, Z0 + .2);
+  camBlockers.push(box(1.3, 2.4, .05, mat(0x3b4a3a), cx, SW + 1.2, Z0 + .02));   // 문 (출구)
+  signBox([["EXIT", 72, 70]], .8, .28, cx, SW + 2.6, Z0 + .25, 4, "#c0392b", "#fff");
+  wall(X1 - X0, H, .2, cx, SW + H / 2, Z1 - .1); rect(X0, X1, Z1 - .2, Z1);
+  wall(.2, H, Z1 - Z0, X0 + .1, SW + H / 2, 80); rect(X0, X0 + .2, Z0, Z1);
+  wall(.2, H, Z1 - Z0, X1 - .1, SW + H / 2, 80); rect(X1 - .2, X1, Z0, Z1);
+  // 남쪽 벽 큰 창: 빛이 들어온다
+  [107, 111, 115].forEach(x => { box(2.2, 2.4, .06, new THREE.MeshStandardMaterial({color: 0xfff6dd, emissive: 0xfff0c8, emissiveIntensity: .55}), x, SW + 2.2, Z1 - .18);
+    box(2.4, .1, .1, oak, x, SW + 3.45, Z1 - .18); box(2.4, .1, .1, oak, x, SW + .95, Z1 - .18); box(.08, 2.5, .1, oak, x, SW + 2.2, Z1 - .17); });
+  // 대출 데스크 (가운데 남쪽), 사서는 데스크 뒤
+  box(4.2, 1.0, .9, oak, cx, SW + .5, 81.6); box(4.4, .08, 1.05, mat(0xd9b88a, {roughness: .5}), cx, SW + 1.04, 81.6); rect(108.9, 113.1, 81.1, 82.1);
+  box(.5, .4, .05, new THREE.MeshStandardMaterial({color: 0x1f3a4d, emissive: 0x2a6f99, emissiveIntensity: .7}), 112.2, SW + 1.3, 81.5).rotation.x = .3;
+  [[109.8, 0x8a2f3a], [110.1, 0x2f4a7a], [110.4, 0x3f7a3a]].forEach(([x, c]) => box(.22, .3, .18, mat(c), x, SW + 1.23, 81.6));
+  signBox([["CIRCULATION DESK", 40, 64]], 2.2, .4, cx, SW + 2.9, 81.6, [4, 5], "#3b4a3a", "#f2ead8");
+  // 책장: 양옆 벽에 긴 책장, 가운데 서가 두 줄 (통로 안내판)
+  const shelf = (x, z, len, along, label) => {   // along: "x" 또는 "z"
+    const g = word(group(x, SW, z), "bookshelf");
+    const w = along === "x" ? len : .7, d = along === "x" ? .7 : len;
+    box(w, 2.3, d, oak, 0, 1.15, 0, g); rect(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < Math.floor(len / .24); i++) [-1, 1].forEach(s => {
+      const b = box(.19, .44, .19, mat(spines[(i * 5 + r * 3 + (s > 0 ? 2 : 0)) % 8]), 0, .32 + r * .55, 0, g); b.castShadow = false;
+      if (along === "x") b.position.set(-len / 2 + .2 + i * .24, b.position.y, s * .28); else b.position.set(s * .28, b.position.y, -len / 2 + .2 + i * .24); });
+    if (label) signBox([[label, 40, 64]], 1.6, .36, x, SW + 2.55, z, along === "x" ? [4, 5] : [0, 1], "#f2ead8", "#3b4a3a").rotation.y = along === "x" ? 0 : 0;
+  };
+  shelf(X0 + .55, 79.5, 7, "z"); shelf(X1 - .55, 79.5, 7, "z");
+  shelf(107.6, 78.2, 4.4, "x", "Mysteries"); shelf(114.4, 78.2, 4.4, "x", "Cookbooks");
+  // ESL 코너 (서쪽 창가): 작은 책장, 의자 둘, 안내판
+  box(1.6, 1.2, .5, oak, 106, SW + .6, 83.9); for (let i = 0; i < 6; i++) box(.2, .36, .25, mat(spines[(i * 3) % 8]), 105.4 + i * .24, SW + .95, 83.9).castShadow = false; rect(105.2, 106.8, 83.6, 84.2);
+  [[105.3, 82.6], [106.7, 82.6]].forEach(([x, z]) => { box(.5, .06, .5, oak, x, SW + .47, z); box(.5, .55, .06, oak, x, SW + .77, z + .24); rect(x - .3, x + .3, z - .3, z + .3); });
+  signBox([["ESL CORNER", 42, 48], ["Conversation Club · Tue 6 PM", 24, 98]], 2.0, .8, 106, SW + 2.2, Z1 - .5, 5, "#2f5d50", "#f2ead8");
+  // 열람 테이블 (가운데), 책 읽는 사람, 조명, 조용히 안내판
+  cyl(1.1, 1.1, .07, mat(0xd9b88a, {roughness: .5}), cx, SW + .76, 80.3, 28); cyl(.08, .08, .74, oak, cx, SW + .38, 80.3, 10); circle(cx, 80.3, 1.15);
+  box(.4, .05, .3, mat(0x8a2f3a), 110.4, SW + .82, 80.0); box(.4, .05, .3, mat(0x2f4a7a), 111.5, SW + .82, 80.6);
+  extra({shirt: 0x7a8a5a, hair: 0x2b1d14, skin: 0xe0b48f, glasses: true}, cx - 1.6, 80.3, Math.PI / 2);
+  signBox([["QUIET PLEASE", 44, 64]], 1.8, .4, 107.5, SW + 2.9, Z0 + .25, 4, "#f2ead8", "#3b4a3a");
+  [[108, 78], [114, 82]].forEach(([x, z]) => { const pl = new THREE.PointLight(0xfff0d8, 8, 12, 2); pl.position.set(x, SW + 3.2, z); scene.add(pl); });
+  [[107, 1.3], [111, 1.3], [115, 1.3]].forEach(([x]) => { cyl(.01, .01, 1.0, mat(0x222222), x, SW + H - .5, 80, 4); cyl(.18, .32, .25, mat(0x3b4a3a), x, SW + H - 1.05, 80, 16).castShadow = false; });
+}
+
+// ---------------------------------------------------------------- Maple Park (2026-10-15): 거리 동쪽 끝 공원. 무료 에셋(Kenney CC0)으로 만든 첫 구역
+// 분수·나무·트럭·구름은 Kenney glb, 연못·오리·개·밴드스탠드·스케이트장은 기존 방식(기본 도형)
+{
+  const P = {x0: PARK_X, x1: 122, z0: -30, z1: 30};
+  const grassTex = canvasTexture(256, 256, (g, w, h) => { g.fillStyle = "#6fa352"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${110 + Math.random() * 60},${30 + Math.random() * 40},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } });
+  grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(30, 24);
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(100, 130), mat(0xffffff, {map: grassTex, roughness: 1}));
+  lawn.rotation.x = -Math.PI / 2; lawn.position.set(P.x0 + 50, SW + .002, 0); lawn.receiveShadow = true; scene.add(lawn);
+  // 길: 입구 광장 → 분수 광장 → 동서·남북 길 (얇은 포장 판)
+  const pave = mat(0xd8d1c4, {roughness: .95});
+  const path = (x0, x1, z0, z1) => { const b = box(x1 - x0, .03, z1 - z0, pave, (x0 + x1) / 2, SW + .015, (z0 + z1) / 2); b.castShadow = false; return b; };
+  path(P.x0, 84, -4.8, 4.8); path(84, 118, -1.7, 1.7); path(96.3, 99.7, -27, 27); path(84, 86, -12, 0); path(99, 112, -16, -14);
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40), pave); plaza.rotation.x = -Math.PI / 2; plaza.position.set(98, SW + .018, 0); plaza.receiveShadow = true; scene.add(plaza);
+  // 분수 (Kenney pavement-fountain, 1타일 → 7m)
+  const fountain = word(placeModel("city", "pavement-fountain", 98, 0, {scale: 7}), "fountain");
+  const proxy = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .5), new THREE.MeshBasicMaterial({visible: false})); proxy.position.y = .25; fountain.add(proxy);   // 모델이 오기 전에도 집고 표시할 수 있게
+  circle(98, 0, 2.7);
+  // 나무 (Kenney grass-trees 타일, 1타일 → 6m): 공원 가장자리와 군데군데
+  [[78, -12], [78, 12], [88, -26], [88, 9], [92, -9], [106, -26], [116, -22], [118, 8], [114, 20], [104, 26], [92, 28], [80, 24], [80, -24], [112, 8], [120, -8], [120, 24]]
+    .forEach(([x, z], i) => { placeModel("city", i % 3 ? "grass-trees" : "grass-trees-tall", x, z, {scale: 6, ry: (i * 1.7) % (Math.PI * 2)}); circle(x, z, 1.9); });
+  // 연못: 물·모래 테두리·오리 (word: pond, duck)
+  const pondG = word(group(109, -15, 0), "pond"); pondG.position.set(109, SW, -15);
+  const sand = new THREE.Mesh(new THREE.CircleGeometry(8.2, 40), mat(0xd9c9a0, {roughness: 1})); sand.rotation.x = -Math.PI / 2; sand.position.y = .005; pondG.add(sand);
+  const waterM = new THREE.MeshStandardMaterial({color: 0x5aa0d0, roughness: .12, metalness: .15, transparent: true, opacity: .9});
+  const water = new THREE.Mesh(new THREE.CircleGeometry(7.2, 40), waterM); water.rotation.x = -Math.PI / 2; water.position.y = .012; pondG.add(water);
+  circle(109, -15, 7.5);
+  const ducks = [];
+  [[-2.5, 1.2, .3], [1.8, -2.6, 2.2], [3.5, 2.8, -1.1], [-4, -3, 1.6]].forEach(([a, b, r]) => {
+    const d = word(group(109 + a, SW + .02, -15 + b), "duck"); d.rotation.y = r;
+    const body = sphere(.2, mat(0xf4f1e6, {roughness: .9}), 0, .16, 0, d, 12); body.scale.set(1, .7, 1.4);
+    sphere(.11, mat(0x2f6b3a, {roughness: .8}), 0, .36, .22, d, 12);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(.045, .14, 8), mat(0xf0a030)); beak.rotation.x = Math.PI / 2; beak.position.set(0, .35, .36); d.add(beak);
+    ducks.push({g: d, r, t0: a * 3});
+  });
+  animators.push((dt, t) => ducks.forEach(d => { d.g.position.y = SW + .02 + Math.sin(t * 1.3 + d.t0) * .02; d.g.rotation.y = d.r + Math.sin(t * .4 + d.t0) * .5; }));
+  // 밴드스탠드 (북쪽): 팔각 단 + 기둥 + 지붕, Peggy의 장미
+  const bs = word(group(98, SW, 21), "bandstand");
+  cyl(4.2, 4.4, .5, mat(0xf2ead8, {roughness: .8}), 0, .25, 0, 8, bs); cyl(3.8, 3.8, .05, mat(0xd9c9a0), 0, .53, 0, 8, bs);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; cyl(.09, .09,3.0, mat(0xf4f4f0), Math.cos(a) * 3.4, 2.0, Math.sin(a) * 3.4, 10, bs); }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 1.6, 8), mat(0x2f5d50, {roughness: .7})); roof.position.y = 4.3; roof.castShadow = true; bs.add(roof);
+  cyl(.2, .2, .1, mat(0xf4f4f0), 0, 3.55, 0, 8, bs);
+  circle(98, 21, 4.5);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, x = 98 + Math.cos(a) * 5.6, z = 21 + Math.sin(a) * 5.6;
+    sphere(.32, mat(0x3f7a3a, {flatShading: true}), x, SW + .3, z, scene, 8); sphere(.1, mat([0xd9223a, 0xf07090, 0xf2c94c][i % 3]), x + .15, SW + .55, z + .1, scene, 6); circle(x, z, .35); }
+  signBox([["Peggy's Roses", 40, 64]], 1.4, .34, 93, SW + .6, 26.5, [4, 5], "#f2ead8", "#7a2e1f");
+  // 벤치·가로등·쓰레기통 (Walt의 벤치는 연못 옆)
+  bench(102.2, 11.8, -1); bench(93, -8, 1); bench(103, -8, 1); bench(90, 6, 1); trashcan(105.6, -7.6); trashcan(88.2, 7.4);
+  [[92, -3.2, 1], [104, 3.2, -1], [86, -7, 1], [110, 3.2, -1]].forEach(([x, z, d]) => streetlight(x, z, d));
+  // Rufus (Walt의 바셋하운드): 꼬리를 흔든다 (word: dog)
+  {
+    const g = word(group(105.9, SW, 11.2), "dog"); g.rotation.y = -.6;
+    const brown = mat(0x8a5a3a, {roughness: .85}), cream = mat(0xf3eee6, {roughness: .85});
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .5, 6, 12), cream); body.rotation.z = Math.PI / 2; body.position.y = .3; body.castShadow = true; g.add(body);
+    sphere(.17, brown, 0, .3, 0, g, 10).scale.set(1, 1, 1.6);   // 등 갈색 얼룩
+    sphere(.15, brown, .4, .38, 0, g, 12); const snout = sphere(.09, cream, .54, .32, 0, g, 10); snout.scale.set(1.3, .8, 1);
+    sphere(.035, mat(0x1d1714), .64, .34, 0, g, 6);
+    [-1, 1].forEach(s => { const ear = box(.08, .3, .12, brown, .36, .3, s * .17, g); ear.rotation.z = .25; });
+    [[.25, .12], [.25, -.12], [-.25, .12], [-.25, -.12]].forEach(([a, b]) => cyl(.045, .05, .2, cream, a, .1, b, 8, g));
+    const tail = cyl(.03, .02, .3, cream, -.42, .4, 0, 6, g); tail.rotation.z = .9;
+    animators.push((dt, t) => { tail.rotation.x = Math.sin(t * 6) * .6; });
+    circle(105.9, 11.2, .45);
+  }
+  // Rosa의 푸드트럭 (Kenney 빨간 트럭 + 창구·차양·간판), word: foodtruck
+  {
+    const truck = word(placeModel("racing", "vehicle-truck-red", 84, -18.2, {scale: 1.75, ry: Math.PI / 2, y: 0}), "foodtruck");
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.3, 1.5), new THREE.MeshBasicMaterial({visible: false})); proxy.position.y = .65; truck.add(proxy);
+    rect(81.4, 86.6, -19.7, -16.5);
+    const counter = mat(0xf4f4f0, {roughness: .5});
+    box(3.4, 1.0, .5, mat(0xc0392b, {roughness: .5}), 84, SW + .5, -15.5); box(3.6, .08, .7, counter, 84, SW + 1.04, -15.5); rect(82.2, 85.8, -15.8, -15.2);
+    const awn = canvasTexture(256, 64, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "#f4ead8" : "#2f8a57"; g.fillRect(i * 16, 0, 16, h); } });
+    const aw = box(3.8, .06, 1.6, mat(0xffffff, {map: awn}), 84, SW + 2.55, -15.4); aw.rotation.x = .2;
+    [82.3, 85.7].forEach(x => cyl(.04, .04, 2.4, metal, x, SW + 1.3, -14.8, 8));
+    signBox([["ROSA'S TACOS", 50, 50], ["Tacos $3 · Burrito $8 · Horchata $3", 22, 100]], 3.2, .9, 84, SW + 3.2, -15.9, 4, "#c0392b", "#fff0a0");
+    [[83.2, 0xf2c94c], [84.8, 0x3fbf6a]].forEach(([x, c]) => cyl(.08, .08, .16, mat(c), x, SW + 1.16, -15.5, 10));   // 소스통
+    const spk = box(.3, .3, .2, mat(0x1d1d1d), 85.6, SW + 1.23, -15.4);
+    extra({shirt: 0xf4f4f0, hair: 0x1f1a17, skin: 0xc98e66, apron: true, hat: "cap", hat_color: 0x1f1f24}, 84.9, -17.2, 0);   // Luis (요리 중, 말하지 않음)
+    circle(84.9, -17.2, .35);
+  }
+  // 스케이트장 (남쪽 구석): 콘크리트 판, 네 칸 계단과 난간, 쿼터파이프, 보드 (word: skateboard)
+  {
+    const conc = mat(0xa9a9a3, {roughness: .95});
+    box(13, .06, 9, conc, 90, SW + .03, 23).castShadow = false;
+    for (let i = 0; i < 4; i++) box(3.0, .18 + i * .18, 1.0, conc, 86.5, SW + .09 + i * .09, 19.6 + i * .5);   // 계단 (북쪽이 높다)
+    rect(85, 88, 19.1, 21.7);
+    const rail = cyl(.03, .03, 2.6, metal, 88.2, SW + .95, 20.4, 8); rail.rotation.x = Math.PI / 2; rail.rotation.z = .25;
+    [19.3, 21.5].forEach(z => cyl(.03, .03, .8, metal, 88.2, SW + .5, z, 8));
+    const qp = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 4, 24, 1, false, 0, Math.PI / 2), conc); qp.rotation.z = Math.PI / 2; qp.rotation.y = Math.PI; qp.position.set(94.5, SW + 2.2, 26.2); qp.castShadow = true; scene.add(qp);
+    box(4, 2.2, .3, conc, 94.5, SW + 1.1, 27.3); rect(92.5, 96.5, 24, 27.5);
+    const sb = word(group(90.6, SW + .05, 25.6), "skateboard"); sb.rotation.y = .5;
+    box(.8, .04, .22, mat(0x6b3a1f, {roughness: .6}), 0, .08, 0, sb); [[-.28, .09], [.28, .09], [-.28, -.09], [.28, -.09]].forEach(([a, b]) => cyl(.035, .035, .04, mat(0xf2c94c), a, .035, b, 8, sb).rotation.x = Math.PI / 2);
+    circle(90.6, 25.6, .4);
+    box(.2, .2, .14, mat(0x1d1d1d), 93, SW + .16, 20.5);   // 작은 스피커
+  }
+  // 입구 표지, 공원 울타리(동·남·북 경계), 주차된 트럭
+  signBox([["MAPLE PARK", 60, 50], ["Est. 1921 · Dogs welcome", 26, 100]], 3.0, .9, 76.5, SW + 2.8, -5.6, 5, "#2f5d50", "#f2ead8");
+  [76.5].forEach(x => { cyl(.06, .06, 2.4, mat(0x4a3a2a), x - 1.3, SW + 1.2, -5.6, 8); cyl(.06, .06, 2.4, mat(0x4a3a2a), x + 1.3, SW + 1.2, -5.6, 8); });
+  const fence = mat(0x8a7a5a, {roughness: .8});
+  for (let z = P.z0; z <= P.z1; z += 2) box(.1, .9, .1, fence, P.x1, SW + .45, z); box(.06, .06, P.z1 - P.z0, fence, P.x1, SW + .8, 0); rect(P.x1 - .2, P.x1 + .2, P.z0 - 1, P.z1 + 1);
+  [P.z0, P.z1].forEach(z => { for (let x = P.x0; x <= P.x1; x += 2) box(.1, .9, .1, fence, x, SW + .45, z); box(P.x1 - P.x0, .06, .06, fence, (P.x0 + P.x1) / 2, SW + .8, z); rect(P.x0 - 1, P.x1 + 1, z - .2, z + .2); });
+  placeModel("racing", "vehicle-truck-green", 78, -9.5, {scale: 1.6, ry: Math.PI / 2 + .15, y: SW}); rect(75.6, 80.4, -10.9, -8.1);   // 공원 관리 트럭
+  placeModel("racing", "vehicle-motorcycle", 78.5, 8.6, {scale: 1.4, ry: -.4, y: SW}); rect(77, 80, 7.6, 9.6);
+  // 공원 너머 마을 (배경): Kenney 건물 줄 (동쪽), 멀리 있어 들어갈 수 없다
+  [["building-small-a", 128, -20], ["building-small-b", 128, -10], ["building-small-c", 128, 0], ["building-small-d", 128, 10], ["building-garage", 128, 20],
+   ["building-small-b", 136, -16], ["building-small-d", 136, -4], ["building-small-a", 136, 6], ["building-small-c", 136, 16],
+   ["building-small-c", 90, 38], ["building-small-a", 100, 38], ["building-small-d", 110, 38], ["building-small-b", 86, -38], ["building-small-d", 98, -38], ["building-small-a", 110, -38]]
+    .forEach(([n, x, z], i) => placeModel("city", n, x, z, {scale: 9, ry: Math.PI * (x > 125 ? .5 : z > 0 ? 1 : 0)}));
+  // 조깅하는 사람 (Kenney 캐릭터, walk 애니메이션): 분수 광장을 돈다
+  const jog = placeModel("platformer", "character", 98, 9.5, {scale: 1.5, anim: "walk"});
+  let ang = 0; animators.push(dt => { ang += dt * .22; jog.position.set(98 + Math.cos(ang) * 9.5, SW, Math.sin(ang) * 9.5); jog.rotation.y = -ang; });
+  // 구름 (Kenney cloud): 마을 위를 천천히 흐른다
+  const clouds = [[-60, 30, -40, 7], [-20, 34, 30, 9], [30, 31, -50, 8], [70, 36, 20, 10], [100, 32, -30, 7], [120, 35, 40, 9], [-90, 33, 10, 8]]
+    .map(([x, y, z, s]) => placeModel("platformer", "cloud", x, z, {scale: s, y}));
+  animators.push(dt => clouds.forEach(c => { c.position.x += dt * .6; if (c.position.x > 170) c.position.x = -110; }));
+}
+
 // 바닥 클릭용
-const clickPlane =new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({visible: false}));
+const clickPlane =new THREE.Mesh(new THREE.PlaneGeometry(360, 320), new THREE.MeshBasicMaterial({visible: false}));
 clickPlane.rotation.x = -Math.PI / 2; clickPlane.position.y = .05; scene.add(clickPlane);
 const targetRing = new THREE.Mesh(new THREE.RingGeometry(.18, .27, 24), new THREE.MeshBasicMaterial({color: 0xd1773c, transparent: true, opacity: .85}));
 targetRing.rotation.x = -Math.PI / 2; targetRing.visible = false; scene.add(targetRing);
@@ -1016,8 +1335,10 @@ targetRing.rotation.x = -Math.PI / 2; targetRing.visible = false; scene.add(targ
 // =====================================================================
 // 캐릭터
 // =====================================================================
-function makePerson({shirt, hair, skin = 0xf2d1b3, apron = false, pants = 0x3b3f4a}) {
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+// 외형: 색 + 액세서리 (2026-10-15, 사람마다 달라 보이게). hat: cap | cap_back · glasses · beard · hair_style: short | long | bun | bald · backpack · scale(키)
+function makePerson({shirt, hair, skin = 0xf2d1b3, apron = false, pants = 0x3b3f4a, hat = null, hat_color = 0xc0392b, glasses = false, beard = false,
+                     hair_style = "short", backpack = false, scale = 1}) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.scale.setScalar(scale);
   const shirtM = mat(shirt), skinM = mat(skin, {roughness: .6}), hairM = mat(hair, {roughness: .85}), pantsM = mat(pants);
   const parts = {};
   const legGeo = new THREE.CapsuleGeometry(.11, .26, 4, 10); legGeo.translate(0, -.2, 0);
@@ -1030,12 +1351,28 @@ function makePerson({shirt, hair, skin = 0xf2d1b3, apron = false, pants = 0x3b3f
   parts.armL = new THREE.Mesh(armGeo, shirtM); parts.armR = new THREE.Mesh(armGeo, shirtM);
   [parts.armL, parts.armR].forEach((a, i) => { a.position.set(i ? .34 : -.34, 1.0, 0); a.rotation.z = i ? .12 : -.12; a.castShadow = true; body.add(a);
     sphere(.075, skinM, 0, -.4, 0, a, 10); });
+  if (backpack) { box(.42, .55, .22, mat(0x3a6a3a, {roughness: .8}), 0, .9, -.34, body); box(.3, .18, .1, mat(0x2a4a2a), 0, .65, -.4, body); }
   const head = new THREE.Group(); head.position.y = 1.36; body.add(head);
   sphere(.34, skinM, 0, 0, 0, head, 24);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(.36, 24, 14, 0, Math.PI * 2, 0, Math.PI * .42), hairM);
-  cap.rotation.x = -.5; cap.position.set(0, .04, -.03); cap.castShadow = true; head.add(cap);
-  const back = new THREE.Mesh(new THREE.SphereGeometry(.355, 20, 12, Math.PI * .15, Math.PI * .7, Math.PI * .25, Math.PI * .5), hairM);
-  back.rotation.y = Math.PI; head.add(back);
+  if (hair_style !== "bald") {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.36, 24, 14, 0, Math.PI * 2, 0, Math.PI * .42), hairM);
+    cap.rotation.x = -.5; cap.position.set(0, .04, -.03); cap.castShadow = true; head.add(cap);
+    const back = new THREE.Mesh(new THREE.SphereGeometry(.355, 20, 12, Math.PI * .15, Math.PI * .7, Math.PI * .25, Math.PI * .5), hairM);
+    back.rotation.y = Math.PI; head.add(back);
+  }
+  if (hair_style === "long") { const l = sphere(.3, hairM, 0, -.22, -.16, head, 14); l.scale.set(1, 1.4, .7); }
+  if (hair_style === "bun") sphere(.14, hairM, 0, .24, -.27, head, 10);
+  if (beard) { const b = sphere(.27, hairM, 0, -.3, .1, head, 14); b.scale.set(1, .5, .9); }
+  if (glasses) {
+    const fr = new THREE.MeshStandardMaterial({color: 0x2b2b2b, roughness: .4});
+    [-.12, .12].forEach(x => { const r = new THREE.Mesh(new THREE.TorusGeometry(.085, .012, 6, 16), fr); r.position.set(x, -.02, .33); head.add(r); });
+    box(.06, .012, .012, fr, 0, -.02, .34, head); [-1, 1].forEach(s => box(.012, .012, .3, fr, s * .21, 0, .18, head));
+  }
+  if (hat) {   // 야구 모자 (cap: 챙 앞, cap_back: 거꾸로)
+    const capM = mat(hat_color, {roughness: .7});
+    const c = new THREE.Mesh(new THREE.SphereGeometry(.37, 20, 10, 0, Math.PI * 2, 0, Math.PI * .45), capM); c.position.set(0, .07, 0); c.castShadow = true; head.add(c);
+    box(.3, .025, .24, capM, 0, .13, (hat === "cap_back" ? -1 : 1) * .4, head);
+  }
   const eyeM = new THREE.MeshStandardMaterial({color: 0x1d1714, roughness: .3});
   [-.12, .12].forEach(x => { const e = sphere(.055, eyeM, x, -.02, .3, head, 12); e.scale.set(1, 1.25, .6); });
   [-.1, .14].forEach(x => sphere(.016, new THREE.MeshBasicMaterial({color: 0xffffff}), x, .01, .335, head, 6));
@@ -1066,9 +1403,9 @@ const me = {x: -8.6, z: 4.0, r: .33, dir: Math.PI / 2, moving: false, path: null
 
 // NPC: Emma(카페, AI), Alex(돌발 이벤트, AI)
 const NPC = {
-  emma: {look: {shirt: 0x2f6b55, hair: 0x6b3a1f, apron: true, skin: 0xf2d1b3}, x: 5.5, z: -16.3, rest: 0, reach: 3.0,
+  emma: {look: {shirt: 0x2f6b55, hair: 0x6b3a1f, apron: true, skin: 0xf2d1b3, hair_style: "long"}, x: 5.5, z: -16.3, rest: 0, reach: 3.0,
          approach: {x: 5.5, z: -13.7}, ai: true, color: "#2f6b55"},
-  alex: {look: {shirt: 0x3a7bd5, hair: 0x9a6a3a, skin: 0xe9c09a, pants: 0x4a4a52}, x: 0, z: 0, rest: 0, reach: 2.9, ai: true, hidden: true, color: "#3a7bd5"},
+  alex: {look: {shirt: 0x3a7bd5, hair: 0x9a6a3a, skin: 0xe9c09a, pants: 0x4a4a52, backpack: true}, x: 0, z: 0, rest: 0, reach: 2.9, ai: true, hidden: true, color: "#3a7bd5"},
 };
 function spawnNpc(id, n) {
   n.id = id; n.obj = makePerson(n.look); n.obj.userData.npcId = id; n.dir = n.rest;
@@ -1084,7 +1421,8 @@ const toColor = c => typeof c === "string" ? parseInt(c.replace("#", ""), 16) : 
 function spawnFromWorld(world) {
   for (const [id, w] of Object.entries(world.npcs)) {
     if (NPC[id] || !w.map) continue;
-    const m = w.map, look = Object.fromEntries(Object.entries(m.look || {}).map(([k, v]) => [k, k === "apron" ? v : toColor(v)]));
+    const COLOR_KEYS = ["shirt", "hair", "skin", "pants", "hat_color"];   // 나머지(apron·hat·glasses·beard·hair_style·scale)는 그대로
+    const m = w.map, look = Object.fromEntries(Object.entries(m.look || {}).map(([k, v]) => [k, COLOR_KEYS.includes(k) ? toColor(v) : v]));
     spawnNpc(id, {look, x: m.x, z: m.z, rest: m.rest || 0, reach: m.reach || 2.9, approach: m.approach, ai: true, color: m.color || "#557"});
   }
 }
@@ -1101,6 +1439,43 @@ const portalSigns = PORTAL_SIGNS.map(([text, x, y, z]) => {
 const S = {world: null, user: {vocab: [], conversations: [], events: {}, turns: 0, daily_turns: 0},
            seen: new Set(), playT: 0, lastTalkEnd: -99, talk: null, ttsOn: true};
 try { JSON.parse(localStorage.getItem("mvp_seen_" + UID) || "[]").forEach(k => S.seen.add(k)); } catch {}
+
+// ---------------------------------------------------------------- 환경설정 (2026-10-15): 난도 · NPC 말 번역 · 할 말 추천 · 자막 · 음성. 이 브라우저에 저장
+const SETTINGS_DEF = {
+  level: {title: "난도", desc: "NPC의 어휘·문장 길이·관용구와 말 속도가 달라져요. 'NPC별'은 사람마다 타고난 말투 그대로 (쉬움 ★ · 보통 ★★ · 어려움 ★★★). 다음 대화부터 적용돼요.",
+          options: [["auto", "NPC별 (기본)"], ["easy", "쉬움"], ["normal", "보통"], ["hard", "어려움"]]},
+  translate: {title: "NPC 말 번역", desc: "NPC가 한 말의 한국어 뜻. '버튼으로'는 말풍선의 🇰🇷를 누를 때만, '항상'은 매번 자동으로 (AI 호출이 한 번 더 들어가요).",
+              options: [["button", "버튼으로 (기본)"], ["auto", "항상 보기"], ["off", "끄기"]]},
+  suggest: {title: "할 말 추천", desc: "지금 상황에서 할 수 있는 말 2개. '자동'은 NPC가 말할 때마다 보여 줘요 (AI 호출이 한 번 더 들어가요).",
+            options: [["button", "💡 버튼으로 (기본)"], ["auto", "매번 자동"], ["off", "끄기"]]},
+  captions: {title: "NPC 말 글자", desc: "듣기 연습: 글자를 흐리게 두고, 듣고 나서 눌러서 봐요.",
+             options: [["show", "바로 보기 (기본)"], ["veil", "눌러서 보기"]]},
+  tts: {title: "NPC 음성", desc: "", options: [["on", "켜기"], ["off", "끄기"]]},
+};
+const SET = (() => { const d = Object.fromEntries(Object.entries(SETTINGS_DEF).map(([k, v]) => [k, v.options[0][0]]));
+  try { return {...d, ...JSON.parse(localStorage.getItem("mvp_settings") || "{}")}; } catch { return d; } })();
+function saveSettings() { try { localStorage.setItem("mvp_settings", JSON.stringify(SET)); } catch {} applySettings(); }
+function applySettings() {
+  S.ttsOn = SET.tts !== "off"; $("ttsBtn").textContent = S.ttsOn ? "🔊" : "🔈"; if (!S.ttsOn) stopSpeech();
+  $("hintBtn").style.display = SET.suggest === "off" ? "none" : "";
+}
+function renderSettings() {
+  const box = $("settingsBox");
+  let html = `<button class="x" title="닫기">✕</button><h2>⚙️ 환경설정</h2><div class="meta">이 브라우저에 저장돼요 · 난도는 다음 대화부터</div>`;
+  for (const [k, def] of Object.entries(SETTINGS_DEF)) {
+    html += `<div class="set"><h3>${def.title}</h3>${def.desc ? `<div class="d">${def.desc}</div>` : ""}<div class="opts">`
+      + def.options.map(([v, label]) => `<button class="sbtn ${SET[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}">${label}</button>`).join("") + `</div></div>`;
+  }
+  html += `<div class="foot">난도는 사람마다 다르게 두는 편이 자연스러워요: 📒 학습 기록 → 마을 사람들에서 각 사람의 난도와 자주 쓰는 표현을 볼 수 있어요.</div>`;
+  box.innerHTML = html;
+  box.querySelector(".x").onclick = closeModals;
+  box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    SET[b.dataset.k] = b.dataset.v; saveSettings(); renderSettings();
+    if (b.dataset.k === "level" && S.talk) toast("난도는 다음 대화부터 적용돼요.");
+  });
+}
+$("openSettings").onclick = () => { $("settings").classList.add("show"); renderSettings(); };
+const LEVEL_STARS = l => "★".repeat(l) + "☆".repeat(3 - l);
 const saved = en => S.user.vocab.some(v => v.en.toLowerCase() === en.toLowerCase());
 
 // =====================================================================
@@ -1246,8 +1621,8 @@ function alexReady() {
   return qp.get("event") === "alex" || S.user.events.cafe_order || S.playT > 150;
 }
 function spawnAlex() {
-  const n = NPC.alex, sideZ = me.z < 0 ? -4.7 : 4.7;
-  const sx = clamp(me.x + (me.x > 0 ? -9 : 9), -66, 66);
+  const n = NPC.alex, inPark = me.x > PARK_X, sideZ = inPark ? me.z : me.z < 0 ? -4.7 : 4.7;   // 공원에서는 같은 높이의 잔디에서 다가온다
+  const sx = clamp(me.x + (me.x > 0 ? -9 : 9), -66, 118);
   n.obj.position.set(sx, SW, sideZ); n.obj.visible = true; alex.state = "approach";
 }
 function updateAlex(dt) {
@@ -1313,7 +1688,7 @@ function frame() {
     n.ui.marker.visible = vis && !n.ui.prompt.visible && !n.ui.bubble.visible && id !== "alex";
     const mk = n.ui.marker.element.firstChild;
     mk.className = done ? "marker done" : "marker"; mk.textContent = done ? "✓" : "!";
-    if (!n.tagged && S.world) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}</small>`; n.tagged = true; }
+    if (!n.tagged && S.world) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}${w.level ? " · " + LEVEL_STARS(w.level) : ""}</small>`; n.tagged = true; }
   }
   const inTown = areaOf(me.x, me.z) === "town";
   for (const s of portalSigns) s.obj.visible = !S.talk && inTown && Math.hypot(s.x - me.x, s.z - me.z) < 22;
@@ -1443,6 +1818,7 @@ addEventListener("keydown", e => {
   if (e.key === " ") { e.preventDefault(); const id = nearestNpc(); if (id) interact(id); }
   if (e.code === "KeyB") openBook();
   if (e.code === "KeyT") foldHud();
+  if (e.code === "KeyO") $("openSettings").onclick();
   if (e.key.startsWith("Arrow")) e.preventDefault();
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
@@ -1510,7 +1886,9 @@ function speakBrowser(text, who, queue = false) {
   if (!queue) { speechSynthesis.cancel(); voice.pending = 0; }
   const u = new SpeechSynthesisUtterance(text);
   const kind = who === "model" ? "female" : (S.world?.npcs[who]?.voice || "female");
-  u.lang = "en-US"; u.rate = who === "model" ? .9 : .97; u.pitch = who === "alex" ? 1.05 : 1;
+  // 말 속도: NPC 타고난 속도 × 이 대화의 난도 (서버 Kokoro와 같은 규칙)
+  const sp = who === "model" ? .9 : .97 * (S.talk?.id === who && S.talk.ttsSpeed ? S.talk.ttsSpeed : (S.world?.npcs[who]?.tts_speed || 1));
+  u.lang = "en-US"; u.rate = clamp(sp, .6, 1.4); u.pitch = who === "alex" ? 1.05 : who === "tyler" ? 1.08 : who === "walt" ? .9 : 1;
   const v = pickVoice(kind); if (v) u.voice = v;
   if (who !== "model") { voice.npc = who; voice.pending++; u.onend = u.onerror = () => { if (--voice.pending <= 0) { voice.pending = 0; voice.npc = null; } }; }
   speechSynthesis.speak(u);
@@ -1518,7 +1896,7 @@ function speakBrowser(text, who, queue = false) {
 // 말이 끝날 때까지 기다림. 브라우저 TTS는 끝 신호가 안 오기도 해서 문장 길이로 상한을 둔다 (Kokoro는 끝을 정확히 알지만 합성 시간만큼 여유)
 const speechDone = (text = "") => new Promise(res => { const t0 = performance.now(), cap = (1500 + 420 * text.split(/\s+/).length) * (useKokoro() ? 1.6 : 1);
   const iv = setInterval(() => { if (!speaking() || performance.now() - t0 > cap) { clearInterval(iv); res(); } }, 150); });
-$("ttsBtn").onclick = () => { S.ttsOn = !S.ttsOn; $("ttsBtn").textContent = S.ttsOn ? "🔊" : "🔈"; if (!S.ttsOn) stopSpeech(); };
+$("ttsBtn").onclick = () => { SET.tts = S.ttsOn ? "off" : "on"; saveSettings(); };
 function bubble(id, text, ms = 3500) { const n = NPC[id]; n.ui.bubble.element.firstChild.textContent = text; n.bubbleUntil = performance.now() + Math.max(ms, text.length * 80); }
 
 // =====================================================================
@@ -1559,7 +1937,7 @@ async function openTalk(id) {
   S.opening = true;
   me.path = null; Object.keys(keys).forEach(k => keys[k] = false); hideTip(); $("card").style.display = "none";
   let r;
-  try { r = await api("/api/talk/start", {npc: id}); }
+  try { r = await api("/api/talk/start", {npc: id, level: SET.level}); }   // level: 환경설정 난도 (auto면 NPC 타고난 난도)
   catch (e) {
     S.opening = false;
     if (e.status === 429) {
@@ -1570,23 +1948,43 @@ async function openTalk(id) {
   }
   S.opening = false;
   const w = S.world.npcs[id];
-  S.talk = {id, conv: r.conv_id, said: 0, busy: false, ended: false, t0: performance.now()};
+  S.talk = {id, conv: r.conv_id, said: 0, busy: false, ended: false, t0: performance.now(), level: r.level, ttsSpeed: r.tts_speed};
   document.body.classList.add("talking");
   $("tAvatar").style.background = NPC[id].color; $("tAvatar").textContent = w.name[0];
-  $("tName").innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}${r.remembered ? " · 나를 기억해요" : ""}</small>`;
+  $("tName").innerHTML = `${esc(w.name)}<span class="lvl l${r.level}" title="이 대화의 난도">${esc(r.level_ko)}</span><small>${esc(w.title_ko)}${r.remembered ? " · 나를 기억해요" : ""}</small>`;
   $("goalScenario").textContent = r.title_ko; $("goalText").textContent = r.goal_ko;
   $("dlog").innerHTML = ""; $("hintbox").classList.remove("show"); $("timing").textContent = "";
   setMicText(); $("text").value = "";
   addNpcLine(r.greeting);
   speak(r.greeting, id);
+  afterNpcLine();
   S.user.turns = r.turns; renderHud();
 }
 function addNpcLine(text) {
   $("dlog").querySelectorAll(".ln.npc.last").forEach(e => e.classList.remove("last"));
-  const el = div("ln npc last"); const span = document.createElement("span"); span.textContent = text; el.appendChild(span);
+  const el = div("ln npc last"); const span = document.createElement("span"); span.className = "t"; span.textContent = text; el.appendChild(span);
+  if (SET.captions === "veil" && S.ttsOn) { span.classList.add("veil"); span.title = "눌러서 글자 보기"; span.onclick = () => span.classList.remove("veil"); }   // 듣기 연습
   const b = document.createElement("button"); b.className = "say"; b.textContent = "🔊"; b.title = "다시 듣기"; b.type = "button";
   b.onclick = () => speak(span.textContent, S.talk?.id || "model"); el.appendChild(b);
+  if (SET.translate !== "off") {   // 🇰🇷: 이 말의 한국어 뜻 (버튼으로 / 항상)
+    const t = document.createElement("button"); t.className = "say tr"; t.textContent = "🇰🇷"; t.title = "한국어 뜻 보기"; t.type = "button";
+    t.onclick = () => translateLine(el, span, t); el.appendChild(t);
+  }
   $("dlog").appendChild(el); scrollLog(); return span;
+}
+async function translateLine(el, span, btn) {   // NPC 말 번역: 같은 문장은 서버가 기억해 다시 부르지 않음
+  const T = S.talk; if (!T || !span.textContent.trim()) return;
+  const old = el.nextElementSibling?.classList.contains("ko-line") ? el.nextElementSibling : null;
+  if (old) { old.remove(); btn?.classList.remove("on"); return; }   // 다시 누르면 접기
+  const ko = div("ko-line", `<span class="lab">🇰🇷 뜻</span>…`); el.after(ko); scrollLog();
+  try { const r = await api("/api/talk/npc_ko", {conv_id: T.conv, text: span.textContent}); if (S.talk !== T) return; ko.innerHTML = `<span class="lab">🇰🇷 뜻</span>${esc(r.ko)}`; btn?.classList.add("on"); scrollLog(); }
+  catch (e) { ko.innerHTML = `<span class="lab">🇰🇷 뜻</span><span style="color:var(--err)">번역을 받지 못했어요: ${esc(e.message)}</span>`; }
+}
+function afterNpcLine() {   // NPC가 말을 마친 뒤: 환경설정에 따라 번역·할 말 추천을 자동으로
+  const T = S.talk; if (!T || T.ended) return;
+  const last = $("dlog").querySelector(".ln.npc.last");
+  if (SET.translate === "auto" && last) translateLine(last, last.querySelector(".t"), last.querySelector(".say.tr"));
+  if (SET.suggest === "auto") fetchHint();
 }
 function addLine(cls, html) { const el = div(cls, html); $("dlog").appendChild(el); scrollLog(); return el; }
 const scrollLog = () => { $("dlog").scrollTop = $("dlog").scrollHeight; };
@@ -1681,6 +2079,7 @@ async function sendText(text) {
   } finally {
     T.busy = false; $("send").disabled = false; setMicText();
   }
+  if (!terminal && S.talk === T && span) afterNpcLine();   // busy가 풀린 뒤에 (환경설정의 자동 번역·추천)
   if (terminal && S.talk === T) {   // 사건이 끝났으면 NPC 말이 끝난 뒤 자동으로 마무리
     T.ended = true; $("mic").disabled = true;
     await speechDone(span?.textContent || ""); await new Promise(r => setTimeout(r, 700));
@@ -1696,8 +2095,12 @@ function renderTiming() {
 let eventTimer = null;
 function showEvent(text) { const e = $("event"); e.textContent = text; e.classList.add("show"); clearTimeout(eventTimer); eventTimer = setTimeout(() => e.classList.remove("show"), 3200); }
 
-$("hintBtn").onclick = async () => {
-  const T = S.talk; if (!T || T.busy) return;
+$("hintBtn").onclick = () => fetchHint();
+$("whoBtn").onclick = () => { const T = S.talk; if (!T) return; const w = S.world.npcs[T.id];
+  toast(`${w.name} · ${w.age}세 · ${w.from}\n${w.intro_ko}\n난도 ${LEVEL_STARS(w.level)} (${w.level_ko}) · 자주 쓰는 표현은 📒 학습 기록 → 마을 사람들`, 9000); };
+async function fetchHint() {
+  const T = S.talk; if (!T || T.busy || T.ended || SET.suggest === "off") return;
+  if (T.hintBusy) return; T.hintBusy = true;
   const box = $("hintbox"); box.classList.add("show");
   $("hintChips").innerHTML = '<span class="kws">💭 지금 상황에 맞는 말을 고르는 중…</span>'; $("hintKws").innerHTML = "";
   try {
@@ -1719,7 +2122,8 @@ $("hintBtn").onclick = async () => {
     });
     $("timing").textContent = `힌트 ${h.latency_s.toFixed(1)}s`;
   } catch (e) { $("hintChips").innerHTML = `<div class="err">힌트를 받지 못했어요: ${esc(e.message)}</div>`; }
-};
+  finally { T.hintBusy = false; }
+}
 $("endBtn").onclick = () => endTalk();
 
 async function endTalk() {
@@ -1836,8 +2240,21 @@ function renderBook() {
   let html = `<button class="x" title="닫기">✕</button><h2>📒 학습 기록</h2>
     <div class="meta">사물·대화에서 저장한 표현과 지난 대화 피드백 (다시 열 때 AI를 다시 부르지 않아요)</div>
     <div class="tabs"><button data-tab="vocab" class="${bookTab === "vocab" ? "on" : ""}">단어장 ${u.vocab.length}</button>
-    <button data-tab="convs" class="${bookTab === "convs" ? "on" : ""}">지난 대화 ${u.conversations.length}</button></div>`;
-  if (bookTab === "vocab") {
+    <button data-tab="convs" class="${bookTab === "convs" ? "on" : ""}">지난 대화 ${u.conversations.length}</button>
+    <button data-tab="people" class="${bookTab === "people" ? "on" : ""}">마을 사람들 ${Object.keys(S.world?.npcs || {}).length}</button></div>`;
+  if (bookTab === "people") {   // 2026-10-15: 누구와 어떤 말투로 이야기할지 고르게 (난도·소개·자주 쓰는 표현)
+    const met = u.npc_memory || {};
+    html += `<div class="meta" style="margin:6px 0 2px">난도는 그 사람이 타고난 말투예요 (⚙️ 설정에서 전체를 바꿀 수 있어요). 이름을 누르면 자주 쓰는 표현을 보고 ☆로 저장할 수 있어요.</div>`;
+    html += Object.entries(S.world.npcs).sort((a, b) => a[1].level - b[1].level).map(([id, w]) => {
+      const sc = S.world.scenarios[w.scenario], v = met[id]?.visits || 0;
+      return `<div class="person" data-person="${esc(id)}"><div class="av" style="background:${esc(NPC[id]?.color || "#557")}">${esc(w.name[0])}</div><div class="main">
+        <div class="nm">${esc(w.name)}<span class="lvl l${w.level}">${LEVEL_STARS(w.level)} ${esc(w.level_ko)}</span><small>${esc(w.title_ko)} · ${w.age}세 · ${esc(w.from)}${v ? ` · ${v}번 대화함` : ""}</small></div>
+        <div class="intro">${esc(w.intro_ko)}</div>
+        <div class="where">${sc?.todo ? "📍 " + esc(sc.todo.hint) : id === "alex" ? "📍 거리를 걷다 보면 다가와요" : ""}</div>
+        <div class="ph">${(w.phrases || []).map(p => `<button class="kw ${saved(p.en) ? "on" : ""}" data-ph="${esc(p.en)}" data-ko="${esc(p.ko)}" data-who="${esc(w.name)}" title="눌러서 단어장에 저장">${saved(p.en) ? "⭐" : "☆"} ${esc(p.en)}<small>${esc(p.ko)}</small></button>`).join("")}</div>
+      </div></div>`;
+    }).join("");
+  } else if (bookTab === "vocab") {
     html += u.vocab.length ? u.vocab.slice().reverse().map((v, i) => `<div class="item"><div class="main"><div class="en">${esc(v.en)} <span class="ko2">${esc(v.ko)}</span></div>
       ${v.ex ? `<div class="ko2">${esc(v.ex)}</div>` : ""}<div class="src">${esc(v.source)}</div></div>
       <button class="sbtn" data-say="${esc(v.en)}">🔊</button><button class="sbtn" data-del="${esc(v.en)}" title="삭제">✕</button></div>`).join("")
@@ -1854,6 +2271,9 @@ function renderBook() {
   box.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { bookTab = b.dataset.tab; renderBook(); });
   box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say, "model"));
   box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { await toggleVocab({en: b.dataset.del}); renderBook(); });
+  box.querySelectorAll("[data-person] .nm, [data-person] .intro").forEach(el => el.onclick = () => el.closest(".person").classList.toggle("open"));
+  box.querySelectorAll("[data-ph]").forEach(b => b.onclick = async e => { e.stopPropagation();
+    const on = await toggleVocab({en: b.dataset.ph, ko: b.dataset.ko, source: `${b.dataset.who}가 자주 쓰는 표현`}); b.classList.toggle("on", !!on); b.firstChild.textContent = (on ? "⭐ " : "☆ ") + b.dataset.ph; speak(b.dataset.ph, "model"); });
   box.querySelectorAll("[data-conv]").forEach(b => b.onclick = async () => {
     try { const r = await api("/api/conversation?id=" + encodeURIComponent(b.dataset.conv)); closeModals(); openFeedback(r); }
     catch (e) { toast("불러오지 못했어요: " + e.message); }
@@ -1911,8 +2331,10 @@ try {
   spawnFromWorld(S.world);
   await refreshUser();
   for (const [id, n] of Object.entries(NPC)) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}</small>`; }
-  const tp = qp.get("at");   // 확인용: ?at=cafe 면 카페 카운터 앞에서 시작
+  applySettings();
+  const tp = qp.get("at");   // 확인용: ?at=cafe 면 카페 카운터 앞에서 시작 · ?at=park 공원 입구
   if (tp === "cafe") Object.assign(me, {x: 5.5, z: -13.5, dir: Math.PI}), cam.yaw = 0;
+  if (tp === "park") Object.assign(me, {x: 80, z: 0, dir: Math.PI / 2}), cam.yaw = -Math.PI / 2;
   if (AREAS[tp]) teleport(AREAS[tp].spawn);
   if (AREAS[tp?.replace(/_out$/, "")] && tp.endsWith("_out")) teleport({...AREAS[tp.slice(0, -4)].out, dir: AREAS[tp.slice(0, -4)].out.dir + Math.PI});   // 확인용: 입구를 바라보며 시작
   if (qp.has("debug")) window.dbg = {me, cam, camera, camBlockers, AREAS, areaOf, player, step, keys, blocked, solids, goTo, NPC};   // 확인용

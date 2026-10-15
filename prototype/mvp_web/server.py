@@ -80,6 +80,23 @@ PLACES = HERE / "places"
 # 장소는 코드가 아니라 데이터(places/*.json)다. 새 장소 = 파일 하나 (2026-10-14, 오픈월드 확장 대비).
 # 규칙 엔진은 세 가지: purchase(고르기 → (선택지) → 결제, 카페·약국) / simple(상태·의도별 규칙표, 길 묻는 행인·지하철 사건)
 # / social(정해진 단계 없는 잡담: 이번 말로 해낸 대화 목표를 쌓아 일정 개수면 성공, 경기장 옆자리·바) — 2026-10-14 대화 종류 실험
+# 난도 (2026-10-15): NPC마다 타고난 말투 난도(persona.level)가 있고, 학습자가 환경설정에서 전체 난도를 고를 수 있다.
+# 난도는 NPC의 어휘·문장 길이·관용구 사용과 음성 속도를 바꾼다. 판정·무례 분류는 영향 없음.
+LEVELS = {1: "easy", 2: "normal", 3: "hard"}
+LEVEL_KO = {1: "쉬움", 2: "보통", 3: "어려움"}
+LEVEL_SPEED = {1: 0.85, 2: 1.0, 3: 1.06}   # persona.tts_speed에 곱한다
+LEVEL_RULES = {
+    1: ("Speak the way you would to a nervous beginner: slowly, clearly, with simple everyday words. One sentence, two at most, "
+        "each under 14 words. No slang or idioms, except one of your own signature expressions now and then. "
+        "Still sound like yourself through your warmth, humor, and what you choose to talk about."),
+    2: ("Speak natural everyday American English: contractions, common idioms, and your own expressions. "
+        "One or two sentences, under 25 words in total. Skip the heavy slang."),
+    3: ("Talk exactly the way you really talk, at full speed: your slang, idioms, phrasal verbs, regional expressions, running jokes. "
+        "Two or three sentences, under 45 words. Do not slow down or simplify for them. "
+        "If they clearly did not understand, rephrase it the way a friend would, still in your own voice."),
+}
+LEVEL_MAX_TOKENS = {1: 90, 2: 120, 3: 170}
+PERSONA_TEXT = ("intro_ko", "from", "job", "personality", "speech", "today")
 PURCHASE_ACTIONS = {"order", "unavailable", "clarify", "option", "pay", "cannot_pay", "reset", "leave", "chat"}
 PURCHASE_NOTES = {"order_set", "order_changed", "clarify_order", "clarify", "unavailable", "paid", "cannot_pay", "reset", "leave"}
 SOCIAL_NOTES = {"chat", "clarify", "goodbye_done", "goodbye_early"}
@@ -93,6 +110,15 @@ def check_place(path: Path, npc: dict, sc: dict):
             raise ValueError(f"{path.name}: {msg}")
     for k in ("id", "name", "title_ko", "role", "facts", "scene", "tts_voice"):
         need(npc.get(k), f"npc.{k} 없음")
+    # 인격(persona): NPC마다 다른 사람이 되게 (2026-10-15). 지시문·화면·난도가 모두 여기서 나온다
+    ps = npc.get("persona") or {}
+    need(ps, "npc.persona 없음")
+    for k in PERSONA_TEXT:
+        need(isinstance(ps.get(k), str) and ps[k].strip(), f"npc.persona.{k} 없음")
+    need(ps.get("level") in LEVELS, f"npc.persona.level은 {sorted(LEVELS)} 중 하나")
+    need(isinstance(ps.get("quirks"), list) and ps["quirks"], "npc.persona.quirks: 버릇 목록")
+    need(isinstance(ps.get("phrases"), list) and all({"en", "ko"} <= set(x) for x in ps["phrases"]), "npc.persona.phrases: [{en, ko}] 자주 쓰는 표현")
+    need(isinstance(ps.get("age"), int), "npc.persona.age: 숫자")
     for k in ("id", "type", "title_ko", "start", "success", "outcome_ko", "states", "greetings"):
         need(k in sc, f"scenario.{k} 없음")
     need(sc["start"] in sc["states"], "start 상태가 states에 없음")
@@ -143,6 +169,21 @@ def load_places() -> tuple[dict, dict]:
 
 
 NPCS, SCENARIOS = load_places()
+
+
+def resolve_level(npc_id: str, want) -> int:
+    """학습자가 고른 난도("easy"/"normal"/"hard"/1~3)가 있으면 그것, 없거나 "auto"면 NPC의 타고난 난도."""
+    if isinstance(want, int) and want in LEVELS:
+        return want
+    by_name = {v: k for k, v in LEVELS.items()}
+    if isinstance(want, str) and want in by_name:
+        return by_name[want]
+    return NPCS[npc_id]["persona"]["level"]
+
+
+def tts_speed(npc_id: str, level: int | None = None) -> float:
+    ps = NPCS[npc_id]["persona"]
+    return round(float(ps.get("tts_speed", 1.0)) * LEVEL_SPEED[level or ps["level"]], 2)
 
 
 def order_total(sc: dict, order: list[dict]) -> int:
@@ -413,20 +454,49 @@ def stt(audio: bytes, mime: str) -> dict:
 
 
 # ---------- 프롬프트 ----------
-def npc_system(n: dict, memory: str, note: str) -> str:
+def persona_block(n: dict) -> str:
+    """NPC 지시문의 '너는 누구인가' 부분. 장소 파일의 persona를 그대로 펼친다 (모델이 지어내지 않게 사실만)."""
+    p = n["persona"]
+    lines = [f"- {p['age']} years old ({p.get('pronouns', 'they/them')}), from {p['from']}." + (f" You live {p['lives']}." if p.get("lives") else ""),
+             f"- Work: {p['job']}"]
+    if p.get("background"):
+        lines.append(f"- Background: {p['background']}")
+    lines.append(f"- Personality: {p['personality']}")
+    lines.append("- Habits and quirks: " + " / ".join(p["quirks"]))
+    if p.get("likes"):
+        lines.append("- You like: " + ", ".join(p["likes"]) + (". You dislike: " + ", ".join(p["dislikes"]) if p.get("dislikes") else ""))
+    if p.get("people"):
+        lines.append(f"- People you know: {p['people']}")
+    lines.append(f"- On your mind today: {p['today']}")
+    if p.get("secret"):
+        lines.append(f"- Private (share only if they are kind and ask about it; never volunteer it): {p['secret']}")
+    return "\n".join(lines)
+
+
+def npc_system(n: dict, memory: str, note: str, level: int = 2) -> str:
+    p = n["persona"]
+    phrases = ", ".join(f"\"{x['en']}\"" for x in p["phrases"])
     return f"""You are {n['name']}, {n['role']}
 Place: {TOWN} {n['scene']}
-What you know: {n['facts']}{chr(10) + memory if memory else ''}
 
-You are talking with a Korean person practicing English (CEFR A2-B1). Their words come from speech recognition and may be broken English, Korean, or a mix.
+WHO YOU ARE
+{persona_block(n)}
+What you know about this place: {n['facts']}{chr(10) + memory if memory else ''}
+
+HOW YOU TALK
+{p['speech']}
+Expressions you often use (naturally, not all at once): {phrases}
+Level for this conversation: {LEVEL_RULES[level]}
+
+You are talking with a Korean person practicing English. Their words come from speech recognition and may be broken English, Korean, or a mix.
 Understand Korean too (including slang and insults), but always reply in English.
 
 How to reply:
-- Answer what they just said, like a real person here. 1-2 short, simple sentences (max 25 words).
-- If their English has mistakes or Korean words, understand the meaning and naturally use the correct English words in your reply. Never explain grammar.
+- Answer what they just said, like the real person you are. Stay in character in every line; your personality shows in what you notice, joke about, and ask.
+- If their English has mistakes or Korean words, understand the meaning and naturally use the correct English words in your reply. Never explain grammar or vocabulary.
 - If they ask about something your facts don't cover, answer like a real person in your job would, with small realistic details. Never invent menu items, prices, discounts, or free things.
 - Never repeat a sentence you already said. Do not push them to order in every reply.
-- Stay in character. Never mention English lessons, practice, or that you are an AI.
+- Never mention English lessons, practice, difficulty levels, or that you are an AI.
 - Plain spoken words only: no emojis, lists, or stage directions.
 
 IMPORTANT for your next reply: {note or 'Just reply naturally.'}"""
@@ -568,7 +638,9 @@ def hint(conv: dict) -> dict:
     st = SCENARIOS[conv["scenario"]]["states"].get(conv["state"])
     goal = st["goal_en"] if st else "say goodbye politely"
     convo = "\n".join(f"{'Learner' if h['who'] == 'me' else 'Partner'}: {h.get('english') or h['text']}" for h in conv["history"][-6:])
-    user = f"Place: {n['scene']}\nPartner: {n['name']}, {n['role']}\n\nConversation so far:\n{convo}\n\nGoal for the learner's next line: {goal}"
+    lv = {1: "very simple (CEFR A1-A2), short", 2: "simple and natural (CEFR A2-B1)", 3: "natural, can use a common idiom (CEFR B1-B2)"}[conv.get("level", 2)]
+    user = (f"Place: {n['scene']}\nPartner: {n['name']}, {n['role']}\n\nConversation so far:\n{convo}\n\n"
+            f"Goal for the learner's next line: {goal}\nKeep the sentences {lv}.")
     out, latency = chat(MODELS["hint"], [{"role": "system", "content": HINT_SYSTEM}, {"role": "user", "content": user}], 0.3, 300, HINT_SCHEMA)
     res = json.loads(out)
     return {"say_this": res["say_this"][:2], "keywords": res["keywords"][:3], "latency_s": latency}
@@ -622,6 +694,24 @@ def feedback(conv: dict, outcome_ko: str) -> dict:
 
 def last_npc(conv: dict) -> str:
     return next((h["text"] for h in reversed(conv["history"]) if h["who"] == "npc"), "(none)")
+
+
+NPC_KO_SYSTEM = """You translate one line said by a character in an English role-play into natural Korean for a Korean learner.
+Keep the character's tone (casual, slangy, warm, grumpy...) in Korean: friendly service workers use 해요체, a teenager or a close-feeling friend may use 반말.
+Translate idioms by meaning, and when the line has a slang word or idiom a learner would not know, add it in parentheses once, e.g. "완전 멋지다 (fire = 끝내준다)". Keep it short. Output only the Korean."""
+
+
+def translate_npc(conv: dict, text: str) -> dict:
+    """NPC가 한 말을 한국어로 (환경설정 '번역'). 같은 대화 안에서는 같은 문장을 다시 부르지 않는다."""
+    cache = conv.setdefault("ko_cache", {})
+    if text in cache:
+        return {"ko": cache[text], "latency_s": 0, "cache": True}
+    n = NPCS[conv["npc"]]
+    user = f"Character: {n['name']}, {n['role']}\nHow they talk: {n['persona']['speech']}\nLine: {text}"
+    out, latency = chat(MODELS["translate"], [{"role": "system", "content": NPC_KO_SYSTEM}, {"role": "user", "content": user}], 0.0, 200, timeout=TURN_TIMEOUT)
+    ko = out.strip().strip('"')
+    cache[text] = ko
+    return {"ko": ko, "latency_s": latency}
 
 
 # ---------- NPC 기억 카드 ----------
@@ -711,12 +801,12 @@ def greeting(u: dict, npc_id: str) -> str:
 
 
 def npc_stream(conv: dict, user_text: str, note: str, memory: str):
-    n = NPCS[conv["npc"]]
-    msgs = [{"role": "system", "content": npc_system(n, memory, note)}]
+    n, level = NPCS[conv["npc"]], conv.get("level", 2)
+    msgs = [{"role": "system", "content": npc_system(n, memory, note, level)}]
     for h in conv["history"][-12:]:
         msgs.append({"role": "assistant" if h["who"] == "npc" else "user", "content": h["text"]})
     msgs.append({"role": "user", "content": user_text})
-    body = {"model": MODELS["npc"], "temperature": 0.6, "max_tokens": 120, "stream": True, "messages": msgs}
+    body = {"model": MODELS["npc"], "temperature": 0.7, "max_tokens": LEVEL_MAX_TOKENS[level], "stream": True, "messages": msgs}
     t, first, full = time.perf_counter(), None, ""
     with open_api(body, TURN_TIMEOUT) as r:
         for raw in r:
@@ -743,10 +833,10 @@ def npc_stream(conv: dict, user_text: str, note: str, memory: str):
                    "latency_s": round(time.perf_counter() - t, 2)}
 
 
-def new_conv(u: dict, uid: str, npc_id: str) -> dict:
+def new_conv(u: dict, uid: str, npc_id: str, level=None) -> dict:
     sc = NPCS[npc_id]["scenario"]
     conv = {"id": secrets.token_hex(6), "uid": uid, "npc": npc_id, "scenario": sc, "state": SCENARIOS[sc]["start"],
-            "slots": {}, "success": False, "history": [], "started": now(), "timings": []}
+            "slots": {}, "success": False, "history": [], "started": now(), "timings": [], "level": resolve_level(npc_id, level)}
     conv["history"].append({"who": "npc", "text": greeting(u, npc_id)})
     return conv
 
@@ -883,9 +973,15 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             if self.path == "/api/world":
                 # 화면은 장소 파일의 지도 위치(map)로 NPC를 세우고, 할 일(todo)·완료 표시(event_key)를 그린다
-                return self._json(200, {"npcs": {k: {kk: v.get(kk) for kk in ("name", "title_ko", "voice", "scenario", "map")} for k, v in NPCS.items()},
+                # persona 중 화면에 보여 줄 것만: 소개·난도·자주 쓰는 표현 (성격·비밀·오늘 일은 대화로 알아 가는 것)
+                npcs = {k: {kk: v.get(kk) for kk in ("name", "title_ko", "voice", "scenario", "map")}
+                        | {"intro_ko": v["persona"]["intro_ko"], "level": v["persona"]["level"], "level_ko": LEVEL_KO[v["persona"]["level"]],
+                           "age": v["persona"]["age"], "from": v["persona"]["from"], "phrases": v["persona"]["phrases"], "tts_speed": v["persona"].get("tts_speed", 1.0)}
+                        for k, v in NPCS.items()}
+                return self._json(200, {"npcs": npcs,
                                         "scenarios": {k: {"title_ko": v["title_ko"], "type": v["type"], "event_key": v.get("event_key", k),
                                                           "todo": v.get("todo")} for k, v in SCENARIOS.items()},
+                                        "levels": LEVEL_KO, "level_speed": LEVEL_SPEED,
                                         "daily_turns": DAILY_TURNS, "models": MODELS, "tts": "kokoro" if tts_available() else "browser"})
             if self.path == "/api/me":
                 u = load_user(self._uid())
@@ -934,6 +1030,15 @@ class Handler(SimpleHTTPRequestHandler):
                 count_call(uid, "hint")
                 log("hint", conv, **res)
                 return self._json(200, res)
+            if self.path == "/api/talk/npc_ko":   # 환경설정 'NPC 말 번역': 버튼으로 또는 매번 자동 (화면이 정함)
+                text = str(req.get("text", "")).strip()[:400]
+                if not text:
+                    return self._json(400, {"error": "빈 문장"})
+                res = translate_npc(conv, text)
+                if not res.get("cache"):
+                    count_call(uid, "npc_ko")
+                    log("npc_ko", conv, text=text[:120], ko=res["ko"][:120], latency_s=res["latency_s"])
+                return self._json(200, res)
             if self.path == "/api/talk/end":
                 return self._end(uid, conv)
             return self._json(404, {"error": "not found"})
@@ -964,8 +1069,12 @@ class Handler(SimpleHTTPRequestHandler):
         text, who = str(req.get("text", "")).strip()[:400], str(req.get("who", ""))
         if not text:
             return self._json(400, {"error": "빈 문장"})
+        conv = CONVS.get(str(req.get("conv_id")))
+        conv = conv if conv and conv["uid"] == uid else None
         voice = NPCS[who]["tts_voice"] if who in NPCS else "af_heart"
-        body = json.dumps({"text": text, "voice": voice, "speed": 0.9 if who == "model" else 1.0}).encode("utf-8")
+        # 말 속도: NPC 타고난 속도(persona.tts_speed) × 이 대화의 난도 (쉬움은 느리게, 어려움은 조금 빠르게)
+        speed = 0.9 if who == "model" else tts_speed(who, conv["level"] if conv and conv["npc"] == who else None) if who in NPCS else 1.0
+        body = json.dumps({"text": text, "voice": voice, "speed": speed}).encode("utf-8")
         t = time.perf_counter()
         try:
             r = urllib.request.urlopen(urllib.request.Request(f"{TTS_URL}/tts", data=body, headers={"Content-Type": "application/json"}),
@@ -975,8 +1084,7 @@ class Handler(SimpleHTTPRequestHandler):
             log("tts_error", CONVS.get(str(req.get("conv_id"))), text=text[:80], error=str(e)[:160])
             return self._json(503, {"error": f"TTS 서버 응답 없음: {e}"})
         took = round(time.perf_counter() - t, 3)
-        conv = CONVS.get(str(req.get("conv_id")))
-        log("tts", conv if conv and conv["uid"] == uid else None, who=who, chars=len(text), synth_s=float(hdr.get("X-Synth-S") or 0),
+        log("tts", conv, who=who, chars=len(text), speed=speed, synth_s=float(hdr.get("X-Synth-S") or 0),
             audio_s=float(hdr.get("X-Audio-S") or 0), cache=hdr.get("X-Cache"), total_s=took)
         self.send_response(200)
         self.send_header("Content-Type", "audio/wav")
@@ -1028,12 +1136,13 @@ class Handler(SimpleHTTPRequestHandler):
             u = load_user(uid)
             if DAILY_TURNS and u["usage"]["turns"] >= DAILY_TURNS:
                 return self._json(429, {"error": "limit", "turns": u["usage"]["turns"], "daily_turns": DAILY_TURNS})
-        conv = new_conv(u, uid, npc_id)
+        conv = new_conv(u, uid, npc_id, req.get("level"))   # level: 환경설정의 난도 ("auto"면 NPC 타고난 난도)
         sc, g = conv["scenario"], conv["history"][0]["text"]
         CONVS[conv["id"]] = conv
-        log("start", conv, greeting=g)
+        log("start", conv, greeting=g, level=conv["level"])
         st = SCENARIOS[sc]["states"][conv["state"]]
         return self._json(200, {"conv_id": conv["id"], "greeting": g, "goal_ko": st["goal_ko"], "title_ko": SCENARIOS[sc]["title_ko"],
+                                "level": conv["level"], "level_ko": LEVEL_KO[conv["level"]], "tts_speed": tts_speed(npc_id, conv["level"]),
                                 "turns": u["usage"]["turns"], "daily_turns": DAILY_TURNS, "remembered": bool(memory_note(u, npc_id))})
 
     def _turn(self, uid, conv, text):
@@ -1094,7 +1203,7 @@ class Handler(SimpleHTTPRequestHandler):
         said = [h for h in conv["history"] if h["who"] == "me"]
         sc = SCENARIOS[conv["scenario"]]
         outcome_ko = outcome_of(conv)
-        rec = {"id": conv["id"], "npc": conv["npc"], "scenario": conv["scenario"], "title_ko": sc["title_ko"],
+        rec = {"id": conv["id"], "npc": conv["npc"], "scenario": conv["scenario"], "title_ko": sc["title_ko"], "level": conv.get("level", 2),
                "started": conv["started"], "ended": now(), "state": conv["state"], "success": conv["success"], "outcome_ko": outcome_ko,
                "slots": conv["slots"], "history": conv["history"], "timings": conv["timings"]}
         card, t = None, time.perf_counter()
@@ -1129,7 +1238,7 @@ class Handler(SimpleHTTPRequestHandler):
 def warm_tts():
     """고정된 첫 인사(이름·주문이 안 들어가는 것)를 Kokoro에 미리 만들어 둔다 → 첫 마디가 바로 나온다.
     TTS 서버가 나중에 켜져도 붙도록 10분 동안 기다린다 (합성은 한 번에 하나라 하나씩 차례로)."""
-    lines = {(sc["greetings"][k], NPCS[n]["tts_voice"]) for n in NPCS for sc in [SCENARIOS[NPCS[n]["scenario"]]]
+    lines = {(sc["greetings"][k], NPCS[n]["tts_voice"], tts_speed(n)) for n in NPCS for sc in [SCENARIOS[NPCS[n]["scenario"]]]
              for k in sc["greetings"] if "{" not in sc["greetings"][k]}
     for _ in range(60):
         if tts_available():
@@ -1137,9 +1246,9 @@ def warm_tts():
         time.sleep(10)
     else:
         return
-    for text, voice in sorted(lines):
+    for text, voice, speed in sorted(lines):
         try:
-            urllib.request.urlopen(urllib.request.Request(f"{TTS_URL}/tts", data=json.dumps({"text": text, "voice": voice, "speed": 1.0}).encode(),
+            urllib.request.urlopen(urllib.request.Request(f"{TTS_URL}/tts", data=json.dumps({"text": text, "voice": voice, "speed": speed}).encode(),
                                                           headers={"Content-Type": "application/json"}), timeout=30).read()
         except Exception as e:
             print(f"(첫 인사 미리 합성 실패: {e})", flush=True)

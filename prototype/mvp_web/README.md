@@ -23,7 +23,9 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 5. 카페에서 나오면 행인 Alex가 다가와 버스 정류장을 물음. 알려 주기 / 모른다 / 거절에 따라 결과가 다름
 6. `B` 학습 기록: 단어장, 지난 대화 피드백 다시 보기 (AI를 다시 부르지 않음)
 7. 카페 맞은편(남쪽) 초록 간판 **PHARMACY** 앞의 약사 Ben에게 증상을 말하고 약 사기 (장소 파일만으로 추가한 장소)
-8. 같은 게스트로 Emma에게 다시 가면 이름·지난 주문·있었던 일을 기억함 ("Hi again, Minsu!", 무례했으면 "Oh, it's you again. Please be nice this time.")
+8. 같은 게스트로 Emma에게 다시 가면 이름·지난 주문·있었던 일을 기억함 ("Hey, Minsu!", 무례했으면 "Oh. It's you again. Let's keep it nice this time, okay?")
+9. 길 동쪽 끝 **Maple Park**: 빨간 트럭의 Rosa(타코, 어려움), 연못 옆 벤치의 Walt와 개 Rufus(쉬움), 스케이트장의 Tyler(어려움). 서쪽 **SUNNY SIDE DINER**의 Darlene, 북쪽 서쪽 끝 **LIBRARY**의 Priya
+10. `⚙️ 설정`(`O`): 난도(NPC별/쉬움/보통/어려움) · NPC 말 번역(🇰🇷 버튼/항상/끄기) · 할 말 추천(💡 버튼/매번 자동/끄기) · NPC 말 글자(바로/눌러서 = 듣기 연습) · 음성. `B` 학습 기록 → **마을 사람들**: 11명의 소개·난도·자주 쓰는 표현(☆ 저장)
 
 ## 기획안 대비 범위
 
@@ -55,6 +57,26 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 | NPC 대답 | qwen3.8-27b | 미션을 모름. 세계 사실 + "이번 대답에서 할 일(note)"만 받음 |
 | 힌트 `/api/talk/hint` | gpt-oss-20b | 누를 때만 |
 | 피드백 `/api/talk/end` | gpt-oss-120b | 대화가 끝날 때 한 번, 저장 |
+
+### NPC 인격 (`npc.persona`) 과 난도 (2026-10-15)
+
+NPC 11명은 저마다 다른 사람이다. 장소 파일의 `persona`에 나이·출신·사는 곳·직업·배경·성격·버릇(`quirks`)·좋아하는/싫어하는 것·아는 사람(`people`, NPC끼리 얽힘: Tyler는 Walt의 손자, Jake는 Tyler의 화학 선생)·오늘 있었던 일(`today`)·비밀(`secret`, 친절하게 물어야 말함)·말투(`speech`)·자주 쓰는 표현(`phrases`, en/ko)을 적으면
+서버가 NPC 지시문의 "WHO YOU ARE / HOW YOU TALK"로 펼친다 (`npc_system`). 표현은 정제된 교과서 영어가 아니라 실제 미국인이 쓰는 것으로: Emma의 "What can I getcha?", Jake의 "That's a whole 'nother ballgame", Tyler의 "no cap", Rosa의 "Ándale, mijo".
+
+- **난도** (`persona.level` 1 쉬움 · 2 보통 · 3 어려움)는 그 사람이 타고난 말투 난도다: 어휘·문장 길이·관용구 사용(`LEVEL_RULES`)과 음성 속도(`persona.tts_speed × LEVEL_SPEED`, Kokoro와 브라우저 TTS 둘 다)가 달라진다. 쉬움(Emma·Alex·Ben·Walt) / 보통(Mia·Jake·Dana·Darlene·Priya) / 어려움(Rosa·Tyler).
+- 학습자는 환경설정에서 전체 난도를 고를 수 있다 (`/api/talk/start`의 `level`: auto·easy·normal·hard → `resolve_level`). auto면 NPC별 난도. 대화가 시작될 때 정해지고 (`conv.level`) 대화 중에는 바뀌지 않는다. 판정·무례 분류는 난도와 무관.
+- 화면에는 소개(`intro_ko`)·난도·나이·출신·자주 쓰는 표현만 보낸다 (`/api/world`). 성격·비밀·오늘 일은 대화로 알아 가는 것.
+- NPC 말 번역: `/api/talk/npc_ko` (gpt-oss-20b, 같은 대화의 같은 문장은 다시 부르지 않음). 환경설정 '항상'이면 NPC가 말할 때마다, '버튼'이면 말풍선의 🇰🇷를 누를 때만. 할 말 추천 '자동'은 기존 💡 힌트를 매 턴 자동으로 부른다 (턴당 AI 호출이 하나씩 늘어난다).
+- `check_place`가 persona의 빠진 칸(`intro_ko·from·job·personality·speech·today·quirks·phrases·age·level`)을 서버 시작 때 잡는다.
+
+### 지도: Maple Park 와 무료 3D 에셋 (2026-10-15)
+
+- 거리 동쪽 끝 바리케이드를 치우고 **Maple Park**(x 74~122)를 붙였다: 분수 광장, 연못과 오리, 밴드스탠드와 Peggy의 장미, Rosa의 타코 트럭, 스케이트장(계단·난간·쿼터파이프), Walt의 벤치와 바셋하운드 Rufus, 조깅하는 사람, 하늘의 구름. 공원 너머에는 들어갈 수 없는 건물 줄.
+- 분수·나무·트럭·오토바이·걷는 캐릭터·구름·배경 건물은 **Kenney의 CC0 glb 모델**을 jsDelivr로 GitHub 저장소(`KenneyNL/Starter-Kit-City-Builder`, `Starter-Kit-Racing`, `Starter-Kit-3D-Platformer`)에서 바로 받는다 (`placeModel`, three.js를 CDN에서 받는 것과 같은 방식; 저장소에 파일을 넣지 않음). 못 받으면 그 자리만 비고 게임은 그대로 돈다. 모델은 1타일 = 1m라 `scale`로 맞춘다 (건물 9, 나무 6, 분수 7, 트럭 1.6~1.75).
+- 새 실내 두 곳: **Sunny Side Diner**(세탁소 자리, 체크무늬 바닥·카운터·부스·주크박스·주방 창의 Earl)와 **Maple Town Library**(대출 데스크·서가·ESL 코너·열람 테이블). 쇼윈도(`showroom`)는 북쪽 가게도 되게 `side` 인자를 받는다.
+- 사람 외형(`makePerson`)에 모자(`hat: cap | cap_back`)·안경·수염·머리 모양(`hair_style: long | bun | bald`)·배낭·키(`scale`)가 생겨 장소 파일의 `map.look`으로 정한다.
+- 새 사물 단어 11개: fountain, duck, pond, dog, skateboard, food truck, bandstand, pie, jukebox, bookshelf (+ 기존 15개).
+- 확인용: `?at=park|diner|library` · `?talk=rosa|walt|tyler|darlene|priya`.
 
 ### 장소 = 데이터 (`places/*.json`)
 
@@ -104,7 +126,7 @@ python -m venv .venv-tts
 .venv-tts/Scripts/python tts_server.py      # http://127.0.0.1:8012, 그다음 server.py를 켜면 자동으로 씀
 ```
 
-- 목소리: Emma `af_heart`, Alex `am_michael`, Ben `am_eric`, 모범 발화는 `af_heart` 0.9배속 (장소 파일 `npc.tts_voice`)
+- 목소리: Emma `af_heart`, Alex `am_michael`, Ben `am_eric`, Mia `af_nicole`, Jake `am_adam`, Dana `af_bella`, Darlene `af_sarah`, Rosa `af_jessica`, Walt `am_santa`, Tyler `am_puck`, Priya `af_nova`, 모범 발화는 `af_heart` 0.9배속 (장소 파일 `npc.tts_voice`). 속도는 `persona.tts_speed`(Walt 0.88 ~ Rosa 1.12) × 난도 배수(쉬움 0.85 · 보통 1 · 어려움 1.06)
 - 화면은 NPC 대답을 조각마다 바로 합성 요청하고 순서대로 재생 (첫 조각은 쉼표에서도 끊음). 같은 문장은 TTS 서버가 기억해 다시 만들지 않음
 - **한 대답 안에서 Kokoro와 브라우저 음성을 섞지 않음**: 늦은 조각은 10초까지 기다리고(자막은 이미 보임), 그래도 안 오면 그 조각만 자막. 3번 연속 실패하면 30초 동안 자막만. 브라우저 음성은 Kokoro가 아예 없을 때만 (`?browsertts`로 강제)
   - 2026-10-14: 조각마다 2.5초 안에 안 오면 브라우저 음성으로 바꿨더니, 같은 PC의 3D 화면 때문에 합성이 8초+ 걸린 날 로봇 음성이 섞여 매우 나쁜 평가

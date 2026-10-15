@@ -191,7 +191,8 @@ class PharmacyRules(unittest.TestCase):
         c["success"] = True
         server.remember(u, c, server.outcome_of(c), said=True)
         self.assertTrue(u["events"]["pharmacy_buy"]["success"])
-        self.assertEqual(server.greeting(u, "ben"), "Hi again! Did the cold medicine help?")
+        g = server.SCENARIOS["pharmacy_buy"]["greetings"]   # 문구는 장소 파일(인격)에 따라 바뀌니 틀로 비교
+        self.assertEqual(server.greeting(u, "ben"), g["again_item"].format(item="cold medicine"))
 
 
 class SocialRules(unittest.TestCase):
@@ -406,6 +407,35 @@ class Actions(unittest.TestCase):
         self.assertEqual(server.strip_actions("2 * 3 = 6"), ("2 * 3 = 6", False))   # 별표 하나는 그대로
 
 
+class Levels(unittest.TestCase):
+    """난도 (2026-10-15): 환경설정 값이 없거나 auto면 NPC의 타고난 난도, 있으면 그 값. 음성 속도는 persona × 난도 배수."""
+    def test_resolve_level(self):
+        self.assertEqual(server.resolve_level("rosa", None), 3)
+        self.assertEqual(server.resolve_level("rosa", "auto"), 3)
+        self.assertEqual(server.resolve_level("rosa", "easy"), 1)
+        self.assertEqual(server.resolve_level("walt", 3), 3)
+        self.assertEqual(server.resolve_level("walt", "nonsense"), 1)
+
+    def test_conv_level_and_prompt(self):
+        c = server.new_conv({"npc_memory": {}, "events": {}}, "test", "tyler", "easy")
+        self.assertEqual(c["level"], 1)
+        prompt = server.npc_system(server.NPCS["tyler"], "", "", c["level"])
+        self.assertIn("nervous beginner", prompt)
+        self.assertIn("No cap", prompt)                 # 자주 쓰는 표현
+        self.assertIn("Walt is his grandpa", prompt)    # 인물 관계
+        self.assertIn("Private (share only", prompt)    # 비밀은 물어봐야 말함
+
+    def test_tts_speed_follows_level(self):
+        self.assertLess(server.tts_speed("walt", 1), server.tts_speed("walt", 3))
+        self.assertEqual(server.tts_speed("emma", 2), 1.0)
+
+    def test_every_npc_has_persona_fields(self):
+        for n in server.NPCS.values():
+            p = n["persona"]
+            self.assertTrue(p["intro_ko"] and p["phrases"] and p["quirks"], n["id"])
+            self.assertIn(p["level"], server.LEVELS)
+
+
 class Memory(unittest.TestCase):
     def test_emma_remembers_last_successful_order(self):
         u = {"npc_memory": {}, "events": {}}
@@ -413,7 +443,7 @@ class Memory(unittest.TestCase):
         c["success"] = True
         server.remember(u, c, server.outcome_of(c), said=True)
         self.assertEqual(u["npc_memory"]["emma"], {"visits": 1, "last_order": "an iced latte"})
-        self.assertEqual(server.greeting(u, "emma"), "Hi again! Nice to see you. Another iced latte today?")
+        self.assertEqual(server.greeting(u, "emma"), server.SCENARIOS["cafe_order"]["greetings"]["again_item"].format(item="iced latte"))
 
     def test_card_is_cleaned(self):
         card = server.clean_card({"name": "Minsu", "attitude": "angry",
@@ -430,12 +460,12 @@ class Memory(unittest.TestCase):
         c["success"] = True
         server.remember(u, c, server.outcome_of(c), said=True,
                         card={"name": "Minsu", "claims": ["says they are a police officer"], "events": [], "attitude": "friendly", "struggled": []})
-        self.assertEqual(server.greeting(u, "emma"), "Hi again, Minsu! Another latte today?")
+        self.assertEqual(server.greeting(u, "emma"), server.SCENARIOS["cafe_order"]["greetings"]["again_name_item"].format(name="Minsu", item="latte"))
         note = server.memory_note(u, "emma")
         self.assertIn("Their name: Minsu", note)
         self.assertIn("says they are a police officer", note)
         u["npc_memory"]["emma"]["card"]["attitude"] = "wary"
-        self.assertTrue(server.greeting(u, "emma").startswith("Oh, it's you again."))
+        self.assertEqual(server.greeting(u, "emma"), server.SCENARIOS["cafe_order"]["greetings"]["wary"])
         self.assertIn("wary", server.memory_note(u, "emma"))
 
     def test_failed_order_is_not_remembered(self):

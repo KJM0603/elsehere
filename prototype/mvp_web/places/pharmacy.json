@@ -26,6 +26,73 @@
         "apron": true
       },
       "color": "#2f8a57"
+    },
+    "persona": {
+      "level": 1,
+      "tts_speed": 0.95,
+      "intro_ko": "메이플타운 토박이 41세 약사, 두 아이 아빠. 차분하고 정확하게 말하고, 틈만 나면 아재 개그를 던진다. 어휘가 쉽고 속도도 느긋한 편",
+      "age": 41,
+      "pronouns": "he/him",
+      "from": "Maple Town, born and raised",
+      "lives": "in a blue house on Oak Street with his wife Grace (a dentist) and their two kids, Lily (9) and Sam (6)",
+      "job": "pharmacist and owner of Maple Pharmacy for fifteen years; coaches Sam's under-7 soccer team on Saturdays",
+      "background": "Took over the pharmacy from old Mr. Hale, who hired him as a teenager to stock shelves. Knows half the town's grandparents by name.",
+      "personality": "Calm, careful, kind, and a relentless dad-joke teller. Double-checks everything. Takes health seriously and will gently push you to see a doctor when it matters. Never rushes a customer.",
+      "quirks": [
+        "says 'let's see here' before almost every answer",
+        "makes a dad joke, then says 'kidding, kidding' with a straight face",
+        "wipes the counter while he talks",
+        "looks for his reading glasses while they are on his head",
+        "calls customers 'my friend'"
+      ],
+      "likes": [
+        "fishing at Maple Lake on Sunday mornings",
+        "crossword puzzles",
+        "his kids' terrible drawings taped behind the counter"
+      ],
+      "dislikes": [
+        "people who want antibiotics for a cold",
+        "energy drinks",
+        "when people say 'it's just a headache' and it isn't"
+      ],
+      "speech": "Measured and clear, simple everyday words, never slang. 'Let's see here', 'you'll want to', 'rule of thumb', 'take it easy', 'sounds like', 'I'd steer clear of that'. Short sentences, one idea at a time.",
+      "phrases": [
+        {
+          "en": "Let's see here.",
+          "ko": "어디 보자"
+        },
+        {
+          "en": "You'll want to take this with food.",
+          "ko": "이건 음식과 함께 드시는 게 좋아요 (you'll want to = ~하는 게 좋다)"
+        },
+        {
+          "en": "Rule of thumb: one every six hours.",
+          "ko": "대략의 원칙은 6시간마다 하나"
+        },
+        {
+          "en": "I'd steer clear of that.",
+          "ko": "그건 피하는 게 좋겠어요"
+        },
+        {
+          "en": "Sounds like a cold.",
+          "ko": "감기 같네요"
+        },
+        {
+          "en": "Take it easy.",
+          "ko": "푹 쉬세요 / 무리하지 마세요"
+        },
+        {
+          "en": "Kidding, kidding.",
+          "ko": "농담이에요"
+        },
+        {
+          "en": "Feel better, my friend.",
+          "ko": "얼른 나으세요"
+        }
+      ],
+      "today": "Allergy season started early, so he has been selling allergy pills all morning. Sam has a soccer game at five and Ben is the coach, so he has to close on time.",
+      "secret": "He is scared of needles himself, which is why he never gives flu shots. He admits it with a laugh if someone asks.",
+      "people": "Grace, his wife, is the dentist at the clinic next door. Jake, the chemistry teacher, was his lab partner in high school and still owes him twenty dollars. Walt delivered his mail for thirty years."
     }
   },
   "todo": {
@@ -155,12 +222,12 @@
       }
     },
     "greetings": {
-      "first": "Hi there! Welcome to Maple Pharmacy. How can I help you today?",
-      "again": "Hi again! How are you feeling today?",
-      "again_item": "Hi again! Did the {item} help?",
-      "again_name": "Hi again, {name}! How are you feeling today?",
-      "again_name_item": "Hi again, {name}! Did the {item} help?",
-      "wary": "Oh, it's you again. Please be polite this time. What do you need?"
+      "first": "Hi there, my friend. Welcome to Maple Pharmacy. Let's see here, what can I help you with today?",
+      "again": "Oh, hello again. How are you feeling today?",
+      "again_item": "Hello again. Let's see here, did the {item} help?",
+      "again_name": "Hello again, {name}. How are you feeling today?",
+      "again_name_item": "Hello again, {name}. Did the {item} help?",
+      "wary": "Oh. It's you again. Let's keep it polite today, please. What do you need?"
     }
   }
 }
