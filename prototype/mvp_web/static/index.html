@@ -44,6 +44,12 @@
   .glass { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--glass-line); color: #fff; border-radius: 16px; }
   #hud { position: fixed; top: 16px; left: 16px; width: 272px; padding: 14px 16px; }
   #hud h1 { margin: 0; font-size: 16px; }
+  #hud .head { display: flex; align-items: center; gap: 8px; }
+  #hud .count { font-size: 12px; opacity: .8; white-space: nowrap; }
+  #hud .fold { margin-left: auto; background: rgba(255,255,255,.12); border: 0; color: inherit; border-radius: 8px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+  #hud .fold:hover { background: rgba(255,255,255,.22); }
+  #hud.min { width: auto; padding: 8px 10px 8px 14px; }   /* 접으면 제목·진행 개수만 (화면을 가리지 않게) */
+  #hud.min .body { display: none; }
   #hud .sub { font-size: 11.5px; opacity: .7; margin: 2px 0 10px; }
   .todo { display: flex; gap: 9px; align-items: center; font-size: 13px; padding: 5px 0; }
   .todo .ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; flex: none; background: rgba(255,255,255,.14); }
@@ -194,17 +200,20 @@
 <div id="labels"></div>
 <div id="loading">Maple Town으로 가는 중…</div>
 
-<div id="hud" class="glass">
-  <h1>🍁 Maple Town</h1>
-  <div class="sub">오늘의 할 일 · 순서 없이 자유롭게 해도 돼요</div>
-  <div id="todos"></div>
-  <div class="usage"><span id="usageText"></span><div class="bar"><i id="usageBar"></i></div></div>
+<div id="hud" class="glass min">
+  <div class="head"><h1>🍁 Maple Town</h1><span class="count" id="todoCount"></span>
+    <button class="fold" id="hudFold" title="할 일 펼치기/접기 (T)">펼치기</button></div>
+  <div class="body">
+    <div class="sub">오늘의 할 일 · 순서 없이 자유롭게 해도 돼요</div>
+    <div id="todos"></div>
+    <div class="usage"><span id="usageText"></span><div class="bar"><i id="usageBar"></i></div></div>
+  </div>
 </div>
 <div id="topright">
   <button class="glass" id="openBook">📒 학습 기록 <span style="opacity:.6">B</span></button>
   <button class="glass" id="ttsBtn" title="NPC 음성 켜기/끄기">🔊</button>
 </div>
-<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기</div>
+<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기 · <kbd>T</kbd> 할 일</div>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
 <div id="card"></div>
@@ -1376,6 +1385,7 @@ addEventListener("keydown", e => {
   if (MOVE[e.code]) keys[e.code] = true;
   if (e.key === " ") { e.preventDefault(); const id = nearestNpc(); if (id) interact(id); }
   if (e.code === "KeyB") openBook();
+  if (e.code === "KeyT") foldHud();
   if (e.key.startsWith("Arrow")) e.preventDefault();
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
@@ -1799,6 +1809,14 @@ document.querySelectorAll(".modal").forEach(m => m.addEventListener("pointerdown
 // =====================================================================
 // HUD
 // =====================================================================
+// 할 일 패널 접기: 기본은 접힘 (펼쳐 두면 화면 왼쪽을 크게 가림, 2026-10-15). 마지막 상태는 브라우저에 기억
+function foldHud(min = !$("hud").classList.contains("min")) {
+  $("hud").classList.toggle("min", min);
+  $("hudFold").textContent = min ? "펼치기" : "접기";
+  try { localStorage.setItem("mvp_hud_min", min ? "1" : "0"); } catch {}
+}
+$("hudFold").onclick = () => foldHud();
+try { if (localStorage.getItem("mvp_hud_min") === "0") foldHud(false); } catch {}
 function renderHud() {
   const u = S.user, ev = u.events || {};
   const seenN = [...S.seen].filter(k => WORDS[k]).length;
@@ -1813,6 +1831,7 @@ function renderHud() {
                           : todo(false, "❔", "???", "거리를 걷다 보면 무슨 일이 생길지도");
   h += todo(u.vocab.length > 0, "📒", "단어장에 표현 저장하기", "", `${u.vocab.length}개`);
   $("todos").innerHTML = h;
+  $("todoCount").textContent = `할 일 ${(h.match(/class="todo ok"/g) || []).length}/${(h.match(/class="todo/g) || []).length}`;
   if (!u.daily_turns) {   // 0 = 무제한
     $("usageText").textContent = `AI 대화 무제한 · 오늘 ${u.turns}턴 사용`;
     $("usageBar").style.width = "100%"; $("usageBar").style.background = "#6fcf8f"; return;
