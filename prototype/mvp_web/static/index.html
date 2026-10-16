@@ -73,6 +73,14 @@
   #toast.show { transform: translate(-50%, 0); }
 
   /* ---------- 사물 학습 ---------- */
+  #aim { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff;
+         box-shadow: 0 0 0 2px rgba(0,0,0,.45); pointer-events: none; z-index: 4; display: none; transition: transform .1s; }
+  #aim.on { transform: scale(1.6); background: #ffd36b; }
+  body.looking #aim { display: block; }
+  body.talking #aim { display: none; }
+  #lookHint { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); font-size: 12.5px; color: #fff; background: rgba(28,24,20,.7);
+              padding: 6px 12px; border-radius: 99px; pointer-events: none; z-index: 4; }
+  body.looking #lookHint, body.talking #lookHint { display: none; }
   #tip { position: fixed; pointer-events: none; z-index: 5; display: none; background: #fff; border-radius: 12px; padding: 9px 12px;
     box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 13px; max-width: 260px; }
   #tip b { font-size: 16px; }
@@ -242,9 +250,11 @@
   <button class="glass" id="openSettings" title="환경설정: 난도 · 번역 · 할 말 추천 · 자막">⚙️ 설정</button>
   <button class="glass" id="ttsBtn" title="NPC 음성 켜기/끄기">🔊</button>
 </div>
-<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>마우스 왼쪽 누르고 끌기</kbd> 시점 · <kbd>휠</kbd> 확대 · <kbd>Shift</kbd> 달리기 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기 · <kbd>T</kbd> 할 일 · <kbd>O</kbd> 설정</div>
+<div id="controls" class="glass"><kbd>W A S D</kbd>/<kbd>방향키</kbd> 이동 · <kbd>클릭</kbd> 마우스로 둘러보기(<kbd>Esc</kbd> 해제) · <kbd>휠</kbd> 확대 · <kbd>Shift</kbd> 달리기 · 사물에 마우스 올리기 = 영어 이름 · <kbd>Space</kbd> 말 걸기 · <kbd>T</kbd> 할 일 · <kbd>O</kbd> 설정</div>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
+<div id="aim"></div>
+<div id="lookHint">화면을 클릭하면 마우스로 둘러보기 · <b>Esc</b> 해제</div>
 <div id="card"></div>
 
 <!-- 대화 -->
@@ -1690,6 +1700,7 @@ function frame() {
     mk.className = done ? "marker done" : "marker"; mk.textContent = done ? "✓" : "!";
     if (!n.tagged && S.world) { const w = S.world.npcs[id] || n; n.ui.tag.element.firstChild.innerHTML = `${esc(w.name)}<small>${esc(w.title_ko)}${w.level ? " · " + LEVEL_STARS(w.level) : ""}</small>`; n.tagged = true; }
   }
+  if (looking() && performance.now() - aimT > 120) { aimT = performance.now(); hover(center()); }
   const inTown = areaOf(me.x, me.z) === "town";
   for (const s of portalSigns) s.obj.visible = !S.talk && inTown && Math.hypot(s.x - me.x, s.z - me.z) < 22;
   for (const s of sparks) s.obj.visible = !S.talk && !S.seen.has(s.key) && Math.hypot(s.pos.x - me.x, s.pos.z - me.z) < 7;
@@ -1717,18 +1728,28 @@ function pick(e, list, recursive = true) {
   return ray.intersectObjects(list, recursive)[0];
 }
 function rootWith(o, key) { while (o && o.userData[key] === undefined) o = o.parent; return o; }
-// 시점: 왼쪽 버튼을 누른 채 끌면 회전, 휠은 확대·축소. 끌지 않고 클릭하면 걷기·말 걸기·단어 카드.
+// 시점 (2026-10-15): 화면을 한 번 클릭하면 포인터 잠금 → 마우스만 움직여 시점이 돈다. 커서가 사라지므로
+// 사물·NPC는 화면 가운데 조준점으로 확인하고, 클릭하면 조준점에 있는 것에 반응한다 (단어 카드·말 걸기·그 자리로 걷기).
+// Esc(브라우저)로 풀면 예전처럼 커서 모드: 마우스 올리기 = 영어 이름, 끌기 = 시점. 대화·카드·학습 기록이 열리면 저절로 푼다.
+// 휠은 확대·축소.
 // 우클릭은 쓰지 않는다 (브라우저 메뉴가 뜨고, 그 사이 키에서 손을 떼면 keyup을 놓쳐 캐릭터가 계속 걸었다).
 const canvasEl = renderer.domElement;
-const look = (mx, my) => { cam.yaw -= mx * .0042; cam.pitch = clamp(cam.pitch + my * .003, .08, 1.05); hideTip(); };
+const look = (mx, my) => { cam.yaw -= mx * .0042; cam.pitch = clamp(cam.pitch + my * .003, .08, 1.05); if (!looking()) hideTip(); };
+const looking = () => document.pointerLockElement === canvasEl;
+const center = () => ({clientX: innerWidth / 2, clientY: innerHeight / 2});
+function unlockLook() { if (looking()) document.exitPointerLock(); }
+document.addEventListener("pointerlockchange", () => { document.body.classList.toggle("looking", looking()); hideTip(); $("aim").classList.remove("on"); });
+let lookClick = false, aimT = 0;
 document.addEventListener("contextmenu", e => { if (e.target.tagName !== "INPUT") e.preventDefault(); releaseKeys(); });
 canvasEl.addEventListener("pointerdown", e => {
   if (S.talk) return;
   if (e.button !== 0) return;
+  if (looking()) { lookClick = true; return; }
   drag = {x: e.clientX, y: e.clientY, moved: false};
   canvasEl.setPointerCapture(e.pointerId);
 });
 canvasEl.addEventListener("pointermove", e => {
+  if (looking()) { look(e.movementX * .7, e.movementY * .7); return; }   // 잠금 상태: 움직임만으로 시점 (조준점 정보는 프레임마다)
   if (drag) {
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 5) drag.moved = true;
     if (drag.moved) look(e.movementX, e.movementY);
@@ -1738,8 +1759,15 @@ canvasEl.addEventListener("pointermove", e => {
 });
 canvasEl.addEventListener("wheel", e => { e.preventDefault(); if (!S.talk) cam.dist = clamp(cam.dist + e.deltaY * .004, 3, 11); }, {passive: false});
 canvasEl.addEventListener("pointerup", e => {
+  if (looking()) { if (lookClick && !S.talk) clickAt(center()); lookClick = false; return; }
   const d = drag; drag = null;
   if (!d || d.moved || S.talk) return;
+  // 커서 모드: 사물·NPC를 누르면 예전처럼 반응하고, 빈 곳을 누르면 마우스로 둘러보기 시작
+  const onThing = pick(e, Object.values(NPC).filter(n => n.obj.visible).map(n => n.obj)) || (pick(e, vocabRoots)?.distance < 25);
+  if (onThing || modalOpen()) return clickAt(e);
+  try { canvasEl.requestPointerLock?.()?.catch?.(() => {}); } catch {}   // 미리보기 창 등에서 막히면 커서 모드 그대로
+});
+function clickAt(e) {   // 클릭한 곳(둘러보기면 화면 가운데)에 있는 것: NPC → 말 걸기·걸어가기, 사물 → 단어 카드, 바닥 → 그 자리로 걷기
   const npcHit = pick(e, Object.values(NPC).filter(n => n.obj.visible).map(n => n.obj));
   const wHit = pick(e, vocabRoots);
   if (npcHit && (!wHit || npcHit.distance <= wHit.distance)) {
@@ -1752,16 +1780,30 @@ canvasEl.addEventListener("pointerup", e => {
   if (wHit && wHit.distance < 25) return showCard(rootWith(wHit.object, "word").userData.word);
   const g = pick(e, [clickPlane], false);
   if (g) goTo(g.point.x, g.point.z);
-});
+}
 renderer.domElement.addEventListener("pointerleave", hideTip);
 
 let hoverKey = null, hoverT = 0;
 function hover(e) {
   if (S.talk || modalOpen()) return hideTip();
   const hit = pick(e, vocabRoots);
-  if (!hit || hit.distance > 25) { renderer.domElement.style.cursor = "default"; return hideTip(); }
+  if (looking()) {   // 둘러보기: 조준점에 걸린 NPC는 이름과 '클릭하면 말 걸기'
+    const nh = pick(e, Object.values(NPC).filter(n => n.obj.visible).map(n => n.obj));
+    $("aim").classList.toggle("on", !!(nh || (hit && hit.distance < 25)));
+    if (nh && (!hit || nh.distance <= hit.distance) && nh.distance < 30) {
+      const id = rootWith(nh.object, "npcId").userData.npcId, w = S.world?.npcs[id];
+      if (w && !(id === "alex" && alex.state !== "idle_near")) {
+        const tip = $("tip"); hoverKey = "npc:" + id;
+        tip.innerHTML = `<b>${esc(w.name)}</b><span class="ko">${esc(w.title_ko)}</span><div class="how">클릭하면 ${near(id) ? "말 걸기" : "걸어가서 말 걸기"}</div>`;
+        tip.style.display = "block"; tip.style.left = (innerWidth / 2 + 18) + "px"; tip.style.top = (innerHeight / 2 + 14) + "px";
+        return;
+      }
+    }
+  }
+  if (!hit || hit.distance > 25) { renderer.domElement.style.cursor = "default"; return hideTip(); }   // (둘러보기면 조준점 기준)
   const key = rootWith(hit.object, "word").userData.word, w = WORDS[key];
   renderer.domElement.style.cursor = "pointer";
+  if (hoverKey?.startsWith("npc:")) hoverKey = null;
   const tip = $("tip");
   if (hoverKey !== key) {
     hoverKey = key; hoverT = performance.now();
@@ -1771,6 +1813,7 @@ function hover(e) {
   }
   tip.style.display = "block";
   tip.style.left = Math.min(e.clientX + 16, innerWidth - 280) + "px"; tip.style.top = Math.min(e.clientY + 16, innerHeight - 120) + "px";
+  if (!looking()) $("aim").classList.remove("on");
 }
 function hideTip() { $("tip").style.display = "none"; hoverKey = null; }
 function markSeen(key) {
@@ -1780,7 +1823,7 @@ function markSeen(key) {
   renderHud();
 }
 function showCard(key) {
-  const w = WORDS[key]; markSeen(key); hideTip();
+  const w = WORDS[key]; markSeen(key); hideTip(); unlockLook();
   const c = $("card");
   c.innerHTML = `<button class="x" title="닫기">✕</button>
     <div><span class="w">${esc(w.en)}</span><span class="ko">${esc(w.ko)}</span></div>
@@ -1934,6 +1977,7 @@ function interact(id) {
 }
 async function openTalk(id) {
   if (S.talk || S.opening) return;
+  unlockLook();
   S.opening = true;
   me.path = null; Object.keys(keys).forEach(k => keys[k] = false); hideTip(); $("card").style.display = "none";
   let r;
@@ -2232,6 +2276,7 @@ function practice(btn) {   // 다시 말해 보기: 녹음 → 인식 → 모범
 // =====================================================================
 let bookTab = "vocab";
 async function openBook() {
+  unlockLook();
   await refreshUser();
   $("book").classList.add("show"); renderBook();
 }
