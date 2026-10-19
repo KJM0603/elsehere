@@ -25,18 +25,19 @@ USERS = HERE / "data" / "users"
 RECORDINGS = HERE / "data" / "recordings"   # 녹음 수집에 동의한 음성만 (STT 평가셋용). data/는 git에서 제외
 PROMPTS = HERE / "static" / "collect_prompts.json"
 SLUG = re.compile(r"[a-z0-9_-]{1,32}")
-BASE_URL = "https://api.groq.com/openai/v1"
-API_KEY = ""
-MODELS = {
-    # qwen3.8-27b: 역할을 잘 지키고 빠름 (gpt-oss는 NPC로 쓰면 "AI라서 못 도와요" 식으로 역할을 깸 — 카페 프로토타입)
-    # 의도 판정: 16문장 자체 테스트에서 gpt-oss-20b·qwen3.8-27b 모두 16/16, qwen이 중앙값 0.32s vs 0.60s라 qwen
-    "npc": "qwen/qwen3.8-27b", "guard": "qwen/qwen3.8-27b", "intent": "qwen/qwen3.8-27b",
-    "translate": "openai/gpt-oss-20b", "hint": "openai/gpt-oss-20b",
-    "feedback": "openai/gpt-oss-120b", "memory": "openai/gpt-oss-120b",
-    "stt": "whisper-large-v3-turbo",
-}
-FALLBACK = {"qwen/qwen3.8-27b": "openai/gpt-oss-20b", "openai/gpt-oss-20b": "openai/gpt-oss-120b",
-            "openai/gpt-oss-120b": "openai/gpt-oss-20b"}
+# 역할별 모델·공급자 주소·키 이름·단가는 AI 워커와 같은 파일(ai/worker/llm_profiles.json)에 있다.
+# 구성 이름 하나(--profile groq | gms-high | gms-low)로 바꾸고, 역할 하나만 바꿀 때는 --<역할>-model. 기본은 groq (선택 이유도 그 파일에)
+PROFILES_FILE = Path(os.environ.get("LLM_PROFILES") or HERE.parent.parent / "ai" / "worker" / "llm_profiles.json")
+PROFILES = json.loads(PROFILES_FILE.read_text(encoding="utf-8"))
+PRICES = {k: v for k, v in PROFILES.get("prices_per_1m_tokens_usd", {}).items() if not k.startswith("_")}
+MODEL_PARAMS: list[dict] = PROFILES.get("model_params", [])
+PROFILE = ""
+BASE_URL = ""       # 구성의 기본 공급자 (use_profile이 채움)
+API_KEY = ""        # 평가 스크립트(tests/stt_eval.py 등)는 이것만 직접 넣어 쓴다
+MODELS: dict[str, str] = {}
+FALLBACK: dict[str, str] = {}
+ROLE_PROVIDER: dict[str, str] = {}    # 기본 공급자가 아닌 곳을 쓰는 역할 → 공급자 이름 (예: GMS 구성에서도 stt는 groq)
+PROVIDERS: dict[str, dict] = {}       # 공급자 이름 → {"base_url", "key"}
 # Whisper 프롬프트: 한영 혼합 예시를 주면 "muffin 하나"의 muffin을 한글로 바꾸지 않는다 (asr_eval 음성으로 확인)
 STT_PROMPT = "I want... 아이스 라떼... Can I get a muffin, 음, 하나? The bus stop is over there."
 TTS_URL = "http://127.0.0.1:8012"   # tts_server.py (Kokoro). 켜져 있지 않으면 화면이 브라우저 TTS로 읽는다
@@ -353,36 +354,115 @@ def now() -> str:
 
 
 # =====================================================================
-# 모델 호출 (OpenAI 호환, Groq)
+# 모델 호출 (OpenAI 호환: Groq, GMS)
 # =====================================================================
-def model_extras(model: str, max_tokens: int) -> dict:
-    if "gpt-oss" in model:
-        return {"reasoning_effort": "low", "include_reasoning": False, "max_tokens": max(max_tokens, 600)}
-    if "qwen3" in model:
-        return {"reasoning_effort": "none"}
-    return {}
+def use_profile(name: str, overrides: dict | None = None) -> list[str]:
+    """llm_profiles.json의 구성 하나를 적용한다 (역할별 모델·대체 모델·공급자 주소·키).
+    overrides: {역할: 모델} (--<역할>-model). 반환: 키가 비어 있는 공급자의 환경 변수 이름들."""
+    global PROFILE, BASE_URL, API_KEY, FALLBACK
+    if name not in PROFILES["profiles"]:
+        raise ValueError(f"없는 구성 {name} (있는 것: {', '.join(PROFILES['profiles'])})")
+    p = PROFILES["profiles"][name]
+    PROFILE, FALLBACK = name, dict(p.get("fallback", {}))
+    MODELS.clear()
+    ROLE_PROVIDER.clear()
+    PROVIDERS.clear()
+    for role, m in p["models"].items():
+        if isinstance(m, dict):   # {"provider", "model"}: 이 역할만 다른 공급자
+            if m["provider"] != p["provider"]:
+                ROLE_PROVIDER[role] = m["provider"]
+            m = m["model"]
+        MODELS[role] = (overrides or {}).get(role) or m
+    missing = []
+    for pname in dict.fromkeys([p["provider"], *ROLE_PROVIDER.values()]):
+        conf = PROFILES["providers"][pname]
+        key = next((os.environ[k] for k in conf["key_env"] if os.environ.get(k)), "")
+        PROVIDERS[pname] = {"base_url": conf["base_url"].rstrip("/"), "key": key}
+        if not key:
+            missing.append(" 또는 ".join(conf["key_env"]))
+    BASE_URL, API_KEY = PROVIDERS[p["provider"]]["base_url"], PROVIDERS[p["provider"]]["key"]
+    return missing
+
+
+use_profile(PROFILES["default_profile"])   # 키는 main()에서 .env를 읽은 뒤 다시 적용할 때 채워진다
+
+
+def add_model_args(ap: argparse.ArgumentParser):
+    """서버와 회귀 테스트가 같이 쓰는 모델 선택 인자."""
+    ap.add_argument("--profile", choices=list(PROFILES["profiles"]), default=os.environ.get("LLM_PROFILE") or PROFILES["default_profile"],
+                    help=f"모델 구성 (ai/worker/llm_profiles.json, 기본 {PROFILES['default_profile']}, 환경 변수 LLM_PROFILE)")
+    for role in MODELS:
+        ap.add_argument(f"--{role}-model", help=f"{role} 모델만 바꾸기 (구성의 공급자 그대로, 기본 구성에서는 {MODELS[role]})")
+
+
+def apply_model_args(a) -> list[str]:
+    """load_env() 뒤에 부른다. 반환: 키가 없는 공급자의 환경 변수 이름들."""
+    return use_profile(a.profile, {role: getattr(a, f"{role}_model", None) for role in MODELS})
+
+
+def endpoint(role: str | None) -> tuple[str, str]:
+    """역할이 쓰는 공급자의 (주소, 키). 기본 공급자는 BASE_URL·API_KEY."""
+    p = PROVIDERS.get(ROLE_PROVIDER.get(role or "", ""))
+    return (p["base_url"], p["key"]) if p else (BASE_URL, API_KEY)
+
+
+def model_body(body: dict) -> dict:
+    """모델 계열마다 다른 요청 칸 (llm_profiles.json model_params): 생각(reasoning) 끄기·줄이기, 출력 상한 칸 이름 등."""
+    b = dict(body)
+    for rule in MODEL_PARAMS:
+        if rule["match"] in b["model"]:
+            b.update(rule.get("set", {}))
+            if rule.get("min_max_tokens"):
+                b["max_tokens"] = max(b.get("max_tokens", 0), rule["min_max_tokens"])
+            for k in rule.get("drop", []):
+                b.pop(k, None)
+            for old, new in rule.get("rename", {}).items():
+                if old in b:
+                    b[new] = b.pop(old)
+            break
+    return b
+
+
+def call_usage(role: str, requested: str, used: str, data: dict | None, messages: list[dict], text: str) -> dict:
+    """호출 하나의 토큰 사용량 (턴 기록·회귀 테스트 결과에 남겨 cost_report.py가 비용을 계산).
+    응답에 usage가 없으면(NPC 대답을 첫 줄에서 끊어 마지막 조각을 못 받음 등) 글자 수/4로 어림하고 est로 표시."""
+    u = (data or {}).get("usage") or (data or {}).get("x_groq", {}).get("usage") or {}
+    rec = {"role": role, "model": used}
+    if u:
+        rec.update({"in": u.get("prompt_tokens", 0), "out": u.get("completion_tokens", 0)})
+    else:
+        rec.update({"in": sum(len(m["content"]) for m in messages) // 4, "out": len(text) // 4, "est": True})
+    if used != requested:
+        rec["fallback"] = True
+    return rec
 
 
 EXHAUSTED: dict[str, float] = {}   # 하루 토큰 한도(TPD)를 다 쓴 모델 → 이 시각까지 바로 대체 모델로
 
 
-def open_api(body: dict, timeout: float = 60):
+def open_api(body: dict, timeout: float = 60, role: str | None = None):
+    return open_model(body, timeout, role)[0]
+
+
+def open_model(body: dict, timeout: float = 60, role: str | None = None):
     """429/5xx면 잠깐 쉬고 한 번 더, 응답이 없으면(timeout) 바로 한 번 더, 그래도 안 되면 대체 모델로.
-    하루 한도를 다 쓴 모델은 한동안 시도하지 않고 바로 대체 모델로 간다 (매 호출 쉬고 재시도하느라 턴이 6~12초 걸렸음)."""
+    하루 한도를 다 쓴 모델은 한동안 시도하지 않고 바로 대체 모델로 간다 (매 호출 쉬고 재시도하느라 턴이 6~12초 걸렸음).
+    role: 어느 공급자로 보낼지 (없으면 기본 공급자). 반환: (응답, 실제로 쓴 모델)."""
     model, last, tried = body["model"], "", set()
+    base_url, key = endpoint(role)
     while model and model not in tried:   # 대체 모델끼리 서로를 가리켜도(20b ↔ 120b) 한 번씩만
         tried.add(model)
         if EXHAUSTED.get(model, 0) > time.time():
             last = last or f"{model} 하루 한도 소진"
             model = FALLBACK.get(model)
             continue
-        b = {**body, "model": model, **model_extras(model, body.get("max_tokens", 0))}
+        b = model_body({**body, "model": model})
         for attempt in range(2):
-            req = urllib.request.Request(f"{BASE_URL}/chat/completions", data=json.dumps(b).encode("utf-8"),
+            req = urllib.request.Request(f"{base_url}/chat/completions", data=json.dumps(b).encode("utf-8"),
                                          headers={"Content-Type": "application/json", "User-Agent": "mvp-proto/1.0",
-                                                  "Authorization": f"Bearer {API_KEY}"})
+                                                  "Authorization": f"Bearer {key}"})
             try:
-                return urllib.request.urlopen(req, timeout=timeout)
+                return urllib.request.urlopen(req, timeout=timeout), model
             except urllib.error.HTTPError as e:
                 msg = e.read()[:400].decode("utf-8", "replace")
                 last = f"{e.code}: {msg[:160]}"
@@ -403,13 +483,16 @@ def open_api(body: dict, timeout: float = 60):
     raise RuntimeError(f"모델 서버 오류 {last}")
 
 
-def chat(model: str, messages: list[dict], temperature: float, max_tokens: int, schema: dict | None = None, timeout: float = 60):
-    body = {"model": model, "temperature": temperature, "max_tokens": max_tokens, "messages": messages}
+def chat(role: str, messages: list[dict], temperature: float, max_tokens: int, schema: dict | None = None, timeout: float = 60):
+    """역할(MODELS의 키)의 모델로 한 번에 받는 호출. 반환: (출력, 걸린 초, 토큰 사용량 call_usage)."""
+    requested = MODELS[role]
+    body = {"model": requested, "temperature": temperature, "max_tokens": max_tokens, "messages": messages}
     if schema:
         body["response_format"] = {"type": "json_schema", "json_schema": {"name": "out", "schema": schema, "strict": True}}
     t = time.perf_counter()
     try:
-        with open_api(body, timeout) as r:
+        r, used = open_model(body, timeout, role)
+        with r:
             data = json.loads(r.read())
     except RuntimeError as e:
         # 형식 강제(strict) 출력이 깨지면 Groq가 400을 낸다 (욕설이 든 대화에서 모델이 빈 응답을 낼 때 등).
@@ -419,9 +502,11 @@ def chat(model: str, messages: list[dict], temperature: float, max_tokens: int, 
         body["response_format"] = {"type": "json_object"}
         body["messages"] = [{**messages[0], "content": messages[0]["content"] + "\n\nReply with only a JSON object matching this schema:\n" + json.dumps(schema)},
                             *messages[1:]]
-        with open_api(body, timeout) as r:
+        r, used = open_model(body, timeout, role)
+        with r:
             data = json.loads(r.read())
-    return (data["choices"][0]["message"]["content"] or "").strip(), round(time.perf_counter() - t, 2)
+    out = (data["choices"][0]["message"]["content"] or "").strip()
+    return out, round(time.perf_counter() - t, 2), call_usage(role, requested, used, data, body["messages"], out)
 
 
 def audio_ext(mime: str) -> str:
@@ -430,7 +515,7 @@ def audio_ext(mime: str) -> str:
 
 
 def stt(audio: bytes, mime: str) -> dict:
-    """Groq Whisper. 음성은 인식에만 쓴다 (녹음 수집에 동의한 경우만 호출한 쪽에서 따로 저장)."""
+    """Whisper (구성의 stt 공급자, GMS 구성에서도 Groq). 음성은 인식에만 쓴다 (녹음 수집에 동의한 경우만 호출한 쪽에서 따로 저장)."""
     ext = audio_ext(mime)
     b = uuid.uuid4().hex
     parts = []
@@ -438,8 +523,9 @@ def stt(audio: bytes, mime: str) -> dict:
         parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8"))
     parts.append(f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="speech.{ext}"\r\nContent-Type: {mime}\r\n\r\n'.encode() + audio + b"\r\n")
     parts.append(f"--{b}--\r\n".encode())
-    req = urllib.request.Request(f"{BASE_URL}/audio/transcriptions", data=b"".join(parts),
-                                 headers={"Authorization": f"Bearer {API_KEY}", "User-Agent": "mvp-proto/1.0",
+    base_url, key = endpoint("stt")
+    req = urllib.request.Request(f"{base_url}/audio/transcriptions", data=b"".join(parts),
+                                 headers={"Authorization": f"Bearer {key}", "User-Agent": "mvp-proto/1.0",
                                           "Content-Type": f"multipart/form-data; boundary={b}"})
     t = time.perf_counter()
     try:
@@ -577,7 +663,7 @@ def classify_intent(conv: dict, text: str) -> dict:
             f"Partner's last line: {last_npc(conv)}\nLearner's line: {text}\n\n"
             f"List in \"intents\" what the line does, in the order they say it. Usually one; more only when the line clearly does several things. Choose from:\n{lines}"
             + (f"\nIf the same line goes on to do more, these can come after the first one:\n{later}" if later else "") + extra)
-    out, latency = chat(MODELS["intent"], [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": user}],
+    out, latency, usage = chat("intent", [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": user}],
                         0.0, 200, intent_schema(sc["id"], conv["state"]), TURN_TIMEOUT)
     res = json.loads(out)
     names = set(st["intents"]) | set(later_intents(sc, conv["state"]))
@@ -585,6 +671,7 @@ def classify_intent(conv: dict, text: str) -> dict:
     res["intents"] = [i for i in dict.fromkeys(got) if i in names][:3] or ["unclear"]
     res["intent"] = res["intents"][0]
     res["latency_s"] = latency
+    res["usage"] = usage
     return res
 
 
@@ -593,12 +680,12 @@ def classify_guard(conv: dict, text: str) -> dict:
     Groq가 400(JSON 검증 실패)을 돌려줘서 턴 전체가 죽었다 ("꺼져", "죽여버린다" 등). 빈 응답·거절은 부적절로 본다."""
     n = NPCS[conv["npc"]]
     recent = "\n".join(f"{'Learner' if h['who'] == 'me' else n['name']}: {h['text']}" for h in conv["history"][-4:])
-    out, latency = chat(MODELS["guard"], [{"role": "system", "content": GUARD_SYSTEM + "\nAnswer with one word only: yes (abusive) or no."},
+    out, latency, usage = chat("guard", [{"role": "system", "content": GUARD_SYSTEM + "\nAnswer with one word only: yes (abusive) or no."},
                                           {"role": "user", "content": f"The person: {n['name']}, {n['role']}\nAbout them: {n['facts']}\nRecent conversation:\n{recent}\n\n"
                                                                       f"Learner's latest message: {text}"}],
                         0.0, 5, timeout=TURN_TIMEOUT)
     word = out.strip().lower().strip(".!\"' ")
-    return {"abusive": not word.startswith("no"), "raw": out[:20], "latency_s": latency}
+    return {"abusive": not word.startswith("no"), "raw": out[:20], "latency_s": latency, "usage": usage}
 
 
 TRANSLATE_SYSTEM = """You help a Korean learner of English in a role-play.
@@ -613,8 +700,8 @@ Example: partner asked "For here or to go?", learner said "여기서 먹고 가�
 def translate(conv: dict, text: str) -> dict:
     n = NPCS[conv["npc"]]
     user = f"Place: {n['scene']}\nThe person: {n['name']}, {n['role']}\nTheir last line: {last_npc(conv)}\nLearner's message: {text}"
-    out, latency = chat(MODELS["translate"], [{"role": "system", "content": TRANSLATE_SYSTEM}, {"role": "user", "content": user}], 0.0, 80, timeout=TURN_TIMEOUT)
-    return {"english": out.split("\n")[0].strip().strip('"'), "latency_s": latency}
+    out, latency, usage = chat("translate", [{"role": "system", "content": TRANSLATE_SYSTEM}, {"role": "user", "content": user}], 0.0, 80, timeout=TURN_TIMEOUT)
+    return {"english": out.split("\n")[0].strip().strip('"'), "latency_s": latency, "usage": usage}
 
 
 HINT_SYSTEM = """You help a Korean learner of English (CEFR A2-B1) who is stuck in a role-play. The learner is the one speaking to the partner.
@@ -641,9 +728,9 @@ def hint(conv: dict) -> dict:
     lv = {1: "very simple (CEFR A1-A2), short", 2: "simple and natural (CEFR A2-B1)", 3: "natural, can use a common idiom (CEFR B1-B2)"}[conv.get("level", 2)]
     user = (f"Place: {n['scene']}\nPartner: {n['name']}, {n['role']}\n\nConversation so far:\n{convo}\n\n"
             f"Goal for the learner's next line: {goal}\nKeep the sentences {lv}.")
-    out, latency = chat(MODELS["hint"], [{"role": "system", "content": HINT_SYSTEM}, {"role": "user", "content": user}], 0.3, 300, HINT_SCHEMA)
+    out, latency, usage = chat("hint", [{"role": "system", "content": HINT_SYSTEM}, {"role": "user", "content": user}], 0.3, 300, HINT_SCHEMA)
     res = json.loads(out)
-    return {"say_this": res["say_this"][:2], "keywords": res["keywords"][:3], "latency_s": latency}
+    return {"say_this": res["say_this"][:2], "keywords": res["keywords"][:3], "latency_s": latency, "usage": usage}
 
 
 FEEDBACK_SYSTEM = """You give short, kind feedback in Korean to a Korean learner of English (CEFR A2-B1) after a role-play conversation.
@@ -685,10 +772,11 @@ def feedback(conv: dict, outcome_ko: str) -> dict:
             rows.append(f"{n['name']}: {h['text']}")
     user = (f"Situation: {sc['title_ko']} — talking with {n['name']}, {n['role']}\n"
             f"Goal reached: {'yes' if conv['success'] else 'no'} ({outcome_ko})\n\nConversation:\n" + "\n".join(rows))
-    out, latency = chat(MODELS["feedback"], [{"role": "system", "content": FEEDBACK_SYSTEM}, {"role": "user", "content": user}],
+    out, latency, usage = chat("feedback", [{"role": "system", "content": FEEDBACK_SYSTEM}, {"role": "user", "content": user}],
                         0.2, 900, FEEDBACK_SCHEMA)
     res = json.loads(out)
     res["latency_s"] = latency
+    res["usage"] = usage
     return res
 
 
@@ -708,10 +796,10 @@ def translate_npc(conv: dict, text: str) -> dict:
         return {"ko": cache[text], "latency_s": 0, "cache": True}
     n = NPCS[conv["npc"]]
     user = f"Character: {n['name']}, {n['role']}\nHow they talk: {n['persona']['speech']}\nLine: {text}"
-    out, latency = chat(MODELS["translate"], [{"role": "system", "content": NPC_KO_SYSTEM}, {"role": "user", "content": user}], 0.0, 200, timeout=TURN_TIMEOUT)
+    out, latency, usage = chat("translate", [{"role": "system", "content": NPC_KO_SYSTEM}, {"role": "user", "content": user}], 0.0, 200, timeout=TURN_TIMEOUT)
     ko = out.strip().strip('"')
     cache[text] = ko
-    return {"ko": ko, "latency_s": latency}
+    return {"ko": ko, "latency_s": latency, "usage": usage}
 
 
 # ---------- NPC 기억 카드 ----------
@@ -748,7 +836,7 @@ def clean_card(card: dict) -> dict:
 
 
 def extract_memory(conv: dict, old: dict | None) -> dict:
-    """대화가 끝날 때 기억 카드를 고쳐 쓴다. 종료 피드백과 동시에 부른다."""
+    """대화가 끝날 때 기억 카드를 고쳐 쓴다. 종료 피드백과 동시에 부른다. 반환: (카드, 토큰 사용량)."""
     n = NPCS[conv["npc"]]
     rows = []
     for h in conv["history"]:
@@ -759,8 +847,8 @@ def extract_memory(conv: dict, old: dict | None) -> dict:
             rows.append(f"{n['name']}: {h['text']}")
     user = (f"Character: {n['name']}, {n['role']}\nWhat {n['name']} remembered before: {json.dumps(old or {}, ensure_ascii=False)}\n"
             f"How this conversation ended: {outcome_of(conv)}\n\nConversation:\n" + "\n".join(rows))
-    out, _ = chat(MODELS["memory"], [{"role": "system", "content": MEMORY_SYSTEM}, {"role": "user", "content": user}], 0.0, 500, MEMORY_SCHEMA)
-    return clean_card(json.loads(out))
+    out, _, usage = chat("memory", [{"role": "system", "content": MEMORY_SYSTEM}, {"role": "user", "content": user}], 0.0, 500, MEMORY_SCHEMA)
+    return clean_card(json.loads(out)), usage
 
 
 def memory_note(u: dict, npc_id: str) -> str:
@@ -806,14 +894,20 @@ def npc_stream(conv: dict, user_text: str, note: str, memory: str):
     for h in conv["history"][-12:]:
         msgs.append({"role": "assistant" if h["who"] == "npc" else "user", "content": h["text"]})
     msgs.append({"role": "user", "content": user_text})
-    body = {"model": MODELS["npc"], "temperature": 0.7, "max_tokens": LEVEL_MAX_TOKENS[level], "stream": True, "messages": msgs}
-    t, first, full = time.perf_counter(), None, ""
-    with open_api(body, TURN_TIMEOUT) as r:
+    # include_usage: 마지막 조각에 토큰 사용량 (Groq는 x_groq.usage로도 줌). 첫 줄에서 끊으면 못 받아 어림값(est)이 된다
+    body = {"model": MODELS["npc"], "temperature": 0.7, "max_tokens": LEVEL_MAX_TOKENS[level], "stream": True, "messages": msgs,
+            "stream_options": {"include_usage": True}}
+    t, first, full, last = time.perf_counter(), None, "", None
+    r, used = open_model(body, TURN_TIMEOUT, "npc")
+    with r:
         for raw in r:
             line = raw.decode("utf-8").strip()
             if not line.startswith("data:") or line[5:].strip() == "[DONE]":
                 continue
-            choices = json.loads(line[5:])["choices"]
+            data = json.loads(line[5:])
+            if data.get("usage") or data.get("x_groq", {}).get("usage"):
+                last = data
+            choices = data.get("choices") or []
             piece = (choices[0]["delta"].get("content") or "") if choices else ""
             if not full:
                 piece = piece.lstrip().lstrip('"')
@@ -830,7 +924,7 @@ def npc_stream(conv: dict, user_text: str, note: str, memory: str):
             full += piece
             yield "delta", piece
     yield "done", {"text": full.strip().strip('"') or "Sorry, could you say that again?", "first_token_s": first,
-                   "latency_s": round(time.perf_counter() - t, 2)}
+                   "latency_s": round(time.perf_counter() - t, 2), "usage": call_usage("npc", MODELS["npc"], used, last, msgs, full)}
 
 
 def new_conv(u: dict, uid: str, npc_id: str, level=None) -> dict:
@@ -843,7 +937,7 @@ def new_conv(u: dict, uid: str, npc_id: str, level=None) -> dict:
 
 def judge(conv: dict, text: str) -> dict:
     """한 턴의 판단: [번역(한국어가 섞였을 때) · 적절성 · 의도] 동시 호출 → 서버 규칙으로 상태 전환 (conv를 바꾼다).
-    반환: res(호출별 결과), heard(화면에 보일 번역 카드, 없으면 None), english(기록용 영어), tr(상태 전환).
+    반환: res(호출별 결과), heard(화면에 보일 번역 카드, 없으면 None), english(기록용 영어), tr(상태 전환), usage(호출별 토큰).
     서버(_turn)와 회귀 테스트(tests/replay.py)가 같이 쓴다."""
     jobs, res = {}, {}
     with ThreadPoolExecutor(3) as ex:
@@ -864,6 +958,7 @@ def judge(conv: dict, text: str) -> dict:
                 if fallback[k] is None:
                     continue
                 res[k] = {**fallback[k], "error": str(e)[:120]}
+    usage = [r.pop("usage") for r in res.values() if "usage" in r]   # 화면으로 가는 결과에서는 빼고 기록용으로만
     # 번역 카드는 무례한 말이면 보여 주지 않는다 (욕을 영어로 가르치는 꼴). 의미 없는 글자는 번역하지 않음
     heard = res.get("heard") or {}
     english = heard.get("english", "").strip()
@@ -882,7 +977,7 @@ def judge(conv: dict, text: str) -> dict:
                       note="They keep insulting you. Firmly tell them you won't talk with them anymore and they need to leave now. Then stop. 1-2 short sentences.")
     else:
         tr = apply_intent(conv, res["intent"])
-    return {"res": res, "heard": heard if show else None, "english": english, "tr": tr}
+    return {"res": res, "heard": heard if show else None, "english": english, "tr": tr, "usage": usage}
 
 
 def add_turn(conv: dict, text: str, j: dict, reply: str):
@@ -925,7 +1020,8 @@ def log(kind: str, conv: dict | None, **res):
     LOG.parent.mkdir(exist_ok=True)
     with open(LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps({"t": now(), "kind": kind, "conv": conv and conv["id"], "npc": conv and conv["npc"],
-                            "state": conv and conv["state"], **res}, ensure_ascii=False) + "\n")
+                            "state": conv and conv["state"], **res, **({"profile": PROFILE} if "usage" in res else {})},
+                           ensure_ascii=False) + "\n")
 
 
 HANGUL = re.compile(r"[가-힣ㄱ-ㅎ]")
@@ -1028,7 +1124,8 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path == "/api/talk/hint":
                 res = hint(conv)
                 count_call(uid, "hint")
-                log("hint", conv, **res)
+                usage = res.pop("usage")
+                log("hint", conv, **res, usage=[usage])
                 return self._json(200, res)
             if self.path == "/api/talk/npc_ko":   # 환경설정 'NPC 말 번역': 버튼으로 또는 매번 자동 (화면이 정함)
                 text = str(req.get("text", "")).strip()[:400]
@@ -1037,7 +1134,7 @@ class Handler(SimpleHTTPRequestHandler):
                 res = translate_npc(conv, text)
                 if not res.get("cache"):
                     count_call(uid, "npc_ko")
-                    log("npc_ko", conv, text=text[:120], ko=res["ko"][:120], latency_s=res["latency_s"])
+                    log("npc_ko", conv, text=text[:120], ko=res["ko"][:120], latency_s=res["latency_s"], usage=[res.pop("usage")])
                 return self._json(200, res)
             if self.path == "/api/talk/end":
                 return self._end(uid, conv)
@@ -1060,8 +1157,9 @@ class Handler(SimpleHTTPRequestHandler):
             f = d / f"{datetime.now():%Y%m%d-%H%M%S}-{conv['id'] if conv else 'none'}.{audio_ext(mime)}"
             f.write_bytes(audio)
             saved = f.relative_to(HERE).as_posix()
+        rec_ms = int(self.headers.get("X-Rec-Ms") or 0) or None
         log("stt", conv, text=res["text"], latency_s=res["latency_s"], bytes=len(audio), mime=mime.split(";")[0],
-            rec_ms=int(self.headers.get("X-Rec-Ms") or 0) or None, saved=saved)
+            rec_ms=rec_ms, saved=saved, usage=[{"role": "stt", "model": MODELS["stt"], "audio_s": rec_ms and rec_ms / 1000}])
         return self._json(200, res)
 
     def _tts(self, uid, req):
@@ -1193,7 +1291,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._line({"done": {"text": done["text"], "turns": usage["turns"], "daily_turns": DAILY_TURNS, **timing}})
             log("turn", conv, input=text, english=english, intent=res["intent"], guard=res["guard"]["abusive"],
                 transition={k: tr[k] for k in ("from", "to", "event_ko")}, reply=done["text"],
-                play_mode=self.headers.get("X-Play-Mode") or None, raw=raw if had_action else None, **timing)
+                play_mode=self.headers.get("X-Play-Mode") or None, raw=raw if had_action else None, **timing,
+                usage=j["usage"] + [done["usage"]])
         except Exception as e:
             self._line({"error": f"{e.__class__.__name__}: {e}"})
             log("error", conv, input=text, error=str(e))
@@ -1206,18 +1305,20 @@ class Handler(SimpleHTTPRequestHandler):
         rec = {"id": conv["id"], "npc": conv["npc"], "scenario": conv["scenario"], "title_ko": sc["title_ko"], "level": conv.get("level", 2),
                "started": conv["started"], "ended": now(), "state": conv["state"], "success": conv["success"], "outcome_ko": outcome_ko,
                "slots": conv["slots"], "history": conv["history"], "timings": conv["timings"]}
-        card, t = None, time.perf_counter()
+        card, t, usage = None, time.perf_counter(), []
         if said:   # 한 마디라도 했으면 피드백(저장해 두고 다시 보여 줌)과 NPC 기억 카드를 동시에 만든다
             old = (load_user(uid)["npc_memory"].get(conv["npc"]) or {}).get("card")
             with ThreadPoolExecutor(2) as ex:
                 fb, mem = ex.submit(feedback, conv, outcome_ko), ex.submit(extract_memory, conv, old)
                 try:
                     rec["feedback"] = fb.result()
+                    usage.append(rec["feedback"].pop("usage"))
                     count_call(uid, "feedback")
                 except Exception as e:
                     rec["feedback_error"] = f"{e.__class__.__name__}: {e}"
                 try:
-                    card = mem.result()
+                    card, mem_usage = mem.result()
+                    usage.append(mem_usage)
                 except Exception as e:   # 기억을 못 만들면 이전 카드를 그대로 둔다
                     log("soft_error", conv, step="memory", error=str(e)[:300])
         with LOCK:
@@ -1227,7 +1328,7 @@ class Handler(SimpleHTTPRequestHandler):
             remember(u, conv, outcome_ko, bool(said), card)
             save_user(u)
         log("end", conv, outcome=outcome_ko, said=len(said), feedback_s=(rec.get("feedback") or {}).get("latency_s"),
-            memory=card, end_s=round(time.perf_counter() - t, 2))
+            memory=card, end_s=round(time.perf_counter() - t, 2), usage=usage)
         return self._json(200, rec if said else {"id": conv["id"], "empty": True, "outcome_ko": outcome_ko})
 
     def log_message(self, fmt, *args):
@@ -1257,26 +1358,23 @@ def warm_tts():
 
 
 def main():
-    global API_KEY, DAILY_TURNS, TTS_ON
+    global DAILY_TURNS, TTS_ON
+    load_env()   # .env의 LLM_PROFILE도 --profile 기본값이 되게 먼저 읽는다
     ap = argparse.ArgumentParser(description="3D 생활형 영어 학습 MVP 프로토타입")
     ap.add_argument("--port", type=int, default=8010)
     ap.add_argument("--daily-turns", type=int, default=0, help="하루 AI 대화 턴 한도 (사용자별, 서버에서 셈). 0이면 무제한")
     ap.add_argument("--tts", choices=["auto", "browser"], default="auto",
                     help="auto: tts_server.py(Kokoro)가 켜져 있으면 그걸로, 아니면 브라우저 TTS · browser: 항상 브라우저 TTS")
-    for role in MODELS:
-        ap.add_argument(f"--{role}-model", help=f"{role} 모델 (기본 {MODELS[role]})")
+    add_model_args(ap)
     a = ap.parse_args()
-    load_env()
-    API_KEY = os.environ.get("GROQ_API_KEY") or os.environ.get("GROK_API_KEY") or ""
-    if not API_KEY:
-        sys.exit("Groq API 키가 없습니다. 저장소 루트 .env에 GROQ_API_KEY=... 를 넣으세요.")
-    for role in MODELS:
-        MODELS[role] = getattr(a, f"{role}_model") or MODELS[role]
+    missing = apply_model_args(a)
+    if missing:
+        sys.exit(f"구성 {PROFILE}에 필요한 API 키가 없습니다: {', '.join(missing)} (저장소 루트 .env에 넣으세요)")
     DAILY_TURNS = a.daily_turns
     TTS_CHECK["auto"] = a.tts == "auto"
     TTS_ON = tts_available()
     print(f"MVP 프로토타입: http://localhost:{a.port}  (하루 AI 대화 {DAILY_TURNS or "무제한"}{"턴" if DAILY_TURNS else ""}, "
-          f"TTS {'Kokoro' if TTS_ON else '브라우저 (Kokoro 서버가 켜지면 30초 안에 자동으로 붙음)' if TTS_CHECK['auto'] else '브라우저'}, 모델 {MODELS})", flush=True)
+          f"TTS {'Kokoro' if TTS_ON else '브라우저 (Kokoro 서버가 켜지면 30초 안에 자동으로 붙음)' if TTS_CHECK['auto'] else '브라우저'}, 구성 {PROFILE} {MODELS})", flush=True)
     if TTS_CHECK["auto"]:
         threading.Thread(target=warm_tts, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()

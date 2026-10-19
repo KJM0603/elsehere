@@ -397,6 +397,99 @@ def json_model(req) -> str:
     return json.loads(req.data)["model"]
 
 
+def reply(content="ok", usage=(120, 7), model=None):
+    body = {"choices": [{"message": {"content": content}}], "usage": {"prompt_tokens": usage[0], "completion_tokens": usage[1]}}
+    return io.BytesIO(json.dumps({**body, **({"model": model} if model else {})}).encode())
+
+
+class Profiles(unittest.TestCase):
+    """모델 구성 (ai/worker/llm_profiles.json): 이름 하나로 공급자·키·모델이 바뀌고, 호출마다 역할별 토큰이 남는다."""
+    KEYS = {"GROQ_API_KEY": "groq-key", "GMS_KEY": "gms-key"}
+
+    def tearDown(self):
+        server.use_profile(server.PROFILES["default_profile"])
+
+    def test_default_is_groq(self):
+        self.assertEqual(server.PROFILES["default_profile"], "groq")
+        self.assertEqual(server.MODELS["intent"], "qwen/qwen3.8-27b")
+        self.assertEqual(server.FALLBACK["qwen/qwen3.8-27b"], "openai/gpt-oss-20b")
+        self.assertEqual(server.endpoint("npc")[0], "https://api.groq.com/openai/v1")
+
+    def test_gms_profile_switches_url_key_and_models(self):
+        with mock.patch.dict(server.os.environ, self.KEYS):
+            self.assertEqual(server.use_profile("gms-low", {"feedback": "gpt-5.4"}), [])
+        self.assertEqual(server.MODELS["npc"], "gpt-4o-mini")
+        self.assertEqual(server.MODELS["feedback"], "gpt-5.4")            # 역할 하나만 덮어쓰기
+        self.assertEqual(server.endpoint("intent"), (server.PROFILES["providers"]["gms"]["base_url"], "gms-key"))
+        self.assertEqual(server.endpoint("stt"), ("https://api.groq.com/openai/v1", "groq-key"))   # 음성 인식은 Groq 그대로
+        urlopen = mock.Mock(return_value=reply("no"))
+        with mock.patch.object(server.urllib.request, "urlopen", urlopen):
+            out, _, usage = server.chat("guard", [{"role": "system", "content": "s"}], 0.0, 5)
+        req = urlopen.call_args.args[0]
+        self.assertTrue(req.full_url.startswith("https://gms.ssafy.io/"))
+        self.assertEqual(req.get_header("Authorization"), "Bearer gms-key")
+        self.assertEqual((out, usage), ("no", {"role": "guard", "model": "gpt-4o-mini", "in": 120, "out": 7}))
+
+    def test_missing_keys_are_reported(self):
+        with mock.patch.dict(server.os.environ, {}, clear=True):
+            missing = server.use_profile("gms-high")
+        self.assertEqual(len(missing), 2)   # GMS(대화) + Groq(음성 인식)
+        self.assertTrue(any("GMS_KEY" in m for m in missing))
+
+    def test_gpt5_request_fields(self):
+        # GPT-5 계열: max_tokens 대신 max_completion_tokens, temperature 없음
+        b = server.model_body({"model": "gpt-5.4", "temperature": 0.0, "max_tokens": 5, "messages": []})
+        self.assertNotIn("temperature", b)
+        self.assertNotIn("max_tokens", b)
+        self.assertEqual((b["max_completion_tokens"], b["reasoning_effort"]), (5, "none"))
+        self.assertEqual(server.model_body({"model": "openai/gpt-oss-20b", "max_tokens": 80})["max_tokens"], 600)
+        self.assertEqual(server.model_body({"model": "gpt-4o-mini", "max_tokens": 80, "temperature": 0.2}),
+                         {"model": "gpt-4o-mini", "max_tokens": 80, "temperature": 0.2})
+
+    def test_usage_records_fallback_model(self):
+        urlopen = mock.Mock(side_effect=[TimeoutError(), TimeoutError(), reply()])
+        with mock.patch.object(server.urllib.request, "urlopen", urlopen), mock.patch.dict(server.EXHAUSTED, clear=True):
+            _, _, usage = server.chat("intent", [{"role": "system", "content": "s"}], 0.0, 200)
+        self.assertEqual(usage, {"role": "intent", "model": "openai/gpt-oss-20b", "in": 120, "out": 7, "fallback": True})
+
+    def test_npc_stream_usage(self):
+        def sse(*chunks):
+            return io.BytesIO("".join(f"data: {json.dumps(c)}\n\n" for c in chunks).encode() + b"data: [DONE]\n\n")
+        def done(resp):
+            with mock.patch.object(server.urllib.request, "urlopen", mock.Mock(return_value=resp)):
+                return next(v for k, v in server.npc_stream(conv(), "hi", "", "") if k == "done")
+        whole = done(sse({"choices": [{"delta": {"content": "Hi there!"}}]},
+                         {"choices": [], "usage": {"prompt_tokens": 300, "completion_tokens": 4}}))
+        cut = done(sse({"choices": [{"delta": {"content": "Hi!\nNPC: more"}}]},
+                       {"choices": [], "usage": {"prompt_tokens": 300, "completion_tokens": 9}}))
+        self.assertEqual(whole["usage"], {"role": "npc", "model": "qwen/qwen3.8-27b", "in": 300, "out": 4})
+        self.assertEqual(cut["text"], "Hi!")
+        self.assertTrue(cut["usage"]["est"])   # 첫 줄에서 끊으면 마지막 조각을 못 받아 어림값
+
+    def test_turn_usage_is_kept_out_of_screen_results(self):
+        c = conv()
+        u = {"role": "guard", "model": "m", "in": 1, "out": 1}
+        with mock.patch.object(server, "classify_guard", lambda c_, t_: {"abusive": False, "latency_s": 0, "usage": dict(u)}), \
+             mock.patch.object(server, "classify_intent", lambda c_, t_: {**intent("unclear"), "usage": {**u, "role": "intent"}}):
+            j = server.judge(c, "hello")
+        self.assertEqual(sorted(x["role"] for x in j["usage"]), ["guard", "intent"])
+        self.assertNotIn("usage", j["res"]["guard"])
+
+
+class CostReport(unittest.TestCase):
+    def test_cost_from_price_table(self):
+        import cost_report
+        prices = {"gpt-4o-mini": {"input": 0.15, "output": 0.60}, "x": {"input": None, "output": None},
+                  "whisper-large-v3-turbo": {"per_hour": 0.04, "min_s": 10}}
+        self.assertAlmostEqual(cost_report.call_cost({"model": "gpt-4o-mini-2024-07-18", "in": 1_000_000, "out": 500_000}, prices), 0.45)
+        self.assertIsNone(cost_report.call_cost({"model": "x", "in": 10, "out": 10}, prices))
+        self.assertAlmostEqual(cost_report.call_cost({"model": "whisper-large-v3-turbo", "audio_s": 3}, prices), 10 / 3600 * 0.04)
+        s = cost_report.summarize([{"role": "npc", "model": "gpt-4o-mini", "in": 1000, "out": 100},
+                                   {"role": "intent", "model": "x", "in": 10, "out": 1}], prices)
+        self.assertEqual(s["unpriced"], ["x"])
+        self.assertAlmostEqual(s["total_usd"], (1000 * 0.15 + 100 * 0.60) / 1e6)
+
+
 class Actions(unittest.TestCase):
     def test_actions_are_removed(self):
         # 행동 지시(*...*)는 언어 학습과 상관없어 받지 않는다 (2026-10-14 결정)

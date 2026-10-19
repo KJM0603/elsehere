@@ -53,7 +53,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         app.state.llm = LLM(s, transport)
         app.state.tts = await asyncio.to_thread(Kokoro.load, s.kokoro_model, s.kokoro_voices) if tts is True else tts
         app.state.audio = AudioStore(s.audio_ttl_s)
-        log.info(json.dumps({"event": "start", "models": s.models, "tts": bool(app.state.tts)}, ensure_ascii=False))
+        log.info(json.dumps({"event": "start", "profile": s.profile, "models": s.models, "tts": bool(app.state.tts)}, ensure_ascii=False))
         yield
         await app.state.llm.aclose()
 
@@ -91,7 +91,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     @app.get("/health")
     async def health(request: Request):
         st = request.app.state
-        return {"ok": True, "tts": bool(st.tts), "models": st.settings.models}
+        return {"ok": True, "tts": bool(st.tts), "profile": st.settings.profile, "models": st.settings.models}
 
     @app.post("/v1/judge")
     async def judge(req: JudgeRequest, request: Request):

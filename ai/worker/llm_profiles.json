@@ -1,0 +1,59 @@
+{
+  "_설명": "역할별 모델·공급자 구성과 단가표. AI 워커(LLM_PROFILE 환경 변수)와 프로토타입(prototype/mvp_web: --profile)이 같이 읽는다. 키 값은 여기 넣지 말고 key_env에 적힌 환경 변수(저장소 루트 .env)로.",
+  "default_profile": "groq",
+  "providers": {
+    "groq": {"base_url": "https://api.groq.com/openai/v1", "key_env": ["GROQ_API_KEY", "GROK_API_KEY"]},
+    "gms": {"base_url": "https://gms.ssafy.io/gmsapi/api.openai.com/v1", "key_env": ["GMS_KEY", "GMS_API_KEY"],
+            "_note": "SSAFY GMS (OpenAI 호환 프록시). 크레딧 받으면 주소가 안내와 같은지 먼저 확인"}
+  },
+  "profiles": {
+    "groq": {
+      "_note": "지금 쓰는 구성. qwen3.8-27b는 역할을 잘 지키고 빠름 (gpt-oss는 NPC로 쓰면 'AI라서 못 도와요' 식으로 역할을 깸 — 카페 프로토타입). 의도 판정: 16문장 자체 테스트에서 gpt-oss-20b·qwen3.8-27b 모두 16/16, qwen이 중앙값 0.32s vs 0.60s라 qwen",
+      "provider": "groq",
+      "models": {
+        "npc": "qwen/qwen3.8-27b", "guard": "qwen/qwen3.8-27b", "intent": "qwen/qwen3.8-27b",
+        "translate": "openai/gpt-oss-20b", "hint": "openai/gpt-oss-20b",
+        "feedback": "openai/gpt-oss-120b", "memory": "openai/gpt-oss-120b",
+        "stt": "whisper-large-v3-turbo"
+      },
+      "fallback": {"qwen/qwen3.8-27b": "openai/gpt-oss-20b", "openai/gpt-oss-20b": "openai/gpt-oss-120b",
+                   "openai/gpt-oss-120b": "openai/gpt-oss-20b"}
+    },
+    "gms-high": {
+      "_note": "고품질 후보: 모든 대화 역할을 GPT-5.4로. 음성 인식은 Groq Whisper 그대로 (Groq 키도 필요)",
+      "provider": "gms",
+      "models": {
+        "npc": "gpt-5.4", "guard": "gpt-5.4", "intent": "gpt-5.4", "translate": "gpt-5.4", "hint": "gpt-5.4",
+        "feedback": "gpt-5.4", "memory": "gpt-5.4",
+        "stt": {"provider": "groq", "model": "whisper-large-v3-turbo"}
+      },
+      "fallback": {"gpt-5.4": "gpt-4o-mini"}
+    },
+    "gms-low": {
+      "_note": "저비용 후보: 모든 대화 역할을 GPT-4o-mini로. 역할별로 섞을 때는 이 구성에 --<역할>-model(프로토타입) / MODEL_<역할>(워커)로 덮어쓴다",
+      "provider": "gms",
+      "models": {
+        "npc": "gpt-4o-mini", "guard": "gpt-4o-mini", "intent": "gpt-4o-mini", "translate": "gpt-4o-mini", "hint": "gpt-4o-mini",
+        "feedback": "gpt-4o-mini", "memory": "gpt-4o-mini",
+        "stt": {"provider": "groq", "model": "whisper-large-v3-turbo"}
+      },
+      "fallback": {}
+    }
+  },
+  "model_params": [
+    {"match": "gpt-oss", "set": {"reasoning_effort": "low", "include_reasoning": false}, "min_max_tokens": 600,
+     "_note": "생각(reasoning)에도 토큰을 써서 출력 상한을 넉넉히"},
+    {"match": "qwen3", "set": {"reasoning_effort": "none"}},
+    {"match": "gpt-5", "set": {"reasoning_effort": "none"}, "drop": ["temperature"], "rename": {"max_tokens": "max_completion_tokens"},
+     "_note": "GPT-5 계열은 max_tokens 대신 max_completion_tokens, temperature는 기본값만 받음. reasoning_effort none을 안 받으면 minimal/low로 바꾸고 min_max_tokens를 600쯤 줄 것"}
+  ],
+  "prices_per_1m_tokens_usd": {
+    "_설명": "100만 토큰당 달러 (input/output). null은 아직 모름 — 비용 계산에서 '단가 없음'으로 나온다. est: true는 추정치 (공개 정가 기억값, 확인 필요). GMS 크레딧 차감 단가가 따로 있으면 그 값으로 바꿀 것",
+    "qwen/qwen3.8-27b": {"input": null, "output": null, "est": true, "source": "Groq 단가 미확인"},
+    "openai/gpt-oss-20b": {"input": 0.075, "output": 0.30, "est": true, "source": "Groq 공개 단가 (확인 필요)"},
+    "openai/gpt-oss-120b": {"input": 0.15, "output": 0.60, "est": true, "source": "Groq 공개 단가 (확인 필요)"},
+    "gpt-4o-mini": {"input": 0.15, "output": 0.60, "est": true, "source": "OpenAI 정가 (GMS 차감 단가 확인 필요)"},
+    "gpt-5.4": {"input": null, "output": null, "est": true, "source": "GMS 안내에서 확인해 채울 것"},
+    "whisper-large-v3-turbo": {"per_hour": 0.04, "min_s": 10, "est": true, "source": "Groq 공개 단가, 음성 1시간당·요청당 최소 10초 (확인 필요)"}
+  }
+}

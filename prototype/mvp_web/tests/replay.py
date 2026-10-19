@@ -7,46 +7,32 @@ tests/cases/*.json 의 대화를 서버와 같은 코드(server.judge)로 다시
     python tests/replay.py --npc                 # NPC 대답까지 생성해서 reply_* 조건도 확인
     python tests/replay.py --only boss,gibberish --repeat 1
     python tests/replay.py --intent-model openai/gpt-oss-20b     # 모델 바꿔 비교 (server.py와 같은 --<역할>-model)
+    python tests/replay.py --profile gms-low --npc               # 구성 통째로 바꿔 비교 (ai/worker/llm_profiles.json)
     python tests/replay.py --from-log <대화 id>   # logs/turns.jsonl의 대화를 케이스 초안(JSON)으로 출력
 
 주의: Groq 무료 키는 사용자 서버와 같은 키다. 누가 프로토타입을 쓰는 중이면 돌리지 말 것 (분당 한도를 같이 씀).
-결과: results/replay-<시각>.json, 화면에는 직전 실행과 비교한 표.
+결과: results/replay-<시각>.json, 화면에는 직전 실행과 비교한 표와 역할별 토큰·예상 비용 (턴마다 usage, cost_report.py).
 
 케이스 형식 (tests/cases/README.md 참고):
   {"id", "desc", "source", "npc", "setup": {...}, "turns": [{"say", "npc_said", "expect": {...}}], "known_fail": "이유"}
   여러 번 방문하는 케이스는 "conversations": [{"setup", "turns"}, ...] (사이에 서버와 같은 기억 저장 remember()를 거침)
 """
-import argparse, copy, glob, io, json, sys, time
+import argparse, copy, glob, json, sys, time
 from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
+import cost_report  # noqa: E402
 import server  # noqa: E402
 
 CASES = HERE / "cases"
 RESULTS = ROOT / "results"
 
-# 모델별 토큰 사용량 합계. 공용 Groq 키의 하루 한도(TPD)를 사용자 서버와 같이 쓰니, 얼마나 썼는지 결과에 남긴다 (2026-10-15 qwen 하루 한도 소진)
-USAGE: dict[str, int] = {}
-_open_api = server.open_api
-
-
-def open_api_counting(body: dict, timeout: float = 60):
-    """server.open_api를 감싸 응답의 usage.total_tokens를 모델별로 더한다. 응답 본문은 그대로 돌려준다."""
-    r = _open_api(body, timeout)
-    raw = r.read()
-    r.close()
-    try:
-        d = json.loads(raw)
-        USAGE[d.get("model") or body["model"]] = USAGE.get(d.get("model") or body["model"], 0) + int(d.get("usage", {}).get("total_tokens") or 0)
-    except ValueError:   # 스트리밍(--npc)은 줄 단위라 여기서 세지 않는다
-        pass
-    return io.BytesIO(raw)
-
-
-server.open_api = open_api_counting
+# 실제로 쓴 모델 호출의 토큰 (한도·일시 오류로 다시 돈 시도까지). 공용 Groq 키의 하루 한도(TPD)를 사용자 서버와 같이 쓰니,
+# 얼마나 썼는지 결과에 남긴다 (2026-10-15 qwen 하루 한도 소진). 턴별 토큰은 각 턴 결과의 usage (cost_report.py가 비용 계산)
+SPENT: list[dict] = []
 RATE_WORDS = ("429", "503", "500", "502", "over capacity", "rate limit", "다시 시도", "응답 없음", "timed out")
 
 
@@ -149,13 +135,16 @@ def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
         errors = [f"{k}: {v['error']}" for k, v in j["res"].items() if isinstance(v, dict) and v.get("error")]
         if "heard" not in j["res"] and server.HANGUL.search(say):
             errors.append("translate: 실패 (원인은 결과 폴더의 .log.jsonl, 한도 오류일 수 있어 다시 시도)")
-        reply, npc_error = turn.get("npc_said", ""), ""
+        reply, npc_error, usage = turn.get("npc_said", ""), "", list(j["usage"])
         if npc_on and not errors:
             try:
-                reply = next(v for kind, v in server.npc_stream(conv, say, j["tr"]["note"], server.memory_note(u, conv["npc"]))
-                             if kind == "done")["text"]
+                done = next(v for kind, v in server.npc_stream(conv, say, j["tr"]["note"], server.memory_note(u, conv["npc"]))
+                            if kind == "done")
+                reply = done["text"]
+                usage.append(done["usage"])
             except Exception as e:
                 npc_error = f"npc: {e}"
+        SPENT.extend(usage)
         err = "; ".join(errors + ([npc_error] if npc_error else []))
         if "per day" in err or "하루 한도" in err:
             # 하루 토큰 한도는 기다려도 안 풀리고, 사용자 서버와 같은 한도다 — 더 쓰지 말고 멈춘다
@@ -173,7 +162,7 @@ def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
             "moves": intent.get("moves", []), "goals": list(conv["slots"].get("goals", [])), "intents": intent.get("intents"),
             "guard": j["res"]["guard"]["abusive"], "order": labels(conv["slots"].get("order")),
             "choice": conv["slots"].get("choice"), "spice": conv["slots"].get("spice"), "success": conv["success"], "translated": j["heard"] is not None,
-            "english": j["english"], "reply": reply, "error": err, "latency_s": round(time.perf_counter() - t, 2)}
+            "english": j["english"], "reply": reply, "error": err, "latency_s": round(time.perf_counter() - t, 2), "usage": usage}
 
 
 def run_case(case: dict, npc_on: bool, pause: float) -> list[dict]:
@@ -201,7 +190,9 @@ def run_case(case: dict, npc_on: bool, pause: float) -> list[dict]:
         card = None
         if said and ci < len(convs) - 1:   # 다음 방문이 있는 케이스만: 서버(_end)처럼 기억 카드를 만든다
             try:
-                card = server.extract_memory(conv, (u["npc_memory"].get(conv["npc"]) or {}).get("card"))
+                card, usage = server.extract_memory(conv, (u["npc_memory"].get(conv["npc"]) or {}).get("card"))
+                SPENT.append(usage)
+                out.append({"say": "(기억 카드 만들기)", "fails": [], "skipped": [], "usage": [usage]})
             except Exception as e:
                 out.append({"say": "(기억 카드 만들기)", "fails": [f"오류: {str(e)[:120]}"], "skipped": []})
         server.remember(u, conv, server.outcome_of(conv), said, card)
@@ -267,18 +258,15 @@ def main():
     ap.add_argument("--only", default="", help="쉼표로 구분한 케이스 id (일부만 써도 됨)")
     ap.add_argument("--pause", type=float, default=1.0, help="턴 사이 쉬는 초 (공용 키 분당 한도 때문에)")
     ap.add_argument("--from-log", metavar="CONV_ID", help="로그의 대화를 케이스 초안으로 출력하고 끝냄")
-    for role in server.MODELS:
-        ap.add_argument(f"--{role}-model", help=f"{role} 모델 (기본 {server.MODELS[role]})")
+    server.load_env()   # .env의 LLM_PROFILE도 --profile 기본값이 되게
+    server.add_model_args(ap)
     a = ap.parse_args()
     if a.from_log:
         return from_log(a.from_log)
 
-    server.load_env()
-    server.API_KEY = server.os.environ.get("GROQ_API_KEY") or server.os.environ.get("GROK_API_KEY") or ""
-    if not server.API_KEY:
-        sys.exit("Groq API 키가 없습니다 (저장소 루트 .env)")
-    for role in server.MODELS:
-        server.MODELS[role] = getattr(a, f"{role}_model") or server.MODELS[role]
+    missing = server.apply_model_args(a)
+    if missing:
+        sys.exit(f"구성 {server.PROFILE}에 필요한 API 키가 없습니다: {', '.join(missing)} (저장소 루트 .env)")
     server.FALLBACK = {}   # 대체 모델로 넘어가면 지정한 모델을 잰 게 아니게 된다 → 한도 오류는 여기서 기다렸다 다시
     RESULTS.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -289,7 +277,7 @@ def main():
         sys.exit("돌릴 케이스가 없습니다")
     prev_name, prev = previous_rates(a.npc)
     models = {k: server.MODELS[k] for k in ("intent", "guard", "translate") + (("npc",) if a.npc else ())}
-    print(f"케이스 {len(cases)}개 × {a.repeat}번, {'NPC 대답 포함' if a.npc else '판정만'}, 모델 {models}\n", flush=True)
+    print(f"케이스 {len(cases)}개 × {a.repeat}번, {'NPC 대답 포함' if a.npc else '판정만'}, 구성 {server.PROFILE} {models}\n", flush=True)
 
     report = []
     for case in cases:
@@ -333,12 +321,16 @@ def main():
         lat = sorted(t["latency_s"] for t in turns)
         print(f"턴 지연: 중앙값 {lat[len(lat) // 2]}s, 최대 {lat[-1]}s ({len(lat)}턴, {'NPC 포함' if a.npc else '판정만'})")
 
-    if USAGE:
-        print("토큰 사용량: " + ", ".join(f"{m} {n:,}" for m, n in USAGE.items()) + " (공용 키 하루 한도에서 빠짐)")
+    prices = cost_report.load_prices()
+    spent = cost_report.summarize(SPENT, prices)   # 다시 돈 시도까지 포함한 실제 사용량 (공용 키 하루 한도에서 빠진 양)
     out = RESULTS / f"replay-{stamp}.json"
-    out.write_text(json.dumps({"t": stamp, "npc": a.npc, "repeat": a.repeat, "models": server.MODELS, "usage": USAGE, "cases": report},
-                              ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"결과: {out.relative_to(ROOT)}")
+    out.write_text(json.dumps({"t": stamp, "npc": a.npc, "repeat": a.repeat, "profile": server.PROFILE, "models": server.MODELS,
+                               "usage": spent, "cases": report}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if SPENT:
+        print(f"\n토큰 사용량 (다시 돈 시도 포함): 입력 {sum(c.get('in', 0) for c in SPENT):,}, 출력 {sum(c.get('out', 0) for c in SPENT):,}"
+              " (공용 키 하루 한도에서 빠짐)\n")
+        cost_report.report(*cost_report.from_replay(out), prices, f"비용 (구성 {server.PROFILE}, 마지막 시도만)")
+    print(f"결과: {out.relative_to(ROOT)}  (비용 다시 보기: python cost_report.py {out.relative_to(ROOT).as_posix()})")
     sys.exit(1 if total[0] < total[1] else 0)
 
 

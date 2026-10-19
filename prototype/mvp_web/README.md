@@ -10,7 +10,8 @@ python server.py                    # http://localhost:8010
 python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 무제한)
 ```
 
-- 필요한 것: Python 3.10+ (추가 패키지 없음), 저장소 루트 `.env`의 `GROQ_API_KEY`, 인터넷
+- 필요한 것: Python 3.10+ (추가 패키지 없음), 저장소 루트 `.env`의 `GROQ_API_KEY` (GMS 구성이면 `GMS_KEY`도), 인터넷
+- 모델 구성: `python server.py --profile gms-low` → [모델 구성 바꾸기](#모델-구성-바꾸기-groq--gms와-비용-기록)
 - 브라우저: Chrome/Edge 권장. 🎤는 녹음을 서버로 보내 인식하므로 브라우저 음성 인식 지원 여부와 상관없음 (마이크 권한만 필요)
 - `?fresh`: 새 게스트로 처음부터 · `?talk=emma`: 바로 카페 대화 (`?talk=ben`: 약국) · `?event=alex`: 길 묻는 행인 이벤트 바로 · `?nointro`: 안내 생략
 
@@ -152,6 +153,54 @@ python -m venv .venv-tts
 - **STT 기록:** 🎤를 쓸 때마다 `logs/turns.jsonl`에 `kind: "stt"`로 인식 결과·지연·녹음 길이·대화 id·상태가 남음
 - **평가:** `python tests/stt_eval.py` → 분류별 단어 오류율(머뭇거림 말 제외, 정답 후보 중 최소), 빈 결과, 한글 유지, 지연. `--no-prompt`로 한영 혼합 예시 프롬프트의 효과 비교. Groq Whisper 한도는 qwen과 따로지만 분당 요청이 작아 호출 사이를 쉼
 
+## 모델 구성 바꾸기 (Groq ↔ GMS)와 비용 기록
+
+역할(npc·intent·guard·translate·hint·feedback·memory·stt)별 모델, 공급자 주소, 키 환경 변수 이름, 단가표는 한 파일
+[`ai/worker/llm_profiles.json`](../../ai/worker/llm_profiles.json)에 있고 AI 워커도 같은 파일을 읽습니다. 구성 이름 하나로 바꿉니다.
+
+| 구성 | 대화 역할 | 음성 인식 | 필요한 키 (`.env`) |
+|---|---|---|---|
+| `groq` (기본, 지금 쓰는 것) | qwen3.8-27b / gpt-oss-20b / gpt-oss-120b | Groq Whisper | `GROQ_API_KEY` |
+| `gms-high` (고품질 후보) | 모두 `gpt-5.4` (실패하면 `gpt-4o-mini`) | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
+| `gms-low` (저비용 후보) | 모두 `gpt-4o-mini` | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
+
+GMS 크레딧이 오면:
+
+1. 저장소 루트 `.env`에 `GMS_KEY=...` 한 줄 추가 (키는 json 파일에 넣지 않음)
+2. GMS 안내의 주소가 `llm_profiles.json`의 `providers.gms.base_url`(`https://gms.ssafy.io/gmsapi/api.openai.com/v1`)과 같은지, 모델 이름(`gpt-5.4`, `gpt-4o-mini`)이 맞는지 확인
+3. 한 케이스로 연결만 확인 (공용 Groq 키 한도와 상관없이 GMS 크레딧만 씀. 음성 인식은 안 부름):
+
+```bash
+python tests/replay.py --profile gms-low --only gibberish --repeat 1 --npc
+python tests/replay.py --profile gms-high --only gibberish --repeat 1 --npc
+```
+
+4. 측정: 같은 케이스 세트를 구성마다 돌려 통과율·턴 지연·토큰·예상 비용을 비교
+
+```bash
+python tests/replay.py --profile gms-low --npc
+python tests/replay.py --profile gms-high --npc
+python tests/replay.py --profile gms-low --feedback-model gpt-5.4 --npc    # 역할별로 섞기: 구성 위에 --<역할>-model
+python server.py --profile gms-low                                         # 게임도 같은 인자 (환경 변수 LLM_PROFILE=gms-low도 됨)
+```
+
+- 400 오류가 나면 대개 요청 칸 문제입니다. GPT-5 계열은 `max_tokens` 대신 `max_completion_tokens`, `temperature`는 보내지 않고 `reasoning_effort: none`으로 보냅니다.
+  `none`을 안 받으면 `llm_profiles.json`의 `model_params`에서 `minimal`/`low`로 바꾸고 `min_max_tokens`를 600쯤 주세요 (생각에도 출력 토큰을 씀). 코드는 안 고쳐도 됩니다.
+- 새 구성(예: 측정 후 정한 역할별 배치)은 `profiles`에 하나 더 적으면 `--profile 이름`으로 바로 쓸 수 있습니다.
+
+**토큰·비용 기록.** 모든 모델 호출의 입력/출력 토큰이 역할별로 남습니다.
+
+- 게임: `logs/turns.jsonl`의 `turn`(guard·intent·translate·npc), `hint`, `npc_ko`, `end`(feedback·memory), `stt`(녹음 초) 줄에 `usage`와 `profile`
+- 회귀 테스트: 결과 json의 턴마다 `usage`, 맨 위 `usage`에 다시 돈 시도까지 포함한 역할×모델 합계. 실행 끝에 비용 표가 나옴
+- NPC 대답을 첫 줄에서 끊으면 마지막 조각(사용량)을 못 받아 글자 수/4로 어림하고 `est: true`로 표시합니다
+- 단가표 `prices_per_1m_tokens_usd`(100만 토큰당 달러): `null`은 모름(비용 대신 '단가 없음'), `est: true`는 추정치. **`gpt-5.4`는 비어 있으니 GMS 안내 단가로 채우세요.**
+
+```bash
+python cost_report.py                                         # logs/turns.jsonl: 역할×모델 토큰·비용, 턴당·세션(대화 하나)당 평균
+python cost_report.py --since 2026-10-21 --profile gms-low    # 특정 시각 이후·특정 구성만
+python cost_report.py results/replay-20261021-140000.json     # 회귀 테스트 결과 (세션 = 케이스 한 번)
+```
+
 ## 회귀 테스트
 
 프롬프트·모델·규칙을 바꿀 때 예전에 고친 문제가 다시 생기지 않았는지 확인합니다. `prototype/mvp_web`에서 실행합니다.
@@ -161,10 +210,11 @@ python -m unittest discover -s tests -v    # 1층: 서버 규칙 (모델 호출 
 python tests/replay.py --repeat 1          # 2층: 대화 재현, 판정만 (Groq 호출)
 python tests/replay.py --npc               # 2층: NPC 대답까지 생성해서 대사 조건도 확인
 python tests/replay.py --intent-model openai/gpt-oss-20b   # 모델 바꿔 같은 세트로 비교
+python tests/replay.py --profile gms-low                    # 구성 통째로 바꿔 비교 (위 '모델 구성 바꾸기')
 python tests/replay.py --from-log <대화 id>                 # 로그의 대화를 케이스 초안으로
 ```
 
-- 1층(`tests/test_rules.py`)은 모델 호출을 가짜로 바꿔 상태 전환·무례 횟수·호출 실패 대체값·번역 카드·기억 저장을 봅니다.
+- 1층(`tests/test_rules.py`)은 모델 호출을 가짜로 바꿔 상태 전환·무례 횟수·호출 실패 대체값·번역 카드·기억 저장, 구성 전환(주소·키·요청 칸)·토큰 기록·비용 계산을 봅니다.
 - 2층(`tests/replay.py`)은 `tests/cases/*.json`의 대화를 서버와 같은 코드(`judge()`)로 다시 흘리고, 케이스마다 여러 번(기본 3번) 돌려 통과율과 직전 실행 대비 변화를 보여 줍니다. 결과는 `results/`.
 - 2층은 서버와 **같은 Groq 키**를 씁니다. 누가 프로토타입을 쓰는 중이면 돌리지 마세요 (분당 한도를 같이 씀). 대체 모델로 넘어가지 않게 막고, 한도 오류는 기다렸다 다시 합니다.
 - 이상한 대화를 발견하면 코드보다 케이스를 먼저 추가합니다 → [tests/cases/README.md](tests/cases/README.md)
