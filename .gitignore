@@ -25,3 +25,8 @@ prototype/mvp_web/playtest-*.zip
 # AI 워커 (ai/worker): 가상환경, Kokoro 모델 파일
 ai/worker/.venv/
 ai/worker/models/
+
+# STT 미세조정: AI Hub 데이터에서 나온 결과(전사 포함)는 올리지 않음. 데이터 자체는 리포 밖 ~/data/aihub
+prototype/stt_finetune/results/
+prototype/stt_finetune/.venv/
+prototype/stt_finetune/checkpoints/
