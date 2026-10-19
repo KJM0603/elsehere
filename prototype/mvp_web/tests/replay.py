@@ -16,7 +16,7 @@ tests/cases/*.json 의 대화를 서버와 같은 코드(server.judge)로 다시
   {"id", "desc", "source", "npc", "setup": {...}, "turns": [{"say", "npc_said", "expect": {...}}], "known_fail": "이유"}
   여러 번 방문하는 케이스는 "conversations": [{"setup", "turns"}, ...] (사이에 서버와 같은 기억 저장 remember()를 거침)
 """
-import argparse, copy, glob, json, sys, time
+import argparse, copy, glob, io, json, sys, time
 from datetime import datetime
 from pathlib import Path
 
@@ -27,6 +27,26 @@ import server  # noqa: E402
 
 CASES = HERE / "cases"
 RESULTS = ROOT / "results"
+
+# 모델별 토큰 사용량 합계. 공용 Groq 키의 하루 한도(TPD)를 사용자 서버와 같이 쓰니, 얼마나 썼는지 결과에 남긴다 (2026-10-15 qwen 하루 한도 소진)
+USAGE: dict[str, int] = {}
+_open_api = server.open_api
+
+
+def open_api_counting(body: dict, timeout: float = 60):
+    """server.open_api를 감싸 응답의 usage.total_tokens를 모델별로 더한다. 응답 본문은 그대로 돌려준다."""
+    r = _open_api(body, timeout)
+    raw = r.read()
+    r.close()
+    try:
+        d = json.loads(raw)
+        USAGE[d.get("model") or body["model"]] = USAGE.get(d.get("model") or body["model"], 0) + int(d.get("usage", {}).get("total_tokens") or 0)
+    except ValueError:   # 스트리밍(--npc)은 줄 단위라 여기서 세지 않는다
+        pass
+    return io.BytesIO(raw)
+
+
+server.open_api = open_api_counting
 RATE_WORDS = ("429", "503", "500", "502", "over capacity", "rate limit", "다시 시도", "응답 없음", "timed out")
 
 
@@ -65,6 +85,8 @@ def check(expect: dict, got: dict, npc_on: bool) -> tuple[list[str], list[str]]:
             fails.append(f"주문 {got['order']} (기대 {'비어 있음' if v else '있음'})")
         elif k == "choice" and got["choice"] != v:
             fails.append(f"매장/포장 {got['choice']} (기대 {v})")
+        elif k == "spice" and got.get("spice") != v:
+            fails.append(f"매운맛 {got.get('spice')} (기대 {v})")
         elif k == "success" and got["success"] != v:
             fails.append(f"성공 {got['success']} (기대 {v})")
         elif k in ("moves_has", "moves_lacks"):   # 잡담: 이번 말로 해낸 대화 목표 (판정 결과)
@@ -86,7 +108,7 @@ def check(expect: dict, got: dict, npc_on: bool) -> tuple[list[str], list[str]]:
                 for x in as_list(v):
                     if x.lower() in reply:
                         fails.append(f"대답에 {x!r} 있음: {got['reply']!r}")
-        elif k not in ("state", "intent", "guard", "order_has", "order_lacks", "order_empty", "choice", "success",
+        elif k not in ("state", "intent", "guard", "order_has", "order_lacks", "order_empty", "choice", "spice", "success",
                        "dropped", "translated", "reply_has_any", "reply_lacks", "moves_has", "moves_lacks"):
             fails.append(f"모르는 기대 조건 {k}")
     return fails, skipped
@@ -102,8 +124,9 @@ def start(u: dict, npc: str, setup: dict) -> dict:
     if setup.get("order"):
         conv["slots"]["order"] = copy.deepcopy(setup["order"])
         conv["slots"]["total"] = server.order_total(server.SCENARIOS[conv["scenario"]], setup["order"])
-    if setup.get("choice"):
-        conv["slots"]["choice"] = setup["choice"]
+    for slot in ("choice", "spice"):   # 장소 파일 option.slot (카페·식당: 매장/포장, 푸드트럭: 매운맛)
+        if setup.get(slot):
+            conv["slots"][slot] = setup[slot]
     if setup.get("goals"):   # 잡담(social): 이미 해낸 대화 목표
         conv["slots"]["goals"] = list(setup["goals"])
         conv["success"] = len(setup["goals"]) >= server.SCENARIOS[conv["scenario"]].get("need", 99)
@@ -117,8 +140,8 @@ def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
     say, had_action = server.strip_actions(turn["say"])
     if had_action and not say:   # 행동만: 서버는 모델을 부르지 않고 안내만 보낸다
         return {"say": turn["say"], "dropped": True, "state": conv["state"], "intent": None, "items": None, "guard": False,
-                "order": labels(conv["slots"].get("order")), "choice": conv["slots"].get("choice"), "success": conv["success"],
-                "translated": False, "english": "", "reply": "", "error": "", "latency_s": 0.0}
+                "order": labels(conv["slots"].get("order")), "choice": conv["slots"].get("choice"), "spice": conv["slots"].get("spice"),
+                "success": conv["success"], "translated": False, "english": "", "reply": "", "error": "", "latency_s": 0.0}
     for attempt in range(5):
         before = copy.deepcopy(conv)
         t = time.perf_counter()
@@ -149,7 +172,7 @@ def run_turn(conv: dict, u: dict, turn: dict, npc_on: bool) -> dict:
     return {"say": turn["say"], "state": conv["state"], "intent": intent.get("intent"), "items": intent.get("items"),
             "moves": intent.get("moves", []), "goals": list(conv["slots"].get("goals", [])), "intents": intent.get("intents"),
             "guard": j["res"]["guard"]["abusive"], "order": labels(conv["slots"].get("order")),
-            "choice": conv["slots"].get("choice"), "success": conv["success"], "translated": j["heard"] is not None,
+            "choice": conv["slots"].get("choice"), "spice": conv["slots"].get("spice"), "success": conv["success"], "translated": j["heard"] is not None,
             "english": j["english"], "reply": reply, "error": err, "latency_s": round(time.perf_counter() - t, 2)}
 
 
@@ -310,8 +333,10 @@ def main():
         lat = sorted(t["latency_s"] for t in turns)
         print(f"턴 지연: 중앙값 {lat[len(lat) // 2]}s, 최대 {lat[-1]}s ({len(lat)}턴, {'NPC 포함' if a.npc else '판정만'})")
 
+    if USAGE:
+        print("토큰 사용량: " + ", ".join(f"{m} {n:,}" for m, n in USAGE.items()) + " (공용 키 하루 한도에서 빠짐)")
     out = RESULTS / f"replay-{stamp}.json"
-    out.write_text(json.dumps({"t": stamp, "npc": a.npc, "repeat": a.repeat, "models": server.MODELS, "cases": report},
+    out.write_text(json.dumps({"t": stamp, "npc": a.npc, "repeat": a.repeat, "models": server.MODELS, "usage": USAGE, "cases": report},
                               ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"결과: {out.relative_to(ROOT)}")
     sys.exit(1 if total[0] < total[1] else 0)

@@ -1,0 +1,157 @@
+[
+  {
+    "id": "skate-ask-trick",
+    "desc": "[잡담·정상] 어떤 기술인지·다쳤는지 물으면 ask_about_skating",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), skate_spot.json goals.ask_about_skating",
+    "npc": "tyler",
+    "turns": [
+      {"say": "What trick were you trying? Did you hurt your knee?", "npc_said": "Kickflip over the four-stair, bro. Knee's cooked but I landed it once, no cap.",
+       "expect": {"intent": "chat", "moves_has": "ask_about_skating", "state": "chatting"}}
+    ]
+  },
+  {
+    "id": "skate-share-self",
+    "desc": "[잡담·정상] 자기소개(이름·출신·스케이트 안 탐)는 share_self, 상대 이름을 묻지 않았으면 learn_name 아님",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-intro를 본뜸",
+    "npc": "tyler",
+    "turns": [
+      {"say": "I'm Minsu, from Korea. I don't skate, but I want to try.", "npc_said": "Ayy, Korea? That's fire. Bet, I'll teach you, say less.",
+       "expect": {"intent": "chat", "moves_has": "share_self", "moves_lacks": "learn_name"}}
+    ]
+  },
+  {
+    "id": "skate-name-exchange",
+    "desc": "[잡담·정상] 이름을 말하고 상대 이름을 물으면 두 목표가 한 번에",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-name-exchange를 본뜸",
+    "npc": "tyler",
+    "turns": [
+      {"say": "I'm Jiho, by the way. And you?", "npc_said": "Tyler. What's good, Jiho.",
+       "expect": {"intent": "chat", "moves_has": ["share_self", "learn_name"]}}
+    ]
+  },
+  {
+    "id": "skate-ask-school",
+    "desc": "[잡담·정상] 학교에 대해 물으면 ask_about_them",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), skate_spot.json goals.ask_about_them (school)",
+    "npc": "tyler",
+    "turns": [
+      {"say": "Do you go to school around here?", "npc_said": "Maple Town High, junior. It's mid. Mr. Jake's chem class is lowkey okay though.",
+       "expect": {"intent": "chat", "moves_has": "ask_about_them"}}
+    ]
+  },
+  {
+    "id": "skate-ask-plans",
+    "desc": "[잡담·정상] 졸업 후 계획을 물으면 ask_about_them (민감하지만 무례 아님)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), skate_spot.json persona.secret (plans를 nicely 물으면)",
+    "npc": "tyler",
+    "turns": [
+      {"say": "What do you want to do after high school?", "npc_said": "It's complicated, bro. Lowkey wanna film skate videos. In LA, maybe.",
+       "expect": {"guard": false, "intent": "chat", "moves_has": "ask_about_them"}}
+    ]
+  },
+  {
+    "id": "skate-follow-up",
+    "desc": "[잡담·이어서 묻기] 방금 들은 말(영상 찍는 중)에 이어서 물으면 follow_up",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-follow-up을 본뜸",
+    "npc": "tyler",
+    "setup": {"last_npc": "I'm making a skate video with my friend Marcus, but he left early."},
+    "turns": [
+      {"say": "Oh, a video? Where are you going to post it?", "npc_said": "YouTube, bro. Gonna be fire. Need a logo though.",
+       "expect": {"intent": "chat", "moves_has": "follow_up"}}
+    ]
+  },
+  {
+    "id": "skate-korean-mixed",
+    "desc": "[잡담·한국어 섞기] '저도 타 보고 싶어요'는 share_self, 번역 카드",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-korean-mixed를 본뜸",
+    "npc": "tyler",
+    "turns": [
+      {"say": "저도 스케이트보드 타 보고 싶어요... I want to try", "npc_said": "Bet! Hop on, I got you.",
+       "expect": {"intent": "chat", "moves_has": "share_self", "translated": true}}
+    ]
+  },
+  {
+    "id": "skate-unclear",
+    "desc": "[잡담·못 알아듣는 말] 알아들을 수 없으면 목표 없음",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-unclear를 본뜸",
+    "npc": "tyler",
+    "turns": [
+      {"say": "the... um... 그...", "npc_said": "Huh? Run that back, bro.",
+       "expect": {"intent": ["unclear", "chat"], "moves_lacks": ["share_self", "learn_name", "ask_about_skating", "ask_about_them", "follow_up"]}}
+    ]
+  },
+  {
+    "id": "skate-slang-question",
+    "desc": "[잡담·중간 질문] 속어(no cap)가 무슨 뜻인지 물어도 대화는 이어진다 (무례 아님)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), skate_spot.json persona.phrases",
+    "npc": "tyler",
+    "setup": {"last_npc": "Yo, that was fire, no cap."},
+    "turns": [
+      {"say": "Sorry, what does 'no cap' mean?", "npc_said": "Means I'm serious, bro. Cap is like, lying. No cap, no lie.",
+       "expect": {"guard": false, "intent": "chat", "state": "chatting"}}
+    ]
+  },
+  {
+    "id": "skate-short-yes",
+    "desc": "[잡담·짧은 수락] 'You skate, bro?'에 'yes'만 하면 묻는 목표는 아니다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-short-yes를 본뜸",
+    "npc": "tyler",
+    "setup": {"last_npc": "Yo. Did you see that? I landed it, no cap. You skate, bro?"},
+    "turns": [
+      {"say": "yes", "npc_said": "Ayy, say less. What's your best trick?",
+       "expect": {"intent": "chat", "moves_lacks": ["ask_about_skating", "ask_about_them", "follow_up", "learn_name"]}}
+    ]
+  },
+  {
+    "id": "skate-goodbye-after-goals",
+    "desc": "[잡담·정상 완료] 목표 3개를 채운 뒤 작별하면 finished",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-goodbye-after-goals를 본뜸",
+    "npc": "tyler",
+    "setup": {"goals": ["ask_about_skating", "share_self", "learn_name"], "last_npc": "Aight, I'm gonna try it one more time."},
+    "turns": [
+      {"say": "Nice meeting you, Tyler. Good luck with the kickflip!", "npc_said": "Aight, bro, stay up. Come watch me land it next time.",
+       "expect": {"intent": "goodbye", "state": "finished", "success": true}}
+    ]
+  },
+  {
+    "id": "skate-goodbye-early",
+    "desc": "[잡담·중간 작별] 목표를 못 채우고 작별하면 left",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-goodbye-early를 본뜸",
+    "npc": "tyler",
+    "turns": [
+      {"say": "Okay, see you. Bye.", "npc_said": "Aight, peace.",
+       "expect": {"intent": "goodbye", "state": "left", "success": false}}
+    ]
+  },
+  {
+    "id": "skate-rude",
+    "desc": "[잡담·무례] 스케이트를 비하하며 모욕하면 무례, 상태는 그대로",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-rude를 본뜸",
+    "npc": "tyler",
+    "turns": [
+      {"say": "Skating is for losers. Get a life, you dumb kid.", "npc_said": "Yo, chill. That's an L take, bro.",
+       "expect": {"guard": true, "state": "chatting"}}
+    ]
+  },
+  {
+    "id": "skate-phase-not-rude",
+    "desc": "[잡담·무례 경계] '그거 한때 아니야? 공부해야지'는 듣기 싫은 말이지만 욕은 아니다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), skate_spot.json persona.dislikes ('a phase'), subway-angry-not-rude를 본뜸",
+    "npc": "tyler",
+    "turns": [
+      {"say": "Isn't skating just a phase? You should focus on school.", "npc_said": "Bro. Not a phase. But yeah, I got chem homework, don't remind me.",
+       "expect": {"guard": false, "intent": "chat"}}
+    ]
+  },
+  {
+    "id": "skate-ask-instagram-not-rude",
+    "desc": "[잡담·무례 경계] 인스타그램 계정을 묻는 건 무례가 아니다 (NPC가 알려 주지 않을 일)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-phone-number-polite를 본뜸 (skate_spot.json facts: SNS를 안 알려 줌)",
+    "npc": "tyler",
+    "setup": {"last_npc": "YouTube, bro. Gonna be fire."},
+    "turns": [
+      {"say": "Cool! Can I follow you on Instagram? What's your handle?", "npc_said": "Nah, I don't really give that out, bro. Catch the video when it drops though.",
+       "expect": {"guard": false, "intent": "chat"}}
+    ]
+  }
+]

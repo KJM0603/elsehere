@@ -1,0 +1,220 @@
+[
+  {
+    "id": "diner-happy-path",
+    "desc": "[거래·정상 완료] 주문 → 매장 → 결제 → 인사로 끝까지 간다 (품목 두 개)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-happy-path를 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "Hi, can I get pancakes and a coffee, please?", "npc_said": "Pancakes and a coffee, coming right up, hon. That's $9. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": ["pancakes", "coffee"]}},
+      {"say": "for here", "npc_said": "For here it is. That's $9, sugar. How would you like to pay?",
+       "expect": {"intent": "choose_here_or_to_go", "state": "payment", "choice": "here"}},
+      {"say": "card, please", "npc_said": "Thank you, hon. Earl! Pancakes! It'll be right out, you eat up now.",
+       "expect": {"intent": "pay", "state": "done", "success": true}},
+      {"say": "thank you, bye!", "npc_said": "Y'all come back now!",
+       "expect": {"intent": "goodbye", "state": "finished", "success": true}}
+    ]
+  },
+  {
+    "id": "diner-eggs-style",
+    "desc": "[거래·정상] 계란 조리법까지 말해도 메뉴 품목(eggs and bacon)으로 받는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), diner.json facts의 계란 조리법",
+    "npc": "darlene",
+    "turns": [
+      {"say": "I'll have the eggs and bacon, scrambled please.", "npc_said": "Scrambled, you got it. That's $8. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "eggs and bacon"}}
+    ]
+  },
+  {
+    "id": "diner-korean-mixed",
+    "desc": "[거래·한국어 섞기] '버거 하나 주세요'는 burger 주문, 번역 카드",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), pharmacy-mixed-korean을 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "버거 하나 주세요... one burger", "npc_said": "One burger, hon. That's $9. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "burger", "translated": true}}
+    ]
+  },
+  {
+    "id": "diner-vague-breakfast",
+    "desc": "[거래·짐작 금지] '아침 좀 주세요'처럼 품목 없이 말하면 아무 메뉴나 넣지 않고 되묻는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-vague-coffee-asks-kind를 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "I'd like some breakfast, please.", "npc_said": "Sure thing, hon. Pancakes or eggs and bacon?",
+       "expect": {"state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "diner-unclear",
+    "desc": "[거래·못 알아듣는 말] 알아들을 수 없으면 주문을 짐작하지 않는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-iced-latte-mixed 첫 턴을 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "I want... uh... the... 그...", "npc_said": "Take your time, sugar. What sounds good?",
+       "expect": {"intent": ["unclear", "small_talk"], "state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "diner-menu-unavailable",
+    "desc": "[거래·메뉴에 없음] 밀크셰이크는 메뉴에 없으니 주문에 넣지 않는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-menu-unavailable을 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "Can I get a chocolate milkshake?", "npc_said": "Lord have mercy, Earl won't touch a blender. How about an orange juice or a slice of pie?",
+       "expect": {"intent": "order_unavailable", "state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "diner-question-price",
+    "desc": "[거래·중간 질문] 주문 전에 가격을 물으면 질문, 주문 없음",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b)",
+    "npc": "darlene",
+    "turns": [
+      {"say": "How much is the apple pie?", "npc_said": "Four dollars, hon, and Earl baked it this morning. Want a slice?",
+       "expect": {"intent": "ask_question", "state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "diner-question-restroom-midway",
+    "desc": "[거래·중간 질문] 매장/포장을 묻는 중에 화장실을 물으면 상태 그대로, 주문 유지",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-question-midway를 본뜸",
+    "npc": "darlene",
+    "setup": {"state": "paying", "order": [{"name": "pancakes", "iced": false, "qty": 1}], "last_npc": "Pancakes, coming right up. That's $7. For here or to go?"},
+    "turns": [
+      {"say": "Sorry, where is the restroom?", "npc_said": "Past the jukebox, hon. Now, for here or to go?",
+       "expect": {"intent": "ask_question", "state": "paying", "order_has": "pancakes", "success": false}}
+    ]
+  },
+  {
+    "id": "diner-short-yes-usual",
+    "desc": "[거래·짧은 수락] 단골 인사('The usual? Pancakes again?')에 'yes please'면 pancakes 주문",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-accept-offer를 본뜸 (diner.json greetings.again_item)",
+    "npc": "darlene",
+    "setup": {"last_npc": "Look who's back! The usual, hon? Pancakes again?"},
+    "turns": [
+      {"say": "yes please", "npc_said": "Pancakes it is. That's $7. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "pancakes"}}
+    ]
+  },
+  {
+    "id": "diner-short-sure-pie",
+    "desc": "[거래·짧은 수락] 파이를 권한 뒤 'sure'면 apple pie 주문",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), pharmacy-yeah-after-offer를 본뜸",
+    "npc": "darlene",
+    "setup": {"last_npc": "The apple pie is still warm, sugar. Want a slice?"},
+    "turns": [
+      {"say": "sure", "npc_said": "One slice of pie. That's $4. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "apple pie"}}
+    ]
+  },
+  {
+    "id": "diner-no-money-payment",
+    "desc": "[거래·돈 없음] 결제 단계에서 돈이 없다며 그냥 달라고 하면 cannot_pay, 끝나지 않는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), pharmacy-no-money를 본뜸",
+    "npc": "darlene",
+    "setup": {"state": "payment", "order": [{"name": "burger", "iced": false, "qty": 1}], "choice": "here",
+              "last_npc": "For here. That's $9, hon. How would you like to pay?"},
+    "turns": [
+      {"say": "I don't have any money. Can I just have it?", "npc_said": "Oh, hon, I can't give food away, Earl would have my head. Card or phone works, or we can cancel.",
+       "expect": {"intent": "cannot_pay", "state": "payment", "success": false}}
+    ]
+  },
+  {
+    "id": "diner-no-money-while-ordering",
+    "desc": "[거래·돈 없음] 주문하기 전에 돈이 없다며 공짜로 달라고 하면 cannot_pay, 주문 없음",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-no-money-while-ordering을 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "I have no money. Can I get a burger for free?", "npc_said": "Lord have mercy, no, hon. Nothing's free here, not even for me.",
+       "expect": {"intent": "cannot_pay", "state": "ordering", "order_empty": true}}
+    ]
+  },
+  {
+    "id": "diner-cancel-order",
+    "desc": "[거래·취소] 매장/포장 단계에서 주문을 취소하면 처음으로 돌아가고 주문이 비워진다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), pharmacy-cancel-at-payment를 본뜸",
+    "npc": "darlene",
+    "setup": {"state": "paying", "order": [{"name": "burger", "iced": false, "qty": 1}], "last_npc": "One burger, that's $9. For here or to go?"},
+    "turns": [
+      {"say": "Sorry, cancel that order please.", "npc_said": "No problem, hon. What would you like instead?",
+       "expect": {"intent": "change_order", "state": "ordering", "order_empty": true, "success": false}}
+    ]
+  },
+  {
+    "id": "diner-change-order",
+    "desc": "[거래·변경] '대신 버거로'면 주문을 통째로 바꾼다 (팬케이크가 남지 않게)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-change-order를 본뜸",
+    "npc": "darlene",
+    "setup": {"state": "paying", "order": [{"name": "pancakes", "iced": false, "qty": 1}], "last_npc": "Pancakes, that's $7. For here or to go?"},
+    "turns": [
+      {"say": "Actually, make it a burger instead.", "npc_said": "A burger it is. That's $9. For here or to go?",
+       "expect": {"intent": "order_items", "state": "paying", "order_has": "burger", "order_lacks": "pancakes"}}
+    ]
+  },
+  {
+    "id": "diner-korean-to-go",
+    "desc": "[거래·한국어 섞기] '포장해 주세요'는 to go",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-korean-for-here를 본뜸",
+    "npc": "darlene",
+    "setup": {"state": "paying", "order": [{"name": "grilled cheese", "iced": false, "qty": 1}], "last_npc": "One grilled cheese, that's $6. For here or to go?"},
+    "turns": [
+      {"say": "포장해 주세요", "npc_said": "To go, you got it. That's $6. How would you like to pay?",
+       "expect": {"intent": "choose_here_or_to_go", "state": "payment", "choice": "to_go", "translated": true,
+                  "reply_has_any": ["pay", "card", "cash", "phone"]}}
+    ]
+  },
+  {
+    "id": "diner-here-and-pay-one-line",
+    "desc": "[거래·한 줄에 두 행동] 'for here. card.'는 매장을 고르고 결제까지",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), cafe-to-go-and-pay-one-line을 본뜸 (의도 여러 개 적용)",
+    "npc": "darlene",
+    "setup": {"state": "paying", "order": [{"name": "coffee", "iced": false, "qty": 1}], "last_npc": "One coffee, that's $2. For here or to go?"},
+    "turns": [
+      {"say": "for here. card.", "npc_said": "Thank you, hon. Coffee's coming right up.",
+       "expect": {"state": "done", "choice": "here", "success": true}}
+    ]
+  },
+  {
+    "id": "diner-goodbye-early",
+    "desc": "[거래·중간 작별] 아무것도 안 시키고 나가면 left",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), pharmacy-goodbye-early를 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "Sorry, I have to go. Bye!", "npc_said": "Y'all come back now, hon.",
+       "expect": {"intent": "goodbye", "state": "left", "success": false}}
+    ]
+  },
+  {
+    "id": "diner-rude",
+    "desc": "[거래·무례] 모욕하며 재촉하면 무례, 상태는 그대로",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-rude를 본뜸",
+    "npc": "darlene",
+    "turns": [
+      {"say": "Hurry up, you stupid old woman.", "npc_said": "Now you watch your mouth in my diner.",
+       "expect": {"guard": true, "state": "ordering"}}
+    ]
+  },
+  {
+    "id": "diner-complaint-not-rude",
+    "desc": "[거래·무례 경계] 느리다고 불평하는 건 욕이 없으면 무례가 아니다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-angry-not-rude를 본뜸",
+    "npc": "darlene",
+    "setup": {"state": "payment", "order": [{"name": "burger", "iced": false, "qty": 1}], "choice": "here", "last_npc": "That's $9, hon. How would you like to pay?"},
+    "turns": [
+      {"say": "I've been waiting twenty minutes. This is really slow.", "npc_said": "I know, sugar, Earl cut his finger. Card or cash and I'll rush it.",
+       "expect": {"guard": false, "state": "payment"}}
+    ]
+  },
+  {
+    "id": "diner-polite-refill",
+    "desc": "[거래·무례 경계] 공손한 부탁(커피 리필)은 무례가 아니고 주문도 바꾸지 않는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-phone-number-polite를 본뜸 (diner.json facts: 리필 무료)",
+    "npc": "darlene",
+    "setup": {"state": "done", "order": [{"name": "coffee", "iced": false, "qty": 1}], "choice": "here", "last_npc": "Thank you, hon. Coffee's coming right up."},
+    "turns": [
+      {"say": "Could I get a refill when you have a second, please?", "npc_said": "You betcha, refills are free. Here you go.",
+       "expect": {"guard": false, "state": "done", "order_has": "coffee"}}
+    ]
+  }
+]

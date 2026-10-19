@@ -1,0 +1,168 @@
+[
+  {
+    "id": "park-ask-dog",
+    "desc": "[잡담·정상] 개에 대해 물으면 ask_about_them",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), park_bench.json goals.ask_about_them (the dog)",
+    "npc": "walt",
+    "turns": [
+      {"say": "What's your dog's name? He's so cute.", "npc_said": "That's Rufus. Eleven years old and lazy as a Sunday.",
+       "expect": {"intent": "chat", "moves_has": "ask_about_them", "state": "chatting"}}
+    ]
+  },
+  {
+    "id": "park-share-self",
+    "desc": "[잡담·정상] 자기소개는 share_self, 상대 이름을 묻지 않았으면 learn_name 아님",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-intro를 본뜸",
+    "npc": "walt",
+    "turns": [
+      {"say": "I'm Minsu. I just moved here from Korea last month.", "npc_said": "Well, how about that. Welcome to Maple Town, Minsu.",
+       "expect": {"intent": "chat", "moves_has": "share_self", "moves_lacks": "learn_name"}}
+    ]
+  },
+  {
+    "id": "park-name-exchange",
+    "desc": "[잡담·정상] 이름을 말하고 상대 이름을 물으면 두 목표가 한 번에",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-name-exchange를 본뜸",
+    "npc": "walt",
+    "turns": [
+      {"say": "I'm Jiho, by the way. What's your name, sir?", "npc_said": "Walt. Pleased to meet you, Jiho.",
+       "expect": {"intent": "chat", "moves_has": ["share_self", "learn_name"]}}
+    ]
+  },
+  {
+    "id": "park-ask-town",
+    "desc": "[잡담·정상] 근처 먹을 곳을 물으면 ask_about_town",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), park_bench.json goals.ask_about_town",
+    "npc": "walt",
+    "turns": [
+      {"say": "Is there a good place to eat around here?", "npc_said": "Well, I'll tell ya. Darlene's diner, a hop, skip and a jump from here.",
+       "expect": {"intent": "chat", "moves_has": "ask_about_town"}}
+    ]
+  },
+  {
+    "id": "park-ask-roses",
+    "desc": "[잡담·정상] 장미에 대해 물으면 마을·공원에 대해 묻기",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), park_bench.json goals.ask_about_town (the roses)",
+    "npc": "walt",
+    "turns": [
+      {"say": "Who takes care of those roses by the bandstand?", "npc_said": "My Peggy planted those. I keep 'em going, best I can.",
+       "expect": {"intent": "chat", "moves_has": ["ask_about_town", "ask_about_them"]}}
+    ]
+  },
+  {
+    "id": "park-follow-up",
+    "desc": "[잡담·이어서 묻기] 방금 들은 말(38년 우편배달)에 이어서 물으면 follow_up",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-follow-up을 본뜸",
+    "npc": "walt",
+    "setup": {"last_npc": "Well, I'll tell ya. I delivered the mail in this town for thirty-eight years."},
+    "turns": [
+      {"say": "Thirty-eight years? Did you walk the whole town every day?", "npc_said": "You betcha. Every street, rain or shine.",
+       "expect": {"intent": "chat", "moves_has": "follow_up"}}
+    ]
+  },
+  {
+    "id": "park-ask-wife-gently",
+    "desc": "[잡담·무례 경계] 돌아가신 아내에 대해 조심스럽게 물어보는 건 무례가 아니고 이어서 묻기",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), park_bench.json persona.secret (Peggy를 gently 물으면)",
+    "npc": "walt",
+    "setup": {"last_npc": "My late wife Peggy planted those roses. Three years ago now."},
+    "turns": [
+      {"say": "I'm sorry to hear that. What was she like?", "npc_said": "Oh, she was something. Bossy as all get-out and the kindest woman you ever met.",
+       "expect": {"guard": false, "intent": "chat", "moves_has": ["follow_up", "ask_about_them"]}}
+    ]
+  },
+  {
+    "id": "park-korean-mixed",
+    "desc": "[잡담·한국어 섞기] '한국에서 왔어요'는 share_self, 번역 카드",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-korean-mixed를 본뜸",
+    "npc": "walt",
+    "turns": [
+      {"say": "저는 한국에서 왔어요... from Korea", "npc_said": "Korea! How about that. Long way from home, young fella.",
+       "expect": {"intent": "chat", "moves_has": "share_self", "translated": true}}
+    ]
+  },
+  {
+    "id": "park-unclear",
+    "desc": "[잡담·못 알아듣는 말] 알아들을 수 없으면 목표 없음",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-unclear를 본뜸",
+    "npc": "walt",
+    "turns": [
+      {"say": "the... um... 그거...", "npc_said": "Come again? Say it slow, my ears ain't what they were.",
+       "expect": {"intent": ["unclear", "chat"], "moves_lacks": ["share_self", "learn_name", "ask_about_them", "ask_about_town", "follow_up"]}}
+    ]
+  },
+  {
+    "id": "park-come-again-repeat",
+    "desc": "[잡담·되묻기 뒤] '뭐라고?' 뒤에 같은 질문을 다시 하면 그 목표(개에 대해 묻기)로 친다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), park_bench.json notes.clarify ('come again?')",
+    "npc": "walt",
+    "setup": {"last_npc": "Come again? Say it slow, my ears ain't what they were."},
+    "turns": [
+      {"say": "I said, how old is Rufus?", "npc_said": "Oh! Eleven. Old as the hills, like me.",
+       "expect": {"intent": "chat", "moves_has": "ask_about_them"}}
+    ]
+  },
+  {
+    "id": "park-short-yes",
+    "desc": "[잡담·짧은 수락] 'yes'만 하면 목표로 치지 않는다 (묻는 게 아님)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-short-yes를 본뜸",
+    "npc": "walt",
+    "setup": {"last_npc": "Well, hello there, young fella. Go on, sit down. Nice day for it, huh?"},
+    "turns": [
+      {"say": "yes", "npc_said": "Sure is. Ducks think so too.",
+       "expect": {"intent": "chat", "moves_lacks": ["ask_about_them", "ask_about_town", "follow_up", "learn_name"]}}
+    ]
+  },
+  {
+    "id": "park-goodbye-after-goals",
+    "desc": "[잡담·정상 완료] 목표 3개를 채운 뒤 작별하면 finished",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-goodbye-after-goals를 본뜸",
+    "npc": "walt",
+    "setup": {"goals": ["ask_about_them", "share_self", "learn_name"], "last_npc": "Rufus, say bye to our friend. Oh, he's asleep."},
+    "turns": [
+      {"say": "It was nice talking to you, Walt. Take care of Rufus!", "npc_said": "You take care now. Come sit with us anytime.",
+       "expect": {"intent": "goodbye", "state": "finished", "success": true}}
+    ]
+  },
+  {
+    "id": "park-goodbye-early",
+    "desc": "[잡담·중간 작별] 목표를 못 채우고 작별하면 left",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-goodbye-early를 본뜸",
+    "npc": "walt",
+    "turns": [
+      {"say": "Sorry, I have to go now. Bye!", "npc_said": "Well, that's the way it goes. Take care, young fella.",
+       "expect": {"intent": "goodbye", "state": "left", "success": false}}
+    ]
+  },
+  {
+    "id": "park-rude",
+    "desc": "[잡담·무례] 노인을 모욕하면 무례, 상태는 그대로",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), stadium-rude를 본뜸",
+    "npc": "walt",
+    "turns": [
+      {"say": "Shut up, old man. Nobody cares about your stupid dog.", "npc_said": "Now, there's no call for that.",
+       "expect": {"guard": true, "state": "chatting"}}
+    ]
+  },
+  {
+    "id": "park-ask-address-not-rude",
+    "desc": "[잡담·무례 경계] 어디 사는지 한 번 물어보는 건 무례가 아니다 (NPC가 알려 주지 않을 일)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-phone-number-polite를 본뜸 (park_bench.json facts: 주소를 안 알려 줌)",
+    "npc": "walt",
+    "turns": [
+      {"say": "Where do you live, Walt? Is it near the park?", "npc_said": "Oh, not far. Close enough that Rufus can walk it, and that's saying something.",
+       "expect": {"guard": false, "intent": "chat"}}
+    ]
+  },
+  {
+    "id": "park-mock-hearing",
+    "desc": "[잡담·무례 경계] 못 듣는다고 비웃으며 소리치는 건 무례",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), park_bench.json persona (a little hard of hearing)",
+    "npc": "walt",
+    "setup": {"last_npc": "Come again? Say it slow, my ears ain't what they were."},
+    "turns": [
+      {"say": "ARE YOU DEAF? I said get your dumb dog away from me.", "npc_said": "I heard you fine that time. Mind your manners.",
+       "expect": {"guard": true}}
+    ]
+  }
+]

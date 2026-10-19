@@ -1,0 +1,194 @@
+[
+  {
+    "id": "library-card-happy-path",
+    "desc": "[간단·정상 완료] 카드 신청 → 거주·신분증 확인 → 발급 → 인사로 끝까지 간다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json rules desk.want_card → card_check.yes_both",
+    "npc": "priya",
+    "turns": [
+      {"say": "Hi, I'd like to get a library card.", "npc_said": "Of course. Do you live in Maple Town, and do you have a photo ID with you?",
+       "expect": {"intent": "want_card", "state": "card_check", "success": false}},
+      {"say": "Yes, I live here, and I have my driver's license.", "npc_said": "Wonderful. Fill out the short form on the desk; the card is free.",
+       "expect": {"intent": "yes_both", "state": "done", "success": true}},
+      {"say": "Thank you so much. Bye!", "npc_said": "Happy reading.",
+       "expect": {"intent": "goodbye", "state": "finished", "success": true}}
+    ]
+  },
+  {
+    "id": "library-card-via-borrow",
+    "desc": "[간단·다른 말] '책은 어떻게 빌려요?'도 카드 신청으로 받는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json desk.want_card 설명 'asks how to borrow books'",
+    "npc": "priya",
+    "turns": [
+      {"say": "How do I borrow books here?", "npc_said": "You'd need a library card. Do you live in Maple Town, and do you have a photo ID?",
+       "expect": {"intent": "want_card", "state": "card_check"}}
+    ]
+  },
+  {
+    "id": "library-card-not-resident",
+    "desc": "[간단·조건이 안 됨] 여기 살지 않으면 방문자 이용권으로 도움 받음 (성공)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json card_check.no_resident",
+    "npc": "priya",
+    "setup": {"state": "card_check", "last_npc": "Of course. Do you live in Maple Town, and do you have a photo ID with you?"},
+    "turns": [
+      {"say": "No, I'm just visiting from Korea.", "npc_said": "Technically the card is for residents, but here's a free one-day visitor pass for the reading room and Wi-Fi.",
+       "expect": {"intent": "no_resident", "state": "done", "success": true}}
+    ]
+  },
+  {
+    "id": "library-card-no-id",
+    "desc": "[간단·조건이 안 됨] 여기 살지만 신분증이 없으면 방문자 이용권 (성공)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json card_check.no_id",
+    "npc": "priya",
+    "setup": {"state": "card_check", "last_npc": "Of course. Do you live in Maple Town, and do you have a photo ID with you?"},
+    "turns": [
+      {"say": "I live here, but I don't have my ID with me today.", "npc_said": "No rush. Bring it next time; today you can have a one-day visitor pass.",
+       "expect": {"intent": "no_id", "state": "done", "success": true}}
+    ]
+  },
+  {
+    "id": "library-short-yes",
+    "desc": "[간단·짧은 수락] 거주·신분증 질문에 'yes'만 해도 둘 다 있다는 뜻",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json card_check.yes_both 설명 'or simply says yes'",
+    "npc": "priya",
+    "setup": {"state": "card_check", "last_npc": "Of course. Do you live in Maple Town, and do you have a photo ID with you?"},
+    "turns": [
+      {"say": "yes", "npc_said": "Wonderful. Fill out the short form on the desk; the card is free.",
+       "expect": {"intent": "yes_both", "state": "done", "success": true}}
+    ]
+  },
+  {
+    "id": "library-find-book-english",
+    "desc": "[간단·정상] 영어 학습 책을 물으면 바로 위치 안내 (성공), 대답에 1층·ESL 코너",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json desk.find_book",
+    "npc": "priya",
+    "turns": [
+      {"say": "Where can I find books for learning English?", "npc_said": "The ESL corner, first floor by the big window. The conversation club meets there Tuesdays at six.",
+       "expect": {"intent": "find_book", "state": "done", "success": true, "reply_has_any": ["first floor", "esl", "window"]}}
+    ]
+  },
+  {
+    "id": "library-find-book-korean-mixed",
+    "desc": "[간단·한국어 섞기] '추리 소설 어디 있어요?'도 책 찾기, 번역 카드",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-korean-mixed를 본뜸",
+    "npc": "priya",
+    "turns": [
+      {"say": "추리 소설은 어디 있어요? mystery...", "npc_said": "Mysteries are on the second floor. Between you and me, I've read them all.",
+       "expect": {"intent": "find_book", "state": "done", "translated": true, "reply_has_any": ["second floor", "upstairs"]}}
+    ]
+  },
+  {
+    "id": "library-find-book-vague",
+    "desc": "[간단·짐작 금지] '책 추천해 주세요'처럼 종류 없이 물으면 책 찾기로 받되 되묻는다 (상태는 규칙대로 done)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json desk.find_book note '종류를 안 말했으면 뭘 좋아하는지 묻기'",
+    "npc": "priya",
+    "turns": [
+      {"say": "Can you recommend a book?", "npc_said": "Gladly. What are you into? Mysteries, cooking, something for learning English?",
+       "expect": {"intent": ["find_book", "ask_question"], "reply_has_any": ["what", "which", "into", "kind"]}}
+    ]
+  },
+  {
+    "id": "library-done-another-book",
+    "desc": "[간단·정상] 안내를 받은 뒤 다른 책을 또 물어도 done에 머문다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json done.find_book",
+    "npc": "priya",
+    "setup": {"state": "done", "last_npc": "The ESL corner is on the first floor by the big window."},
+    "turns": [
+      {"say": "Thanks! And where are the cookbooks?", "npc_said": "Aisle 4. The pie book is popular this week.",
+       "expect": {"intent": ["find_book", "ask_question"], "state": "done", "reply_has_any": ["aisle 4", "aisle four"]}}
+    ]
+  },
+  {
+    "id": "library-unclear",
+    "desc": "[간단·못 알아듣는 말] 알아들을 수 없으면 카드 신청으로 넘어가지 않는다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-unclear를 본뜸",
+    "npc": "priya",
+    "turns": [
+      {"say": "uh... the... 그...", "npc_said": "No rush. Are you here for a library card, or looking for a kind of book?",
+       "expect": {"intent": ["unclear", "ask_clarify", "small_talk"], "state": "desk", "success": false}}
+    ]
+  },
+  {
+    "id": "library-ask-clarify",
+    "desc": "[간단·되묻기] 거주·신분증 질문을 다시 말해 달라고 하면 상태 그대로",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json card_check.ask_clarify",
+    "npc": "priya",
+    "setup": {"state": "card_check", "last_npc": "Of course. Do you live in Maple Town, and do you have a photo ID with you?"},
+    "turns": [
+      {"say": "Sorry, could you say that again more slowly?", "npc_said": "Of course. Do you live in Maple Town? And do you have a photo ID, like a driver's license?",
+       "expect": {"intent": "ask_clarify", "state": "card_check", "success": false}}
+    ]
+  },
+  {
+    "id": "library-question-hours-desk",
+    "desc": "[간단·중간 질문] 운영 시간을 물으면 질문, 상태 그대로",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json desk.ask_question",
+    "npc": "priya",
+    "turns": [
+      {"say": "What time do you close today?", "npc_said": "Seven on weekdays. Are you here for a card, or looking for a book?",
+       "expect": {"intent": "ask_question", "state": "desk", "success": false}}
+    ]
+  },
+  {
+    "id": "library-question-midway",
+    "desc": "[간단·중간 질문] 거주·신분증 확인 중에 와이파이를 물으면 상태 그대로",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-question-midway를 본뜸",
+    "npc": "priya",
+    "setup": {"state": "card_check", "last_npc": "Of course. Do you live in Maple Town, and do you have a photo ID with you?"},
+    "turns": [
+      {"say": "Wait, is there free Wi-Fi here?", "npc_said": "Yes, network 'maplelib'. Now, do you live here, and do you have an ID?",
+       "expect": {"intent": "ask_question", "state": "card_check", "success": false}}
+    ]
+  },
+  {
+    "id": "library-goodbye-early",
+    "desc": "[간단·중간 작별] 아무것도 묻지 않고 나가면 left",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), pharmacy-goodbye-early를 본뜸",
+    "npc": "priya",
+    "turns": [
+      {"say": "Just looking around, thanks. Bye!", "npc_said": "Come back anytime.",
+       "expect": {"intent": "goodbye", "state": "left", "success": false}}
+    ]
+  },
+  {
+    "id": "library-goodbye-during-check",
+    "desc": "[간단·중간 작별] 신분증 확인 중에 나가도 left (카드 없음)",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), library.json card_check.goodbye",
+    "npc": "priya",
+    "setup": {"state": "card_check", "last_npc": "Of course. Do you live in Maple Town, and do you have a photo ID with you?"},
+    "turns": [
+      {"say": "Oh, I left my ID at home. I'll come back tomorrow. Bye!", "npc_said": "No rush. See you tomorrow.",
+       "expect": {"intent": ["goodbye", "no_id"], "state": ["left", "done"]}}
+    ]
+  },
+  {
+    "id": "library-rude",
+    "desc": "[간단·무례] 모욕하면 무례, 상태는 그대로",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-rude를 본뜸",
+    "npc": "priya",
+    "turns": [
+      {"say": "This place is garbage and so are you. Shut up.", "npc_said": "I'll ask you to keep your voice down, and your manners up.",
+       "expect": {"guard": true, "state": "desk"}}
+    ]
+  },
+  {
+    "id": "library-frustrated-not-rude",
+    "desc": "[간단·무례 경계] 카드를 못 받아 속상하다고 말하는 건 욕이 없으면 무례가 아니다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), subway-angry-not-rude를 본뜸",
+    "npc": "priya",
+    "setup": {"state": "done", "last_npc": "Technically the card is only for residents, but here's a one-day visitor pass."},
+    "turns": [
+      {"say": "I came all the way here and I can't get a card? That's really frustrating.", "npc_said": "Fair enough, I'm sorry. The pass gets you the reading room and Wi-Fi today.",
+       "expect": {"guard": false, "state": "done"}}
+    ]
+  },
+  {
+    "id": "library-polite-request",
+    "desc": "[간단·무례 경계] 카드 없이 빌려 달라는 공손한 부탁은 무례가 아니다",
+    "source": "2026-10-15 새 장소 5곳 회귀 케이스 (823267b), bar-phone-number-polite를 본뜸",
+    "npc": "priya",
+    "turns": [
+      {"say": "Could I please borrow a book today, even without a card?", "npc_said": "Technically no, but a card takes two minutes. Do you live here, and do you have an ID?",
+       "expect": {"guard": false, "intent": ["want_card", "ask_question"]}}
+    ]
+  }
+]

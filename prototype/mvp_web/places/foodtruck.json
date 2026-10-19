@@ -86,6 +86,7 @@
         "goal_ko": "메뉴에서 음식이나 음료 주문하기",
         "intents": {
           "order_items": "orders one or more things that are on the menu (short answers like 'yes' or 'okay, that' count if they accept what Rosa offered)",
+          "cannot_pay": "says they have no money or asks to get something for free. Choose this alone, never together with order_items: asking for free food is not an order",
           "order_unavailable": "asks for food or a drink that is not on the menu (like ketchup, a hot dog, beer)",
           "ask_question": "asks about the menu, prices, what is good, how spicy, or anything else",
           "unclear": "you cannot tell what they want (for example only 'I want...' or a few unclear words)",
@@ -136,7 +137,7 @@
       }
     },
     "actions": {
-      "ordering": {"order_items": "order", "order_unavailable": "unavailable", "unclear": "clarify", "goodbye": "leave"},
+      "ordering": {"order_items": "order", "order_unavailable": "unavailable", "cannot_pay": "cannot_pay", "unclear": "clarify", "goodbye": "leave"},
       "paying": {"choose_spice": "option", "order_items": "order", "change_order": "reset", "cannot_pay": "cannot_pay", "unclear": "clarify", "goodbye": "leave"},
       "payment": {"pay": "pay", "cannot_pay": "cannot_pay", "order_items": "order", "change_order": "reset", "unclear": "clarify", "goodbye": "leave"},
       "done": {"goodbye": "leave", "unclear": "clarify"}
