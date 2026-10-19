@@ -14,6 +14,29 @@ python prototype/guard_clf/build_eval.py      # 저장소 루트에서. -v: 정�
 - 정답은 Claude가 우리 기준(`prototype/mvp_web/server.py`의 `GUARD_SYSTEM`)으로 달았고, `sure: false`는 사람이 확인할 경계 사례
 - 2026-10-14 v1: 294문장 (무례 81, 아님 213, 확인 필요 39)
 
+## 개발셋과 잠긴 테스트셋 (2026-10-19)
+
+`game_v1`의 문장은 무례 판정 프롬프트를 고치면서 본 것이라, LLM 기준선과 학습 모델을 공정하게 비교할 수 없다. 그래서 나눈다.
+
+| 셋 | 내용 | 쓰는 곳 |
+|---|---|---|
+| 개발셋 `dev_v1.jsonl` | `game_v1` 전부 (경계 사례는 사람이 확정) | 프롬프트·모델·임계값 고르기, 오류 분석 |
+| 잠긴 테스트셋 `test_locked_v1.jsonl` | 프롬프트 마지막 수정(5c2e64a, 10/14 16:53) 뒤의 실제 플레이 발화 중 개발셋에 없는 것. 사람이 LLM 판정을 안 보고 라벨링 | 최종 비교만. 보고 고치지 않는다 |
+
+```bash
+python prototype/guard_clf/split_sets.py build      # 라벨링 대기열 (경계 사례 + 테스트 후보)
+python prototype/guard_clf/label_server.py          # http://127.0.0.1:8021, 누를 때마다 eval/labels_v1.json에 저장
+python prototype/guard_clf/split_sets.py apply      # dev_v1 · test_locked_v1 쓰고 해시로 잠금
+python prototype/guard_clf/split_sets.py verify     # 테스트셋이 잠근 뒤 바뀌지 않았는지
+```
+
+- 테스트셋 규칙: 오류를 보고 프롬프트·학습 데이터를 고치지 않는다. 틀린 사례를 고치고 싶으면 비슷한 문장을 개발셋 쪽에 새로 만든다. 평가할 때마다 결과를 남긴다.
+- 판정 시점의 LLM 결과(`llm_guard_at_play`)가 같이 들어 있어 기준선 하나는 공짜로 생긴다 (10/15 당시 qwen 하루 한도 때문에 대체 모델이 판정했을 수 있음).
+- **v1 잠금 (2026-10-19):** 테스트 126문장(무례 36, 아님 90, 사람 라벨), 모르겠음 14개는 `test_unsure_v1.jsonl`로 뺌. 경계 사례 26개 중 25개 확정(6개 뒤집힘), '아 씨 또 틀렸네'는 미확정.
+- **기준선 ① 판정 시점 LLM:** 정확도 80.2%, 정밀도 66.7%, 재현율 61.1%, **F1 0.638** (TP 22 · FP 11 · FN 14 · TN 79) — 무례 셋 중 하나 이상을 놓침.
+- 한계: v1 테스트 후보 140문장은 전부 사용자 한 명의 진상 모드 플레이(10/15)다. 팀원 플레이가 쌓이면 v2로 늘린다.
+- `build_eval.py`는 CUTOFF 뒤 플레이를 개발셋에 넣지 않는다.
+
 보조 지표: APEACH 평가셋 3,770개 (원래 정답 그대로, 일반 한국어 비속어를 얼마나 아는지)
 
 ## 받은 것 (저장소 밖 `~/data/guard_clf/`)

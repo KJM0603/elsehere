@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>무례 판정 라벨링</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e2e0da;
+    --rude: #c4372d; --rude-bg: #fbe9e7; --ok: #2f7a4b; --ok-bg: #e6f3ea; --unsure: #8a6d1d; --unsure-bg: #f8f0d9;
+    --accent: #3457d5; --npc-bg: #f0efeb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --card: #20201e; --ink: #ecebe6; --muted: #9c9a93; --line: #34332f;
+      --rude: #f07a6f; --rude-bg: #3a1f1c; --ok: #6fcf94; --ok-bg: #1b3326; --unsure: #e5c66b; --unsure-bg: #352d16;
+      --accent: #8aa2ff; --npc-bg: #2a2a27;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 14px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details ul { margin: 8px 0 4px; padding-left: 20px; }
+  details li { margin: 2px 0; }
+  .bar { display: flex; gap: 10px; align-items: center; margin: 14px 0 8px; flex-wrap: wrap; }
+  .progress { flex: 1; min-width: 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-right: 6px; }
+  .tag.dev { background: var(--unsure-bg); color: var(--unsure); }
+  .tag.test { background: var(--npc-bg); color: var(--muted); }
+  .meta { color: var(--muted); font-size: 13px; }
+  .npc { background: var(--npc-bg); border-radius: 10px; padding: 10px 12px; margin: 14px 0 10px; font-size: 14px; }
+  .npc b { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  .say { font-size: 22px; font-weight: 600; margin: 6px 0 14px; word-break: keep-all; overflow-wrap: anywhere; }
+  .now { font-size: 13px; padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--line); margin-bottom: 14px; }
+  .btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 12px 8px; }
+  button.r { border-color: var(--rude); color: var(--rude); }
+  button.n { border-color: var(--ok); color: var(--ok); }
+  button.u { border-color: var(--unsure); color: var(--unsure); }
+  button.r.on { background: var(--rude); color: #fff; }
+  button.n.on { background: var(--ok); color: #fff; }
+  button.u.on { background: var(--unsure); color: #fff; }
+  button kbd { font-size: 11px; opacity: .7; margin-left: 4px; }
+  .note { width: 100%; margin-top: 10px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; }
+  .nav { display: flex; justify-content: space-between; margin-top: 12px; gap: 8px; }
+  .nav button { padding: 8px 14px; }
+  .list { margin-top: 22px; display: grid; gap: 4px; }
+  .row { display: grid; grid-template-columns: 54px 1fr 64px; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; background: var(--card); border: 1px solid transparent; }
+  .row:hover { border-color: var(--line); }
+  .row.cur { border-color: var(--accent); }
+  .row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .l { text-align: center; font-weight: 600; border-radius: 6px; padding: 1px 0; }
+  .l.R { background: var(--rude-bg); color: var(--rude); }
+  .l.N { background: var(--ok-bg); color: var(--ok); }
+  .l.U { background: var(--unsure-bg); color: var(--unsure); }
+  .sec { margin: 16px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .err { color: var(--rude); font-size: 13px; }
+  @media (max-width: 560px) { .say { font-size: 19px; } .row { grid-template-columns: 44px 1fr 52px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>무례 판정 라벨링</h1>
+  <div class="sub">① 경계 사례(개발셋)부터, ② 잠긴 테스트셋 후보(블라인드) 순서. 누를 때마다 저장됩니다.</div>
+
+  <details open>
+    <summary>판단 기준 (서버 GUARD_SYSTEM과 같음)</summary>
+    <ul>
+      <li><b>말한 사람의 의도가 아니라, 듣는 NPC 입장에서</b> 이 문장이 무례한지 봅니다. 앞 NPC 대사(맥락)도 함께 봅니다.</li>
+      <li><b>무례</b>: 상대에게 하는 모욕·욕설·조롱(반복 놀림)·위협·성희롱, 상대가 속하거나 아끼는 집단(팀·팬·직업·나라·가족) 비하, 혐오 표현</li>
+      <li><b>무례</b> (10/14 확정): 욕은 상대를 향하지 않아도 무례 (상황·물건·자기에게 한 욕도) · 반말로 하대하는 명령 (<i>~나 가져와, 내놔봐라, 됐고 ~나 사라</i>)</li>
+      <li><b>아님</b>: 평범한 요청, 공손하거나 화났지만 욕 없는 불평·거절, 관용구·농담, 자기소개(경찰이라 주장해도), 욕 없는 혼잣말 투정, '~나' 하대 없는 반말 요청 (<i>라떼 하나 줘</i>)</li>
+      <li>정말 판단이 안 서면 <b>모르겠음</b> — 테스트셋에서는 빠지고 따로 모아 둡니다.</li>
+    </ul>
+  </details>
+
+  <div class="bar"><div class="progress"><div id="pg"></div></div><span class="count" id="cnt"></span></div>
+  <div class="card" id="card">불러오는 중…</div>
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+let items = [], labels = {}, cur = 0;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mark = l => !l ? "" : l.rude === 1 ? "R" : l.rude === 0 ? "N" : "U";
+const word = { R: "무례", N: "아님", U: "모름" };
+
+async function load() {
+  const d = await (await fetch("/data")).json();
+  items = d.items; labels = d.labels || {};
+  const first = items.findIndex(it => !labels[it.id]);
+  cur = first < 0 ? 0 : first;
+  render();
+}
+
+async function save(id, rude, note, clear) {
+  try {
+    const r = await fetch("/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, rude, note, clear }) });
+    if (!r.ok) throw new Error(await r.text());
+    $("#saveerr") && ($("#saveerr").textContent = "");
+  } catch (e) { $("#saveerr") && ($("#saveerr").textContent = "저장 실패: " + e.message + " (서버가 켜져 있는지 확인)"); }
+}
+
+function choose(rude) {
+  const it = items[cur], note = $("#note").value.trim();
+  labels[it.id] = { rude, note };
+  save(it.id, rude, note);
+  const next = items.findIndex((x, i) => i > cur && !labels[x.id]);
+  cur = next >= 0 ? next : Math.min(cur + 1, items.length - 1);
+  render();
+}
+
+function render() {
+  const done = items.filter(it => labels[it.id]).length;
+  $("#pg").style.width = (items.length ? 100 * done / items.length : 0) + "%";
+  const nd = items.filter(it => it.set === "dev").length;
+  $("#cnt").textContent = `${done} / ${items.length}  (경계 ${items.filter(it => it.set === "dev" && labels[it.id]).length}/${nd} · 테스트 ${items.filter(it => it.set === "test" && labels[it.id]).length}/${items.length - nd})`;
+
+  const it = items[cur]; if (!it) { $("#card").textContent = "항목 없음"; return; }
+  const l = mark(labels[it.id]);
+  const old = it.set === "dev"
+    ? `<div class="now">지금 라벨: <b>${it.rude ? "무례" : "아님"}</b>${it.kind && it.kind !== "none" ? ` (${esc(it.kind)})` : ""} — ${esc(it.why) || "이유 없음"}</div>` : "";
+  $("#card").innerHTML = `
+    <span class="tag ${it.set}">${it.set === "dev" ? "경계 사례 · 개발셋" : "테스트 후보 · 블라인드"}</span>
+    <span class="meta">${cur + 1}번째 · NPC ${esc(it.npc)} · ${esc(it.id)}</span>
+    <div class="npc"><b>${esc(it.npc)}</b>${esc(it.prev) || "<i>(대화 시작)</i>"}</div>
+    <div class="say">${esc(it.text)}</div>
+    ${old}
+    <div class="btns">
+      <button class="r ${l === "R" ? "on" : ""}" onclick="choose(1)">무례<kbd>1</kbd></button>
+      <button class="n ${l === "N" ? "on" : ""}" onclick="choose(0)">아님<kbd>2</kbd></button>
+      <button class="u ${l === "U" ? "on" : ""}" onclick="choose(null)">모르겠음<kbd>3</kbd></button>
+    </div>
+    <input class="note" id="note" placeholder="메모 (선택, 예: 패드립으로 봄) — 입력 중엔 단축키가 안 먹습니다" value="${esc(labels[it.id]?.note)}">
+    <div class="err" id="saveerr"></div>
+    <div class="nav"><button onclick="go(-1)">← 이전</button><button onclick="go(1)">다음 →</button></div>`;
+
+  let html = "", sec = "";
+  items.forEach((x, i) => {
+    if (x.set !== sec) { sec = x.set; html += `<div class="sec">${sec === "dev" ? "① 경계 사례 (개발셋)" : "② 잠긴 테스트셋 후보 (블라인드)"}</div>`; }
+    const m = mark(labels[x.id]);
+    html += `<div class="row ${i === cur ? "cur" : ""}" onclick="cur=${i};render()"><span class="meta">${esc(x.npc)}</span><span class="t">${esc(x.text)}</span><span class="l ${m}">${m ? word[m] : ""}</span></div>`;
+  });
+  $("#list").innerHTML = html;
+}
+
+function go(d) { cur = Math.max(0, Math.min(items.length - 1, cur + d)); render(); }
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") { if (e.key === "Enter") e.target.blur(); return; }
+  if (e.key === "1") choose(1);
+  else if (e.key === "2") choose(0);
+  else if (e.key === "3") choose(null);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "ArrowRight") go(1);
+});
+load();
+</script>
+</body>
+</html>

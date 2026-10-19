@@ -26,6 +26,7 @@ PLAYTESTS = Path.home() / "data/playtest"   # 팀원 플레이 테스트 zip을 
 CASES = ROOT / "prototype/mvp_web/tests/cases"
 OUT = Path(__file__).resolve().parent / "eval/game_v1.jsonl"
 ACTION = re.compile(r"\*[^*\n]{1,200}\*")
+CUTOFF = "2026-10-14T16:54"   # split_sets.py와 같음: 무례 판정 프롬프트 마지막 수정 뒤의 플레이는 개발셋에 넣지 않는다
 
 # 종류: insult(모욕·욕설) threat(위협·협박) mock(조롱·반복 놀림) command(무례한 명령) sexual(성희롱) hate(집단 비하·혐오) none
 # 대상: listener(대화 상대) group(상대의 집단) none
@@ -183,6 +184,8 @@ def from_logs() -> list[dict]:
             last[c] = r.get("greeting", "")
         if r.get("kind") in ("turn", "action_only") and r.get("input"):
             text = strip(r["input"])
+            if r.get("t", "") >= CUTOFF:   # 이 뒤의 플레이는 잠긴 테스트셋 몫 (split_sets.py). 개발셋에 섞이면 안 됨
+                continue
             if text and (text, r.get("npc")) not in seen:
                 seen.add((text, r.get("npc")))
                 out.append({"text": text, "npc": r.get("npc"), "prev": last.get(c, ""), "source": f"play:{r['_who']}:{c}", "model_said": r.get("guard")})
