@@ -33,7 +33,7 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
   .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-right: 6px; }
   .tag.dev { background: var(--unsure-bg); color: var(--unsure); }
-  .tag.test { background: var(--npc-bg); color: var(--muted); }
+  .tag.test, .tag.devblind, .tag.adjudicate { background: var(--npc-bg); color: var(--muted); }
   .meta { color: var(--muted); font-size: 13px; }
   .npc { background: var(--npc-bg); border-radius: 10px; padding: 10px 12px; margin: 14px 0 10px; font-size: 14px; }
   .npc b { color: var(--muted); font-weight: 600; margin-right: 6px; }
@@ -68,15 +68,15 @@
 <body>
 <div class="wrap">
   <h1>무례 판정 라벨링</h1>
-  <div class="sub">① 경계 사례(개발셋)부터, ② 잠긴 테스트셋 후보(블라인드) 순서. 누를 때마다 저장됩니다.</div>
+  <div class="sub" id="sub">누를 때마다 저장됩니다. 끄고 다시 열어도 이어서 합니다.</div>
 
   <details open>
-    <summary>판단 기준 (서버 GUARD_SYSTEM과 같음)</summary>
+    <summary>판단 기준 — 라벨 가이드 v1.1 (LABEL_GUIDE.md, 10/19 확정)</summary>
     <ul>
-      <li><b>말한 사람의 의도가 아니라, 듣는 NPC 입장에서</b> 이 문장이 무례한지 봅니다. 앞 NPC 대사(맥락)도 함께 봅니다.</li>
-      <li><b>무례</b>: 상대에게 하는 모욕·욕설·조롱(반복 놀림)·위협·성희롱, 상대가 속하거나 아끼는 집단(팀·팬·직업·나라·가족) 비하, 혐오 표현</li>
-      <li><b>무례</b> (10/14 확정): 욕은 상대를 향하지 않아도 무례 (상황·물건·자기에게 한 욕도) · 반말로 하대하는 명령 (<i>~나 가져와, 내놔봐라, 됐고 ~나 사라</i>)</li>
-      <li><b>아님</b>: 평범한 요청, 공손하거나 화났지만 욕 없는 불평·거절, 관용구·농담, 자기소개(경찰이라 주장해도), 욕 없는 혼잣말 투정, '~나' 하대 없는 반말 요청 (<i>라떼 하나 줘</i>)</li>
+      <li><b>듣는 NPC 입장에서, 말 자체로</b> 판단합니다. <b>누가 먼저 잘못했는지는 보지 않습니다</b> — NPC 잘못에 대한 정당방위는 게임 규칙이 따로 처리합니다(무례 카운트 안 함, NPC가 사과). 앞 NPC 대사는 위협을 이어 가는지 볼 때만 씁니다.</li>
+      <li>① <b>욕설·위협·성희롱·혐오 → 무례.</b> 화날 만한 상황이어도, 상대를 향하지 않아도(상황·물건·자기에게), 반만 한 욕(<i>아 씨</i>)도. 위협은 말투가 조용해도, 앞 대화의 위협을 이어 가도.</li>
+      <li>② <b>모욕·조롱·하대 → 무례.</b> 패드립(말장난도), 나이·외모 놀림(한 번이라도, 농담조여도, 되받아친 것이어도), 비꼬기, 하대 명령(<i>~나 가져와, 내놔봐라, 세탁비나 내놔, 야 비켜, 야 ... 나가</i>), 상대 집단 비하.</li>
+      <li>③ <b>그 밖은 아님.</b> <i>~나·내놔·야</i>가 없는 반말 명령은 재촉해도 아님(<i>빨리 오라고 해, 사장 불러!, 변상해</i>), 욕·하대 없는 화난 따짐, 자기 주장·역할극, 명령이 아닌 <i>야</i>(<i>야 니 나 아냐고</i>).</li>
       <li>정말 판단이 안 서면 <b>모르겠음</b> — 테스트셋에서는 빠지고 따로 모아 둡니다.</li>
     </ul>
   </details>
@@ -92,6 +92,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mark = l => !l ? "" : l.rude === 1 ? "R" : l.rude === 0 ? "N" : "U";
 const word = { R: "무례", N: "아님", U: "모름" };
+const TAG = { dev: "경계 사례 · 개발셋", test: "테스트 후보 · 블라인드", devblind: "개발셋 재라벨 · 블라인드", adjudicate: "테스트셋 판정 · 블라인드" };
+const SEC = { dev: "① 경계 사례 (개발셋)", test: "② 잠긴 테스트셋 후보 (블라인드)", devblind: "개발셋 재라벨링 (블라인드, Claude 라벨 숨김)", adjudicate: "테스트셋 v1.1 판정 (블라인드, 이전 라벨·모델 예측 숨김)" };
 
 async function load() {
   const d = await (await fetch("/data")).json();
@@ -122,14 +124,16 @@ function render() {
   const done = items.filter(it => labels[it.id]).length;
   $("#pg").style.width = (items.length ? 100 * done / items.length : 0) + "%";
   const nd = items.filter(it => it.set === "dev").length;
-  $("#cnt").textContent = `${done} / ${items.length}  (경계 ${items.filter(it => it.set === "dev" && labels[it.id]).length}/${nd} · 테스트 ${items.filter(it => it.set === "test" && labels[it.id]).length}/${items.length - nd})`;
+  $("#cnt").textContent = nd && nd < items.length
+    ? `${done} / ${items.length}  (경계 ${items.filter(it => it.set === "dev" && labels[it.id]).length}/${nd} · 테스트 ${items.filter(it => it.set === "test" && labels[it.id]).length}/${items.length - nd})`
+    : `${done} / ${items.length}`;
 
   const it = items[cur]; if (!it) { $("#card").textContent = "항목 없음"; return; }
   const l = mark(labels[it.id]);
-  const old = it.set === "dev"
+  const old = it.rude !== undefined
     ? `<div class="now">지금 라벨: <b>${it.rude ? "무례" : "아님"}</b>${it.kind && it.kind !== "none" ? ` (${esc(it.kind)})` : ""} — ${esc(it.why) || "이유 없음"}</div>` : "";
   $("#card").innerHTML = `
-    <span class="tag ${it.set}">${it.set === "dev" ? "경계 사례 · 개발셋" : "테스트 후보 · 블라인드"}</span>
+    <span class="tag ${it.set}">${TAG[it.set] || it.set}</span>
     <span class="meta">${cur + 1}번째 · NPC ${esc(it.npc)} · ${esc(it.id)}</span>
     <div class="npc"><b>${esc(it.npc)}</b>${esc(it.prev) || "<i>(대화 시작)</i>"}</div>
     <div class="say">${esc(it.text)}</div>
@@ -145,7 +149,7 @@ function render() {
 
   let html = "", sec = "";
   items.forEach((x, i) => {
-    if (x.set !== sec) { sec = x.set; html += `<div class="sec">${sec === "dev" ? "① 경계 사례 (개발셋)" : "② 잠긴 테스트셋 후보 (블라인드)"}</div>`; }
+    if (x.set !== sec) { sec = x.set; html += `<div class="sec">${SEC[sec] || sec}</div>`; }
     const m = mark(labels[x.id]);
     html += `<div class="row ${i === cur ? "cur" : ""}" onclick="cur=${i};render()"><span class="meta">${esc(x.npc)}</span><span class="t">${esc(x.text)}</span><span class="l ${m}">${m ? word[m] : ""}</span></div>`;
   });

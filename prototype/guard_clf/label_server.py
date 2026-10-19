@@ -12,8 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-QUEUE = HERE / "eval/label_queue_v1.json"
-LABELS = HERE / "eval/labels_v1.json"
+QUEUE = HERE / os.environ.get("GUARD_QUEUE", "eval/label_queue_v1.json")     # 다른 대기열(예: dev_blind.py)은 환경 변수로
+LABELS = HERE / os.environ.get("GUARD_LABELS", "eval/labels_v1.json")
 PAGE = HERE / "label.html"
 PORT = int(os.environ.get("PORT", 8021))
 
