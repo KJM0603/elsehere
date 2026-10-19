@@ -1606,9 +1606,10 @@ function updateCamera(dt) {
     }
     const d = near < cam.dist ? Math.max(.5, near - .3) : cam.dist;
     wantPos = target.clone().add(dir.multiplyScalar(d)); wantLook = target;
-    // 올려다보기(pitch < 0): 카메라는 땅 위 25cm에 멈추고 시선만 더 든다 — 다가가면 내 뒤통수가 화면을 가린다
-    if (cam.pitch < 0 && wantPos.y < gy + .25) {
-      wantPos.y = gy + .25;
+    // 올려다보기(pitch < 0): 카메라는 허리 높이(60cm)에 멈추고 시선만 더 든다 — 다가가면 내 뒤통수가 화면을 가린다
+    // (2026-10-19 첫 시도: 하한 -1.2·바닥 25cm → 마우스를 조금만 올려도 천장만 보이고 캐릭터가 화면 밖으로 빠짐)
+    if (cam.pitch < 0 && wantPos.y < gy + .6) {
+      wantPos.y = gy + .6;
       const flat = Math.hypot(wantPos.x - target.x, wantPos.z - target.z);
       const elev = Math.max(Math.atan2(target.y - wantPos.y, flat), -cam.pitch * .7);
       wantLook = wantPos.clone().add(new THREE.Vector3(-Math.sin(cam.yaw), Math.tan(elev), -Math.cos(cam.yaw)));
@@ -1742,7 +1743,7 @@ function rootWith(o, key) { while (o && o.userData[key] === undefined) o = o.par
 // 휠은 확대·축소.
 // 우클릭은 쓰지 않는다 (브라우저 메뉴가 뜨고, 그 사이 키에서 손을 떼면 keyup을 놓쳐 캐릭터가 계속 걸었다).
 const canvasEl = renderer.domElement;
-const look = (mx, my) => { cam.yaw -= mx * .0042; cam.pitch = clamp(cam.pitch + my * .003, -1.2, 1.05); if (!looking()) hideTip(); };
+const look = (mx, my) => { cam.yaw -= mx * .0042; cam.pitch = clamp(cam.pitch + my * .003, -.6, 1.05); if (!looking()) hideTip(); };
 // 마우스 잠금이 막힌 곳(앱 미리보기 창 등)에서는 '화면 안 둘러보기': 커서를 숨기고 화면 안에서 움직이는 만큼 시점이 돈다 (2026-10-16)
 let softLook = false;
 const looking = () => document.pointerLockElement === canvasEl || softLook;
