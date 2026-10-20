@@ -568,5 +568,40 @@ class Memory(unittest.TestCase):
         self.assertNotIn("last_order", u["npc_memory"]["emma"])
 
 
+class GuardRaw(unittest.TestCase):
+    """판정 모델 원문(guard_raw)은 기록·내보내기에만 남기고, 게임 동작(빈 답·거절 = 무례)은 그대로 둔다 (2026-10-20)."""
+
+    def test_game_behavior_unchanged_and_raw_kept(self):
+        c = {"npc": "emma", "history": []}
+        for out, abusive in (("", True), ("I can't help with that.", True), ("No.", False), ("yes", True)):
+            with mock.patch.object(server, "chat", return_value=(out, 0.1, {})):
+                g = server.classify_guard(c, "hi")
+            self.assertEqual((g["abusive"], g["raw"]), (abusive, out[:20]), out)
+
+    def test_export_carries_guard_raw(self):
+        import tempfile
+        import zipfile
+        import export_ai_data as ex
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "users").mkdir()
+            (d / "users" / "abc.json").write_text(json.dumps({"consent": {"text": True}, "consent_log": [{"t": "2026-10-20T09:00:00", "text": True}]}),
+                                                  encoding="utf-8")
+            base = {"user": "abc", "conv": "c1", "npc": "emma", "place": "cafe", "profile": "groq"}
+            rows = [{**base, "t": "2026-10-20T10:00:00", "kind": "start", "greeting": "Hi!", "play_mode": "troll"},
+                    {**base, "t": "2026-10-20T10:00:05", "kind": "turn", "input_mode": "text", "input": "...", "guard": True,
+                     "guard_error": None, "guard_raw": "", "rude_count": 1, "transition": {"from": "ordering", "to": "ordering"}, "reply": "Hm?"},
+                    {**base, "t": "2026-10-20T10:00:09", "kind": "turn", "input_mode": "text", "input": "latte", "guard": False,
+                     "guard_error": None, "rude_count": 1, "transition": {"from": "ordering", "to": "paying"}, "reply": "Sure."}]   # 예전 기록: guard_raw 없음
+            (d / "turns.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            with mock.patch.object(ex, "LOG", d / "turns.jsonl"), mock.patch.object(ex, "USERS", d / "users"), \
+                    mock.patch.object(ex, "SALT", d / "salt.txt"):
+                ex.build("2026-10-20", "2026-10-20", d / "out.zip")
+            turns = [json.loads(line) for line in zipfile.ZipFile(d / "out.zip").read("logs/turns.jsonl").decode().splitlines()
+                     if json.loads(line)["kind"] == "turn"]
+        self.assertEqual([t["guard_raw"] for t in turns], ["", None])
+        self.assertEqual([t["guard"] for t in turns], [True, False])
+
+
 if __name__ == "__main__":
     unittest.main()

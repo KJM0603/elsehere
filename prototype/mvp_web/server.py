@@ -1337,7 +1337,8 @@ class Handler(SimpleHTTPRequestHandler):
             conv["timings"].append(timing)
             self._line({"done": {"text": done["text"], "turns": usage["turns"], "daily_turns": DAILY_TURNS, **timing}})
             log("turn", conv, input=text, english=english, intent=res["intent"], guard=res["guard"]["abusive"],
-                guard_error=res["guard"].get("error"), guard_ignored=False, rude_count=conv.get("rude", 0), **turn_meta(req),
+                guard_error=res["guard"].get("error"), guard_raw=res["guard"].get("raw"),   # 판정 모델 원문 (빈 답·거절을 나중에 다시 해석)
+                guard_ignored=False, rude_count=conv.get("rude", 0), **turn_meta(req),
                 transition={k: tr[k] for k in ("from", "to", "event_ko")}, reply=done["text"],
                 play_mode=self.headers.get("X-Play-Mode") or None, raw=raw if had_action else None, **timing,
                 usage=j["usage"] + [done["usage"]])

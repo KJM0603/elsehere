@@ -21,6 +21,8 @@ BY_KIND = {
              "transition": dict, "reply": str, "usage": list},
     "end": {"outcome": (str, type(None)), "ended_by_rude": bool, "turns": int},
 }
+# 없어도 되는 칸: 있으면 타입만 본다 (2026-10-20 프로토타입 추가 — guard_raw: 판정 모델의 원문 출력)
+OPTIONAL = {"turn": {"guard_raw": (str, type(None))}}
 T_FMT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$")
 USER_FMT = re.compile(r"u_[0-9a-f]{12}$")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -61,6 +63,9 @@ def main():
             if f not in r:
                 probs[f"{k}: {f} 없음"] += 1
             elif not isinstance(r[f], ty) or (ty is int and isinstance(r[f], bool)):
+                probs[f"{k}: {f} 타입 {type(r[f]).__name__}"] += 1
+        for f, ty in OPTIONAL.get(k, {}).items():
+            if f in r and not isinstance(r[f], ty):
                 probs[f"{k}: {f} 타입 {type(r[f]).__name__}"] += 1
         if not T_FMT.match(str(r.get("t", ""))):
             probs["t 형식"] += 1

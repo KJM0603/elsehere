@@ -101,7 +101,7 @@ def build(start: str, end: str, out: Path, extra_meta: dict | None = None) -> tu
             tr = r.get("transition") or {}
             row = {**base, "state": tr.get("from", r.get("state")), "utt_id": r.get("utt_id"), "input_mode": r["input_mode"],
                    "input": r.get("input", ""), "raw": r.get("raw"), "english": r.get("english"), "guard": bool(r.get("guard")),
-                   "guard_error": r.get("guard_error"), "guard_ignored": bool(r.get("guard_ignored")), "rude_count": int(r.get("rude_count") or 0),
+                   "guard_error": r.get("guard_error"), "guard_raw": r.get("guard_raw"), "guard_ignored": bool(r.get("guard_ignored")), "rude_count": int(r.get("rude_count") or 0),
                    "intent": worker_intent(r.get("intent")), "transition": {"from": tr.get("from"), "to": tr.get("to")},
                    "reply": r.get("reply", ""), "usage": r.get("usage") or []}
         else:
