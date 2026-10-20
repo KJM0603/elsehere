@@ -15,7 +15,7 @@
 
 ### 무례 판정기
 
-잠긴 테스트셋 v1.1(138문장, 무례 54 / 아님 84, 화자 1명의 진상 모드 플레이) 기준입니다. 출처는 [guard_clf README](../../prototype/guard_clf/README.md)와 `prototype/guard_clf/results/clf-v2-mix-eval.json`(Git 제외)입니다.
+잠긴 테스트셋 v1.1(138문장, 무례 54 / 아님 84, 화자 1명의 진상 모드 플레이) 기준입니다. 출처는 [guard_clf README](../../prototype/guard_clf/README.md)와 `prototype/guard_clf/results/clf-v2-mix-eval.json`(아직 커밋 안 됨)입니다.
 
 | 모델 | F1 | 정밀도 | 재현율 | 지연 |
 |---|---|---|---|---|
@@ -225,9 +225,14 @@ Push-Location prototype/mvp_web; ..\..\ai\worker\.venv\Scripts\python.exe -m uni
 
 # 저장된 STT 결과만 범주별 재집계 (외부 API·재인식·학습 없음, STT 가상환경)
 .\prototype\stt_finetune\.venv\Scripts\python.exe prototype/stt_finetune/audit_categories.py --output docs/ai-plan/stt-category-audit.json
+
+# 무례 판정 단계적 구조: 기준값 고르기·자동 구간 품질·점수 구간별 무례 비율 (CPU, API 호출 없음)
+.\prototype\stt_finetune\.venv\Scripts\python.exe prototype/guard_clf/cascade_eval.py --model v2-mix
+# LLM 부분까지: baseline_llm.py가 남긴 같은 셋의 결과 파일을 넣는다
+.\prototype\stt_finetune\.venv\Scripts\python.exe prototype/guard_clf/cascade_eval.py --model v2-mix --llm prototype/guard_clf/results/llm-<모델>-dev-<시각>.json
 ```
 
-단계적 구조와 STT 조건별 재인식 명령은 1주차에 도구를 만든 뒤 실제 옵션에 맞춰 추가합니다. 기존 [train_clf.py](../../prototype/guard_clf/train_clf.py)는 단일 판정기 학습과 단일 임계값 선택만 합니다.
+STT 조건별 재인식 명령은 도구를 만든 뒤 추가합니다. 기존 [train_clf.py](../../prototype/guard_clf/train_clf.py)는 단일 판정기 학습과 단일 임계값 선택만 합니다.
 
 실험 결과 JSON에는 원문 전사가 들어 있어 Git에서 제외합니다. 실행할 때마다 파일명·시각·모델·데이터 해시·평가셋 버전과 **개인정보 없는 집계표**를 남깁니다.
 
