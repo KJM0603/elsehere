@@ -29,6 +29,8 @@ ai/worker/models/
 
 # STT 미세조정: AI Hub 데이터에서 나온 결과(전사 포함)는 올리지 않음. 데이터 자체는 리포 밖 ~/data/aihub
 prototype/stt_finetune/results/
+# TTS 평가 (트랙 C): 문장 세트가 플레이 기록에서 나오고, wav가 큼 — make_set.py·baseline.py가 만듦
+prototype/tts_eval/results/
 prototype/stt_finetune/.venv/
 prototype/stt_finetune/checkpoints/
 
