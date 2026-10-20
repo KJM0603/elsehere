@@ -2,7 +2,7 @@
 
     uvicorn app.main:app --port 8020          (ai/worker 에서)
 
-명세: ai/worker/README.md. 게임 상태·전환 규칙·크레딧·기록은 Spring이 가진다.
+명세: docs/api/ai-worker.md (실행 방법은 ai/worker/README.md). 게임 상태·전환 규칙·크레딧·기록은 Spring이 가진다.
 """
 import asyncio
 import json

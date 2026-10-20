@@ -1,5 +1,5 @@
 """Spring ↔ AI 워커 요청 형식. AI 워커는 상태를 저장하지 않으므로 필요한 것은 Spring이 매 요청에 담아 보낸다.
-명세: ai/worker/README.md"""
+명세: docs/api/ai-worker.md"""
 from typing import Literal
 
 from pydantic import BaseModel, Field
