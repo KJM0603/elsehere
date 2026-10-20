@@ -31,3 +31,8 @@ ai/worker/models/
 prototype/stt_finetune/results/
 prototype/stt_finetune/.venv/
 prototype/stt_finetune/checkpoints/
+
+# 무례 판정 v2 (팀원 플레이 원문 포함, 수집 계약상 Git에 올리지 않음) — split_v2.py가 만듦
+prototype/guard_clf/eval/split_v2.json
+prototype/guard_clf/eval/*_v2_*
+prototype/guard_clf/eval/*_v2.*
