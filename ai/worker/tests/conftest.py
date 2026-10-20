@@ -50,7 +50,8 @@ class Provider:
         self.calls.append((step, body["model"]))
         if step not in self.answers:
             raise AssertionError(f"정하지 않은 단계 호출: {step}")
-        return self.answers[step](body)
+        res = self.answers[step](body)
+        return await res if asyncio.iscoroutine(res) else res   # async 함수면 늦게 답하는 공급자
 
 
 class FakeTts:

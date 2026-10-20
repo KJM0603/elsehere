@@ -65,6 +65,8 @@ class Settings:
     providers: dict[str, dict] = field(default_factory=dict)      # 다른 공급자 이름 → {"base_url", "api_key"}
     model_params: list[dict] = field(default_factory=lambda: list(MODEL_PARAMS))
     call_timeout_s: float = 8.0                  # 모델 호출 하나의 상한. 넘으면 끊고 재시도·대체 모델
+    judge_budget_s: float = 5.0                  # 판정 요청의 의도·무례·번역 각각의 상한 (재시도·대체 모델 포함). 프로토타입 실측 1.2~2.9초
+    reply_first_budget_s: float = 5.0            # NPC 대답 첫 글자까지의 상한 (재시도·대체 모델 포함)
     exhausted_skip_s: float = 600.0              # 하루 한도에 걸린 모델은 이만큼 건너뜀
     retry_pause_s: float = 1.0                   # 429/5xx 뒤 재시도 전에 쉬는 시간 (retry-after가 있으면 그것, 최대 5초)
     kokoro_model: str = ""                       # 비어 있으면 음성 합성 없음 (tts: false로 알림)
@@ -104,6 +106,8 @@ class Settings:
             role_provider=role_provider,
             providers=providers,
             call_timeout_s=float(e.get("CALL_TIMEOUT_S", cls.call_timeout_s)),
+            judge_budget_s=float(e.get("JUDGE_BUDGET_S", cls.judge_budget_s)),
+            reply_first_budget_s=float(e.get("REPLY_FIRST_BUDGET_S", cls.reply_first_budget_s)),
             kokoro_model=e.get("KOKORO_MODEL", ""),
             kokoro_voices=e.get("KOKORO_VOICES", ""),
             tts_chunk_budget_s=float(e.get("TTS_CHUNK_BUDGET_S", cls.tts_chunk_budget_s)),

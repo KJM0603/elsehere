@@ -1,4 +1,5 @@
 """AI 워커 API 테스트 (모델 호출 없음, 몇 초 안에 끝남).   pytest -q   (ai/worker 에서)"""
+import asyncio
 import json
 
 import httpx
@@ -134,6 +135,19 @@ def test_guard_provider_failure_is_unjudged(client, provider):
     assert r.json()["guard"]["abusive"] is None and r.json()["guard"]["error_code"] == "provider_unavailable"
 
 
+def test_slow_guard_hits_judge_budget(provider):
+    """무례 판정이 상한을 넘기면 그 칸만 미판정(timeout). 의도는 정상으로 돌려준다."""
+    async def slow(b):
+        await asyncio.sleep(0.5)
+        return ok("yes")
+    provider.answers["intent"] = lambda b: ok(json.dumps({"intent": "unclear", "items": [], "choice": "none"}))
+    provider.answers["guard"] = slow
+    with make_client(provider, judge_budget_s=0.2) as c:
+        r = c.post("/v1/judge", json=judge_body("hello")).json()
+    assert r["guard"]["abusive"] is None and r["guard"]["error_code"] == "timeout"
+    assert r["intent"]["id"] == "unclear" and r["intent"]["error"] is None
+
+
 def test_action_only_is_dropped_without_model_call(client, provider):
     r = client.post("/v1/judge", json=judge_body("*총을 꺼낸다*")).json()
     assert r["dropped"] is True and "행동 묘사" in r["notice"]
@@ -235,6 +249,17 @@ def test_reply_provider_failure_sends_error_event(client, provider):
     provider.answers["npc"] = lambda b: httpx.Response(500, text="boom")
     ev = events(client.post("/v1/npc/reply", json=REPLY))
     assert ev[-1][0] == "error" and ev[-1][1]["code"] == "provider_unavailable"
+
+
+def test_slow_first_token_sends_timeout_error(provider):
+    async def slow(b):
+        await asyncio.sleep(0.5)
+        return stream(["Sure."])
+    provider.answers["npc"] = slow
+    with make_client(provider, reply_first_budget_s=0.2) as c:
+        ev = events(c.post("/v1/npc/reply", json=REPLY))
+    assert ev[-1][0] == "error" and ev[-1][1]["code"] == "timeout"
+    assert not [d for n, d in ev if n == "delta"]
 
 
 def test_memory_note_reaches_npc_prompt(client, provider):

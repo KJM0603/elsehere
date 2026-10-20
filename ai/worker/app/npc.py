@@ -35,6 +35,22 @@ class Splitter:
         return [rest] if rest else []
 
 
+async def first_within(gen, budget_s: float, t0: float):
+    """첫 글자(공백 아닌 조각)까지만 시간 상한. 재시도·대체 모델을 거치느라 늦어지는 것까지 포함한다.
+    이미 말하기 시작한 대답은 끊지 않는다."""
+    it, started = gen.__aiter__(), False
+    while True:
+        try:
+            nxt = it.__anext__()
+            piece = await (nxt if started else asyncio.wait_for(nxt, max(budget_s - (time.perf_counter() - t0), 0.01)))
+        except StopAsyncIteration:
+            return
+        except TimeoutError:
+            raise ProviderError("timeout", f"대답 첫 글자가 {budget_s:g}초 안에 오지 않음") from None
+        started = started or bool(piece.strip())
+        yield piece
+
+
 def _quiet(task: asyncio.Task):
     """상한을 넘겨 버린 합성 작업의 오류를 조용히 (저장본은 캐시에 남아 다음에 바로 씀)."""
     if not task.cancelled():
@@ -71,7 +87,7 @@ async def reply_events(llm: LLM, tts: Kokoro | None, store: AudioStore, s: Setti
 
         try:
             try:
-                async for piece in gen:
+                async for piece in first_within(gen, s.reply_first_budget_s, t0):
                     if stopped:   # 끝까지 읽어야 마지막에 오는 사용량(토큰 수)을 받는다 (크레딧 차감)
                         continue
                     if not st["full"]:

@@ -34,6 +34,15 @@ def clean_intent(raw: dict, state: State) -> dict:
     return out
 
 
+async def within(coro, budget_s: float):
+    """요청 하나의 시간 상한. call_timeout_s는 호출 한 번의 상한이라 재시도·대체 모델을 거치면 훨씬 길어진다.
+    넘으면 그 작업만 timeout 오류 (끊긴 호출의 사용량은 기록되지 않을 수 있음)."""
+    try:
+        return await asyncio.wait_for(coro, budget_s)
+    except TimeoutError:
+        raise ProviderError("timeout", f"{budget_s:g}초 안에 끝나지 않음") from None
+
+
 GUARD_ANSWER = re.compile(r"^\W*(yes|no)\b", re.IGNORECASE)
 
 
@@ -78,7 +87,7 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
         return out.split("\n")[0].strip().strip('"')
 
     jobs = [intent(), guard()] + ([translate()] if P.HANGUL.search(text) else [])
-    res = await asyncio.gather(*jobs, return_exceptions=True)
+    res = await asyncio.gather(*(within(j, llm.s.judge_budget_s) for j in jobs), return_exceptions=True)
     it = res[0] if not isinstance(res[0], BaseException) else {"id": "unclear", "ids": ["unclear"], "slots": {}, "error": str(res[0])[:160]}
     gd = res[1] if not isinstance(res[1], BaseException) else guard_failure(res[1])
     translation = None
