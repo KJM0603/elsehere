@@ -1748,7 +1748,7 @@ const look = (mx, my) => { cam.yaw -= mx * .0042; cam.pitch = clamp(cam.pitch + 
 let softLook = false;
 const looking = () => document.pointerLockElement === canvasEl || softLook;
 const center = () => ({clientX: innerWidth / 2, clientY: innerHeight / 2});
-function lookChanged() { document.body.classList.toggle("looking", looking()); document.body.classList.toggle("softlook", softLook); hideTip(); $("aim").classList.remove("on"); }
+function lookChanged() { if (document.pointerLockElement) softLook = false; document.body.classList.toggle("looking", looking()); document.body.classList.toggle("softlook", softLook); hideTip(); $("aim").classList.remove("on"); }
 function unlockLook() { softLook = false; if (document.pointerLockElement) document.exitPointerLock(); lookChanged(); }
 function startLook() {
   const fallback = () => {
@@ -1757,6 +1757,7 @@ function startLook() {
     toast("이 창에서는 마우스를 잠글 수 없어서 화면 안에서 움직이는 만큼 시점이 돌아요. Esc로 해제 · Chrome·Edge에서 열면 끝없이 돌릴 수 있어요.", 6000);
   };
   try { const r = canvasEl.requestPointerLock?.(); if (r?.catch) r.catch(fallback); else if (!canvasEl.requestPointerLock) fallback(); } catch { fallback(); }
+  setTimeout(() => { if (!document.pointerLockElement) fallback(); }, 600);   // 거절도 허락도 없이 응답이 없는 창이 있다 (2026-10-20 미리보기 창)
 }
 document.addEventListener("pointerlockchange", lookChanged);
 document.addEventListener("pointerlockerror", () => { if (!softLook) { softLook = true; lookChanged(); toast("이 창에서는 마우스를 잠글 수 없어서 화면 안에서 움직이는 만큼 시점이 돌아요. Esc로 해제", 6000); } });
