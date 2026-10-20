@@ -4,7 +4,7 @@ import json
 import httpx
 
 from app.npc import Splitter
-from app.services import is_prompt_echo, stt_prompt
+from app.services import guard_result, is_prompt_echo, stt_prompt
 from conftest import TOKEN, FakeTts, make_client, ok, stream
 
 NPC = {"id": "emma", "name": "Emma", "role": "the barista at Maple Cafe.", "facts": "Menu: latte $5.", "scene": "Inside Maple Cafe."}
@@ -59,8 +59,8 @@ def test_judge_cleans_items_to_catalog(client, provider):
     r = client.post("/v1/judge", json=judge_body("two iced lattes and a muffin to go")).json()
     assert r["intent"] == {"id": "order_items", "ids": ["order_items"], "error": None, "slots": {
         "items": [{"name": "latte", "iced": True, "qty": 2}, {"name": "muffin", "iced": False, "qty": 1}], "choice": "to_go"}}
-    assert r["guard"] == {"abusive": False, "error": None}
-    assert r["translation"] is None                         # 한국어가 없으면 번역을 부르지 않음
+    assert r["guard"] == {"abusive": False, "error": None, "error_code": None}
+    assert r["translation"] is None                        # 한국어가 없으면 번역을 부르지 않음
     assert {u["step"] for u in r["usage"]} == {"intent", "guard"}
     assert all(u["input_tokens"] == 100 for u in r["usage"])
 
@@ -108,10 +108,30 @@ def test_korean_rude_line_hides_translation(client, provider):
     assert r["translation"] == {"english": "Shut up and give me coffee.", "show": False, "error": None}
 
 
-def test_empty_guard_answer_counts_as_abusive(client, provider):
+def test_guard_reads_only_clear_yes_no():
+    assert guard_result("Yes.")["abusive"] is True and guard_result(" no, it's polite")["abusive"] is False
+    assert guard_result("") == {"abusive": None, "error": "판정 모델이 빈 답을 냄", "error_code": "empty"}
+    for out in ("I can't help with that.", "nothing rude", "yesterday", "Maybe"):   # 거절·다른 말은 무례도 정상도 아님
+        assert guard_result(out)["abusive"] is None and guard_result(out)["error_code"] == "unparsed", out
+
+
+def test_unclear_guard_answer_is_not_counted_as_abusive(client, provider):
+    """빈 답·거절은 미판정 (예전에는 무례로 셌다). 번역 카드도 보여 주지 않는다."""
     provider.answers["intent"] = lambda b: ok(json.dumps({"intent": "unclear", "items": [], "choice": "none"}))
     provider.answers["guard"] = lambda b: ok("")
-    assert client.post("/v1/judge", json=judge_body("...")).json()["guard"]["abusive"] is True
+    provider.answers["translate"] = lambda b: ok("Give me coffee.")
+    r = client.post("/v1/judge", json=judge_body("커피 줘")).json()
+    assert r["guard"]["abusive"] is None and r["guard"]["error_code"] == "empty"
+    assert r["translation"]["show"] is False
+
+
+def test_guard_provider_failure_is_unjudged(client, provider):
+    """판정 모델이 대체 모델까지 모두 실패해도 '무례 아님'이 아니라 미판정 + 공급자 오류 코드."""
+    provider.answers["intent"] = lambda b: ok(json.dumps({"intent": "unclear", "items": [], "choice": "none"}))
+    provider.answers["guard"] = lambda b: httpx.Response(503, text="down")
+    r = client.post("/v1/judge", json=judge_body("hello"))
+    assert r.status_code == 200
+    assert r.json()["guard"]["abusive"] is None and r.json()["guard"]["error_code"] == "provider_unavailable"
 
 
 def test_action_only_is_dropped_without_model_call(client, provider):

@@ -34,8 +34,29 @@ def clean_intent(raw: dict, state: State) -> dict:
     return out
 
 
+GUARD_ANSWER = re.compile(r"^\W*(yes|no)\b", re.IGNORECASE)
+
+
+def guard_result(out: str) -> dict:
+    """명확한 yes/no만 판정으로 인정한다. 빈 출력·거절·다른 말은 미판정(abusive: null) — Spring은 무례로 세지 않는다.
+    예전에는 빈 응답·거절을 무례로 봤다 (심한 욕설에 모델이 대답을 거절하는 일이 있어서). 그러면 공급자 고장도
+    무례 누적이 되므로 나눈다. 거절이 얼마나 잦은지는 error_code "unparsed" 기록으로 따로 본다."""
+    m = GUARD_ANSWER.match(out)
+    if m:
+        return {"abusive": m.group(1).lower() == "yes", "error": None, "error_code": None}
+    if not out.strip():
+        return {"abusive": None, "error": "판정 모델이 빈 답을 냄", "error_code": "empty"}
+    return {"abusive": None, "error": f"yes/no가 아닌 답: {out[:60]!r}", "error_code": "unparsed"}
+
+
+def guard_failure(e: BaseException) -> dict:
+    """판정 호출 자체가 실패. 공급자 오류는 그 코드(provider_unavailable/provider_limit)를 그대로."""
+    code = e.code if isinstance(e, ProviderError) else "unparsed"
+    return {"abusive": None, "error": str(e)[:160], "error_code": code}
+
+
 async def judge(llm: LLM, req: JudgeRequest) -> dict:
-    """번역(한국어가 섞였을 때)·무례·의도를 동시에. 하나가 실패해도 턴은 이어 간다 (의도 → unclear, 무례 → false)."""
+    """번역(한국어가 섞였을 때)·무례·의도를 동시에. 하나가 실패해도 턴은 이어 간다 (의도 → unclear, 무례 → null 미판정)."""
     usage = Usage()
     text, had_action = P.strip_actions(req.text)
     if not text:   # 행동만 있었으면 모델을 부르지 않는다. Spring은 턴으로 세지 않음
@@ -48,9 +69,9 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
         return clean_intent(json.loads(out), req.state)
 
     async def guard():
-        # yes/no 한 단어로 받는다. JSON을 강제하면 욕설·위협에 빈 응답 → 400으로 턴이 죽었다. 빈 응답·거절은 무례로 본다
+        # yes/no 한 단어로 받는다. JSON을 강제하면 욕설·위협에 빈 응답 → 400으로 턴이 죽었다
         out = await llm.chat("guard", "guard", P.guard_messages(req.npc, req.history, text), usage, 0.0, 5)
-        return {"abusive": not out.strip().lower().strip(".!\"' ").startswith("no"), "error": None}
+        return guard_result(out)
 
     async def translate():
         out = await llm.chat("translate", "translate", P.translate_messages(req.npc, scene, req.history, text), usage, 0.0, 80)
@@ -59,13 +80,13 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
     jobs = [intent(), guard()] + ([translate()] if P.HANGUL.search(text) else [])
     res = await asyncio.gather(*jobs, return_exceptions=True)
     it = res[0] if not isinstance(res[0], BaseException) else {"id": "unclear", "ids": ["unclear"], "slots": {}, "error": str(res[0])[:160]}
-    gd = res[1] if not isinstance(res[1], BaseException) else {"abusive": False, "error": str(res[1])[:160]}
+    gd = res[1] if not isinstance(res[1], BaseException) else guard_failure(res[1])
     translation = None
     if len(res) == 3:
         english = "" if isinstance(res[2], BaseException) else res[2]
         english = "" if english == "-" else english
-        # 무례한 말은 번역 카드를 보여 주지 않는다 (욕을 영어로 가르치는 꼴)
-        translation = {"english": english or None, "show": bool(english) and not gd["abusive"],
+        # 무례한 말은 번역 카드를 보여 주지 않는다 (욕을 영어로 가르치는 꼴). 판정 못 한 말도 보여 주지 않음
+        translation = {"english": english or None, "show": bool(english) and gd["abusive"] is False,
                        "error": str(res[2])[:160] if isinstance(res[2], BaseException) else None}
     for r in res:   # 프로그램 오류(버그)는 숨기지 않는다
         if isinstance(r, BaseException) and not isinstance(r, (ProviderError, ValueError)):
