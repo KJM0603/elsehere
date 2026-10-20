@@ -136,13 +136,15 @@ python -m venv .venv-tts
 - 고정된 첫 인사는 게임 서버가 켜질 때 미리 합성해 둔다 (`warm_tts`): 첫 마디가 바로 나옴
 - 측정 (i7-13700H CPU): 실제 NPC 대사 한 문장 0.44~1.16초, 실시간 배수 0.38. **같은 PC에서 3D 화면이 CPU를 많이 쓰면 6초 이상으로 느려짐** (Claude 앱 미리보기 창에서 확인)
 
-## 플레이 테스트 (무례 판정 평가셋 모으기)
+## 플레이 테스트 (팀원 실사용 데이터 모으기)
 
-팀원 안내서: Claude Docs "Maple Town 플레이 테스트 안내". 요약하면 각자 자기 PC·본인 Groq 키로 두 판 플레이 후 결과 zip을 보냅니다.
+팀원 절차는 [`docs/ai-data-collection.md`](../../docs/ai-data-collection.md) 9.1절이 기준입니다. 요약하면 각자 자기 PC·본인 Groq 키로 일반판·진상판을 플레이하고 결과 zip을 AI 담당에게 보냅니다.
 
-- 1판 평소처럼: http://localhost:8010/?play=normal&collect&fresh · 2판 진상 손님: `?play=troll&collect&fresh`
-- `play=`는 턴 기록에 `play_mode`로 남음 (라벨링용)
-- 결과 묶기: `python prototype/mvp_web/export_playtest.py --name 이름` → `playtest-이름-시각.zip` (대화 기록 + 동의한 녹음, API 키 제외)
+- 일반판: http://localhost:8010/?play=normal · 진상판: `?play=troll` (`fresh`를 붙이면 새 사용자가 되어 동의가 사라지니 붙이지 않기)
+- 처음 열면 동의 창(대화 기록·녹음 따로, 기본 꺼짐). 동의한 뒤의 기록만 묶임
+- `play=`는 시작·턴 기록에 `play_mode`로 남음 (라벨링용)
+- 결과 묶기: `python prototype/mvp_web/export_playtest.py --name 이름` → `playtest-이름-시각.zip` (7절 형식, `meta.json`에 이름). 형식 검사와 9.5절 목표량 대비 진행을 같이 보여 줌. 매번 처음부터 전부 담기 때문에 마지막 zip만 있으면 됨
+- 받은 쪽(AI 담당): `~/data/playtest/<이름>/`에 풀면 `prototype/guard_clf/build_eval.py`가 `logs/turns.jsonl`을 그대로 읽음 (필드 이름이 같음). 받을 때마다 `python ai/tools/check_ai_export.py <zip>`
 - 행동 묘사(`*...*`)는 받지 않음: 서버가 지우고 말만 판정·전달, 행동만 쓰면 모델을 부르지 않고 안내만 (턴 기록의 `raw`에 원래 입력)
 
 ## 녹음 수집과 STT 평가
@@ -150,7 +152,10 @@ python -m venv .venv-tts
 팀원 실제 목소리로 음성 인식을 재기 위한 기능입니다. 녹음은 게임 🎤와 같은 설정(잡음 제거, 같은 음성 형식)으로 받습니다.
 
 - **대본 녹음:** http://localhost:8010/collect.html — 동의 체크 → 영문 이름 → 문장 60개(영어 주문, 한영 혼합, 머뭇거림, 짧은 대답, 길 안내, 질문)를 하나씩 녹음·저장. 같은 이름으로 다시 오면 이어서, 다시 녹음하면 덮어씀. 문장은 `static/collect_prompts.json`
-- **게임 중 녹음:** `?collect`로 들어와 동의하면 그 세션의 🎤 음성을 저장 (정답 문장은 없음 — 나중에 사람이 받아 적을 자료)
+- **게임 중 녹음:** 동의에 한 번도 답하지 않았거나 `?collect`로 들어오면 동의 창(대화 기록·녹음 따로, 기본 꺼짐)이 뜸. 녹음 동의한 사용자만 🎤 음성을 `data/recordings/game/<사용자>/<utt_id>.wav`로 저장 (정답 문장은 없음 — 나중에 사람이 받아 적을 자료). 다시 `?collect`로 열어 끄면 저장된 녹음을 지움
+- **실사용 데이터 형식 (`docs/ai-data-collection.md`):** 🎤 녹음은 16kHz 모노 16비트 WAV로 바꾸고 앞뒤 무음을 잘라 보냄(최대 15초). 녹음마다 `utt_id`, 빈 인식 뒤 다시 말하면 `retry_of`, 턴에 `input_mode`·`guard_error`·`rude_count`, 종료에 `ended_by_rude`가 남음.
+  `python export_ai_data.py --from 2026-10-20` → `ai-data-<기간>.zip` (동의한 사용자의 동의 뒤 기록만, 가명 처리) → `python ../../ai/tools/check_ai_export.py <zip>`로 형식 검사.
+  마이크 없이 시험: 브라우저 콘솔에서 `game.sendVoice(wav 또는 webm Blob)`
 - **저장 위치:** `data/recordings/` (git 제외). 동의하지 않으면 음성은 인식 후 버림
 - **STT 기록:** 🎤를 쓸 때마다 `logs/turns.jsonl`에 `kind: "stt"`로 인식 결과·지연·녹음 길이·대화 id·상태가 남음
 - **평가:** `python tests/stt_eval.py` → 분류별 단어 오류율(머뭇거림 말 제외, 정답 후보 중 최소), 빈 결과, 한글 유지, 지연. `--no-prompt`로 한영 혼합 예시 프롬프트의 효과 비교. Groq Whisper 한도는 qwen과 따로지만 분당 요청이 작아 호출 사이를 쉼

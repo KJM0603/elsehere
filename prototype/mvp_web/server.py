@@ -13,7 +13,7 @@
 
 실행: python server.py [--port 8010] [--daily-turns 40]
 """
-import argparse, json, os, re, secrets, sys, threading, time, urllib.error, urllib.request, uuid
+import argparse, json, os, re, secrets, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -1016,10 +1016,12 @@ def remember(u: dict, conv: dict, outcome_ko: str, said: bool, card: dict | None
         u["events"][key] = {"outcome_ko": outcome_ko, "success": conv["success"], "t": now()}
 
 
-def log(kind: str, conv: dict | None, **res):
+def log(kind: str, conv: dict | None, uid: str | None = None, **res):
+    """기록 한 줄. user(로컬 사용자 id)·place는 실사용 데이터 내보내기(export_ai_data.py)가 동의 확인·가명 처리에 쓴다."""
     LOG.parent.mkdir(exist_ok=True)
     with open(LOG, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"t": now(), "kind": kind, "conv": conv and conv["id"], "npc": conv and conv["npc"],
+        f.write(json.dumps({"t": now(), "kind": kind, "user": uid or (conv and conv["uid"]), "conv": conv and conv["id"], "npc": conv and conv["npc"],
+                            "place": conv and SCENARIOS[conv["scenario"]]["place"],
                             "state": conv and conv["state"], **res, **({"profile": PROFILE} if "usage" in res else {})},
                            ensure_ascii=False) + "\n")
 
@@ -1029,6 +1031,19 @@ HANGUL = re.compile(r"[가-힣ㄱ-ㅎ]")
 ACTION = re.compile(r"\*[^*\n]{1,200}\*")
 ACTION_ONLY_KO = "행동 묘사(*...*)는 쓸 수 없어요. 하고 싶은 말을 영어로 해 보세요."
 ACTION_PART_KO = "행동 묘사(*...*)는 빼고 말만 전달했어요."
+
+
+CONSENT_VERSION = "v1"   # 동의 문구 버전 (static/index.html의 동의 창 문구를 바꾸면 올린다)
+SLUG_UTT = re.compile(r"[a-zA-Z0-9-]{8,64}")
+
+
+def turn_meta(req: dict | None) -> dict:
+    """턴 요청에 화면이 붙여 보낸 녹음 id·입력 방식 (docs/ai-data-collection.md 6.1)."""
+    req = req or {}
+    utt = str(req.get("utt_id") or "")
+    mode = req.get("input_mode")
+    return {"utt_id": utt if SLUG_UTT.fullmatch(utt) else None,
+            "input_mode": mode if mode in ("voice", "text", "voice_edited") else "text"}
 
 
 def strip_actions(text: str) -> tuple[str, bool]:
@@ -1083,7 +1098,8 @@ class Handler(SimpleHTTPRequestHandler):
                 u = load_user(self._uid())
                 convs = [{k: c.get(k) for k in ("id", "npc", "title_ko", "ended", "outcome_ko", "success")} for c in u["conversations"]]
                 return self._json(200, {"vocab": u["vocab"], "conversations": convs[::-1], "events": u["events"],
-                                        "npc_memory": u["npc_memory"], "turns": u["usage"]["turns"], "daily_turns": DAILY_TURNS})
+                                        "npc_memory": u["npc_memory"], "turns": u["usage"]["turns"], "daily_turns": DAILY_TURNS,
+                                        "consent": u.get("consent")})
             if self.path.startswith("/api/collect/status?speaker="):
                 speaker = self.path.split("=", 1)[1]
                 d = RECORDINGS / "script" / speaker
@@ -1116,11 +1132,13 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._tts(uid, req)
             if self.path == "/api/talk/start":
                 return self._start(uid, req)
+            if self.path == "/api/consent":
+                return self._consent(uid, req)
             conv = CONVS.get(str(req.get("conv_id")))
             if not conv or conv["uid"] != uid:
                 return self._json(404, {"error": "대화를 찾을 수 없습니다 (서버를 다시 켰다면 대화를 새로 시작하세요)"})
             if self.path == "/api/talk/turn":
-                return self._turn(uid, conv, str(req.get("text", "")).strip()[:300])
+                return self._turn(uid, conv, str(req.get("text", "")).strip()[:300], req)
             if self.path == "/api/talk/hint":
                 res = hint(conv)
                 count_call(uid, "hint")
@@ -1145,22 +1163,50 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(500, {"error": f"{e.__class__.__name__}: {e}"})
 
     def _stt(self, uid, audio, mime):
-        """게임 속 🎤. 어느 대화·상태에서 한 말인지 같이 남긴다. X-Collect: 1(녹음 수집 동의)일 때만 음성을 저장."""
+        """게임 속 🎤. 어느 대화·상태에서 한 말인지 같이 남긴다. 음성은 녹음 저장에 동의(consent.voice)한 사용자만 저장.
+        빈 결과·인식 실패도 기록한다 (docs/ai-data-collection.md 6.2). utt_id는 이 녹음으로 보낸 턴과 잇는 열쇠."""
         conv = CONVS.get(self.headers.get("X-Conv", ""))
         conv = conv if conv and conv["uid"] == uid else None
-        res = stt(audio, mime)
-        count_call(uid, "stt")
+        h = lambda k: urllib.parse.unquote(self.headers.get(k, ""))[:160] or None
+        utt = h("X-Utt-Id")
+        utt = utt if utt and SLUG_UTT.fullmatch(utt) else uuid.uuid4().hex
+        rec_ms = int(self.headers.get("X-Rec-Ms") or 0) or None
+        meta = {"utt_id": utt, "retry_of": h("X-Retry-Of"), "mic": h("X-Mic"), "platform": h("X-Platform"),
+                "scene_words": [], "bytes": len(audio), "mime": mime.split(";")[0], "rec_ms": rec_ms}
         saved = None
-        if self.headers.get("X-Collect") == "1":
+        if (load_user(uid).get("consent") or {}).get("voice"):
             d = RECORDINGS / "game" / uid
             d.mkdir(parents=True, exist_ok=True)
-            f = d / f"{datetime.now():%Y%m%d-%H%M%S}-{conv['id'] if conv else 'none'}.{audio_ext(mime)}"
+            f = d / f"{utt}.{audio_ext(mime)}"
             f.write_bytes(audio)
             saved = f.relative_to(HERE).as_posix()
-        rec_ms = int(self.headers.get("X-Rec-Ms") or 0) or None
-        log("stt", conv, text=res["text"], latency_s=res["latency_s"], bytes=len(audio), mime=mime.split(";")[0],
-            rec_ms=rec_ms, saved=saved, usage=[{"role": "stt", "model": MODELS["stt"], "audio_s": rec_ms and rec_ms / 1000}])
-        return self._json(200, res)
+        usage = [{"role": "stt", "model": MODELS["stt"], "audio_s": rec_ms and rec_ms / 1000}]
+        try:
+            res = stt(audio, mime)
+        except Exception as e:
+            log("stt", conv, uid, text="", error=str(e)[:160], latency_s=None, saved=saved, **meta, usage=usage)
+            raise
+        count_call(uid, "stt")
+        log("stt", conv, uid, text=res["text"], error=None, latency_s=res["latency_s"], saved=saved, **meta, usage=usage)
+        return self._json(200, {**res, "utt_id": utt})
+
+    def _consent(self, uid, req):
+        """실사용 데이터 동의 (docs/ai-data-collection.md 4절): 대화 기록·녹음 따로, 기본 꺼짐. 녹음 동의를 끄면 저장된 녹음을 지운다."""
+        c = {"text": bool(req.get("text")), "voice": bool(req.get("voice")) and bool(req.get("text")), "version": CONSENT_VERSION, "t": now()}
+        removed = 0
+        with LOCK:
+            u = load_user(uid)
+            u["consent"] = c
+            u.setdefault("consent_log", []).append(c)
+            save_user(u)
+        if not c["voice"]:
+            d = RECORDINGS / "game" / uid
+            if d.is_dir():
+                for f in d.iterdir():
+                    f.unlink()
+                    removed += 1
+        log("consent", None, uid, **{k: c[k] for k in ("text", "voice", "version")}, removed=removed)
+        return self._json(200, {**c, "removed": removed})
 
     def _tts(self, uid, req):
         """NPC 대사 한 조각을 Kokoro 서버에서 음성으로 받아 넘긴다. 실패하면 503 → 화면이 브라우저 TTS로 읽는다."""
@@ -1237,13 +1283,14 @@ class Handler(SimpleHTTPRequestHandler):
         conv = new_conv(u, uid, npc_id, req.get("level"))   # level: 환경설정의 난도 ("auto"면 NPC 타고난 난도)
         sc, g = conv["scenario"], conv["history"][0]["text"]
         CONVS[conv["id"]] = conv
-        log("start", conv, greeting=g, level=conv["level"])
+        conv["play_mode"] = self.headers.get("X-Play-Mode") or None
+        log("start", conv, greeting=g, level=conv["level"], play_mode=conv["play_mode"])
         st = SCENARIOS[sc]["states"][conv["state"]]
         return self._json(200, {"conv_id": conv["id"], "greeting": g, "goal_ko": st["goal_ko"], "title_ko": SCENARIOS[sc]["title_ko"],
                                 "level": conv["level"], "level_ko": LEVEL_KO[conv["level"]], "tts_speed": tts_speed(npc_id, conv["level"]),
                                 "turns": u["usage"]["turns"], "daily_turns": DAILY_TURNS, "remembered": bool(memory_note(u, npc_id))})
 
-    def _turn(self, uid, conv, text):
+    def _turn(self, uid, conv, text, req=None):
         if not text:
             return self._json(400, {"error": "빈 입력"})
         if conv.get("closed"):
@@ -1255,7 +1302,7 @@ class Handler(SimpleHTTPRequestHandler):
         raw = text
         text, had_action = strip_actions(text)
         if had_action and not text:   # 행동만 썼으면 모델을 부르지 않고 안내만 (턴으로 세지 않음)
-            log("action_only", conv, input=raw, play_mode=self.headers.get("X-Play-Mode") or None)
+            log("action_only", conv, input=raw, play_mode=self.headers.get("X-Play-Mode") or None, **turn_meta(req))
             return self._line({"notice": {"text": ACTION_ONLY_KO, "dropped": True}})
         if had_action:
             self._line({"notice": {"text": ACTION_PART_KO, "dropped": False}})
@@ -1290,6 +1337,7 @@ class Handler(SimpleHTTPRequestHandler):
             conv["timings"].append(timing)
             self._line({"done": {"text": done["text"], "turns": usage["turns"], "daily_turns": DAILY_TURNS, **timing}})
             log("turn", conv, input=text, english=english, intent=res["intent"], guard=res["guard"]["abusive"],
+                guard_error=res["guard"].get("error"), guard_ignored=False, rude_count=conv.get("rude", 0), **turn_meta(req),
                 transition={k: tr[k] for k in ("from", "to", "event_ko")}, reply=done["text"],
                 play_mode=self.headers.get("X-Play-Mode") or None, raw=raw if had_action else None, **timing,
                 usage=j["usage"] + [done["usage"]])
@@ -1327,7 +1375,7 @@ class Handler(SimpleHTTPRequestHandler):
                 u["conversations"].append(rec)
             remember(u, conv, outcome_ko, bool(said), card)
             save_user(u)
-        log("end", conv, outcome=outcome_ko, said=len(said), feedback_s=(rec.get("feedback") or {}).get("latency_s"),
+        log("end", conv, outcome=outcome_ko, said=len(said), turns=len(said), ended_by_rude=conv["state"] == "asked_to_leave", feedback_s=(rec.get("feedback") or {}).get("latency_s"),
             memory=card, end_s=round(time.perf_counter() - t, 2), usage=usage)
         return self._json(200, rec if said else {"id": conv["id"], "empty": True, "outcome_ko": outcome_ko})
 

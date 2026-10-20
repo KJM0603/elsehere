@@ -323,7 +323,8 @@ const UID = (() => {
 })();
 async function api(path, body, raw, extra = {}) {
   const opt = body === undefined ? {headers: {"X-User": UID}} :
-    {method: "POST", headers: {"X-User": UID, "Content-Type": raw ? (body.type || "audio/webm") : "application/json", ...extra}, body: raw ? body : JSON.stringify(body)};
+    {method: "POST", headers: {"X-User": UID, "X-Play-Mode": qp.get("play") || "", "Content-Type": raw ? (body.type || "audio/webm") : "application/json", ...extra},
+     body: raw ? body : JSON.stringify(body)};
   const r = await fetch(path, opt);
   const j = await r.json().catch(() => ({error: r.statusText}));
   if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; e.data = j; throw e; }
@@ -1966,15 +1967,51 @@ $("ttsBtn").onclick = () => { SET.tts = S.ttsOn ? "off" : "on"; saveSettings(); 
 function bubble(id, text, ms = 3500) { const n = NPC[id]; n.ui.bubble.element.firstChild.textContent = text; n.bubbleUntil = performance.now() + Math.max(ms, text.length * 80); }
 
 // =====================================================================
-// 음성 입력 (녹음 → 서버 Whisper). 녹음은 인식 후 버림 — ?collect로 들어와 동의한 경우만 서버가 평가용으로 저장
+// 음성 입력 (녹음 → 서버 Whisper). 녹음은 인식 후 버림 — 녹음 저장에 동의(?collect 동의 창)한 사용자만 서버가 평가용으로 저장
+// 보내는 형식은 docs/ai-data-collection.md 6.1: 16kHz 모노 16비트 WAV, 앞뒤 무음 자르기, 최대 15초, 녹음 id(utt_id)·다시 말하기(retry_of)
 // =====================================================================
-const rec = {mr: null, chunks: [], stream: null, onText: null, timer: null, t0: 0};
+const rec = {mr: null, chunks: [], stream: null, onText: null, timer: null, t0: 0, last: null};   // last: 앞 녹음 {id, conv, sent}
+const REC_MAX_MS = 15000;
+async function toWav16k(blob) {
+  // 브라우저 녹음(webm/opus 등) → 16kHz 모노로 다시 샘플링 → 앞뒤 무음 자르기(20ms 창 음량, 앞뒤 0.2초 여유) → 16비트 WAV
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let buf; try { buf = await ctx.decodeAudioData(await blob.arrayBuffer()); } finally { ctx.close(); }
+  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  let x = (await off.startRendering()).getChannelData(0);
+  const W = 320, rms = [];
+  for (let i = 0; i + W <= x.length; i += W) { let e = 0; for (let j = i; j < i + W; j++) e += x[j] * x[j]; rms.push(Math.sqrt(e / W)); }
+  const peak = Math.max(0, ...rms), thr = Math.max(0.008, peak * 0.08);
+  const first = rms.findIndex(v => v > thr), last = rms.length - 1 - [...rms].reverse().findIndex(v => v > thr);
+  if (first >= 0) x = x.subarray(Math.max(0, first * W - 3200), Math.min(x.length, (last + 1) * W + 3200));
+  const out = new DataView(new ArrayBuffer(44 + x.length * 2)), str = (o, t) => [...t].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); out.setUint32(4, 36 + x.length * 2, true); str(8, "WAVE"); str(12, "fmt "); out.setUint32(16, 16, true);
+  out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, 16000, true); out.setUint32(28, 32000, true);
+  out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, "data"); out.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 0x7fff, true);
+  return {wav: new Blob([out], {type: "audio/wav"}), ms: Math.round(x.length / 16)};
+}
+async function sendRecording(blob, recMs, mic, onText, onState) {
+  // 녹음 하나를 WAV로 바꿔 인식에 보낸다. 시험할 때는 다른 소리(합성 음성 등)를 넣어 같은 길로 부를 수 있음
+  let w;
+  try { w = await toWav16k(blob); } catch (e) { w = {wav: blob, ms: recMs}; }   // 변환 못 하는 브라우저는 원래 형식 그대로
+  const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const conv = S.talk?.conv || "";
+  const retryOf = rec.last && !rec.last.sent && rec.last.conv === conv ? rec.last.id : "";   // 앞 녹음을 보내지 못하고 다시 말함
+  rec.last = {id, conv, sent: false};
+  onState("stt");
+  const extra = {"X-Conv": conv, "X-Rec-Ms": String(w.ms), "X-Utt-Id": id, "X-Retry-Of": retryOf,
+                 "X-Mic": encodeURIComponent(mic || ""), "X-Platform": encodeURIComponent(navigator.userAgentData?.platform || navigator.platform || "")};
+  try { const r = await api("/api/stt", w.wav, true, extra); onText(r.text, r.latency_s, r.utt_id || id); }
+  catch (e) { onState("error", "음성 인식 실패: " + e.message); }
+}
 async function startRec(onText, onState) {
   if (rec.mr) return;
   try { rec.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); }
   catch (e) { onState("error", "마이크를 쓸 수 없어요 (" + e.name + "). 브라우저 주소창의 마이크 권한을 확인하거나 타이핑해 주세요."); return; }
   stopSpeech();
   const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => window.MediaRecorder?.isTypeSupported?.(t)) || "";
+  const mic = rec.stream.getAudioTracks()[0]?.label || "";
   rec.mr = new MediaRecorder(rec.stream, type ? {mimeType: type} : undefined); rec.chunks = []; rec.t0 = performance.now();
   rec.mr.ondataavailable = e => e.data.size && rec.chunks.push(e.data);
   rec.mr.onstop = async () => {
@@ -1982,13 +2019,10 @@ async function startRec(onText, onState) {
     const blob = new Blob(rec.chunks, {type: (rec.mr.mimeType || "audio/webm").split(";")[0]}); rec.mr = null;
     const ms = Math.round(performance.now() - rec.t0);
     if (ms < 400 || blob.size < 1500) { onState("error", "너무 짧았어요. 버튼을 누르고 말한 뒤 다시 눌러 주세요."); return; }
-    onState("stt");
-    const extra = {"X-Conv": S.talk?.conv || "", "X-Rec-Ms": String(ms), ...(S.collect ? {"X-Collect": "1"} : {})};
-    try { const r = await api("/api/stt", blob, true, extra); onText(r.text, r.latency_s); }
-    catch (e) { onState("error", "음성 인식 실패: " + e.message); }
+    await sendRecording(blob, ms, mic, onText, onState);
   };
   rec.mr.start(); onState("rec");
-  rec.timer = setTimeout(() => stopRec(), 20000);
+  rec.timer = setTimeout(() => stopRec(), REC_MAX_MS);
 }
 function stopRec() { if (rec.mr && rec.mr.state === "recording") rec.mr.stop(); }
 
@@ -2061,19 +2095,21 @@ function setMicText(state, msg) {
   $("micText").textContent = state === "rec" ? "🔴 듣는 중… 다 말했으면 🎤(또는 Space)를 다시 누르세요"
     : state === "stt" ? "✍️ 알아듣는 중…" : state === "error" ? "⚠️ " + msg : "🎤 또는 Space를 누르고 말한 뒤, 다시 누르면 보내져요";
 }
+function onVoiceText(text, lat, utt) {   // 인식 결과를 받으면: 비었으면 다시 말하기 안내(다음 녹음의 retry_of가 이 녹음), 아니면 바로 보냄
+  setMicText();
+  if (!text) return setMicText("error", "잘 들리지 않았어요. 조금 더 크게 다시 말해 보세요.");
+  if (rec.last?.id === utt) rec.last.sent = true;
+  S.talk.sttS = lat; sendText(text, {utt_id: utt, input_mode: "voice"});
+}
 function toggleMic() {
   if (!S.talk || S.talk.busy || S.talk.ended) return;
   if (rec.mr) return stopRec();
-  startRec((text, lat) => {
-    setMicText();
-    if (!text) return setMicText("error", "잘 들리지 않았어요. 조금 더 크게 다시 말해 보세요.");
-    S.talk.sttS = lat; sendText(text);
-  }, setMicText);
+  startRec(onVoiceText, setMicText);
 }
 $("mic").onclick = e => { e.currentTarget.blur(); toggleMic(); };   // 포커스가 남으면 Space가 버튼 클릭으로도 들어가 두 번 토글됨
-$("form").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (t) { $("text").value = ""; S.talk.sttS = null; sendText(t); } };
+$("form").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (t) { $("text").value = ""; S.talk.sttS = null; sendText(t, {input_mode: "text"}); } };
 
-async function sendText(text) {
+async function sendText(text, meta = {}) {   // meta: 녹음 id·입력 방식 (기록용, docs/ai-data-collection.md 6.1)
   const T = S.talk;
   if (!T || T.busy || T.ended) return;
   T.busy = true; $("send").disabled = true; setMicText(); $("hintbox").classList.remove("show");
@@ -2084,7 +2120,7 @@ async function sendText(text) {
   try {
     // ?play=normal|troll: 플레이 테스트에서 어느 판인지 기록에 남긴다 (무례 판정 평가셋 라벨링용)
     const res = await fetch("/api/talk/turn", {method: "POST", headers: {"Content-Type": "application/json", "X-User": UID, "X-Play-Mode": qp.get("play") || ""},
-                                               body: JSON.stringify({conv_id: T.conv, text})});
+                                               body: JSON.stringify({conv_id: T.conv, text, ...meta})});
     if (!res.ok) throw new Error((await res.json()).error || res.statusText);
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = "";
@@ -2387,6 +2423,34 @@ function renderHud() {
   $("usageBar").style.width = `${100 * left / u.daily_turns}%`;
   $("usageBar").style.background = left / u.daily_turns < .2 ? "#e2a53c" : "#6fcf8f";
 }
+function consentDialog() {
+  // 두 항목 따로, 기본 꺼짐. 문구를 바꾸면 server.py CONSENT_VERSION을 올린다
+  const cur = S.user?.consent || {};
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:#0009;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px";
+  box.innerHTML = `<div style="background:#fff;color:#222;max-width:520px;border-radius:12px;padding:20px 22px;font:14px/1.6 system-ui,sans-serif">
+    <b style="font-size:16px">AI 개선을 위한 데이터 수집 (선택)</b>
+    <p style="margin:8px 0">체크하지 않아도 게임은 그대로 할 수 있어요. 만 14세 이상만 동의할 수 있습니다.</p>
+    <label style="display:block;margin:6px 0"><input type="checkbox" id="cText"> AI 개선(무례 판정·음성 인식 품질 평가와 학습)을 위해 내 대화 기록을 저장하고 사용하는 데 동의합니다.</label>
+    <label style="display:block;margin:6px 0"><input type="checkbox" id="cVoice"> AI 개선을 위해 내 녹음 음성을 저장하고 사용하는 데 동의합니다. (대화 기록 동의가 있어야 함)</label>
+    <p style="margin:8px 0;color:#555;font-size:13px">저장: 녹음 파일·인식 결과·대화 문장 (이 PC의 프로토타입 서버, git에 올리지 않음). 보관: 프로젝트 종료 후 파기.
+    철회: 주소 끝에 ?collect를 붙여 다시 열고 체크를 끄면 저장된 녹음을 지웁니다. 음성은 인식을 위해 외부 음성 인식 서비스(Groq)로 전송됩니다 (동의와 무관).</p>
+    <div style="text-align:right"><button id="cOk" style="padding:6px 16px">확인</button></div></div>`;
+  document.body.appendChild(box);
+  const t = box.querySelector("#cText"), v = box.querySelector("#cVoice");
+  t.checked = !!cur.text; v.checked = !!cur.voice;
+  t.onchange = () => { if (!t.checked) v.checked = false; };
+  v.onchange = () => { if (v.checked) t.checked = true; };
+  box.querySelector("#cOk").onclick = async () => {
+    try {
+      const r = await api("/api/consent", {text: t.checked, voice: v.checked});
+      S.user = {...(S.user || {}), consent: r};
+      toast(r.voice ? "녹음 수집 중: 🎤로 말한 음성이 평가용으로 저장돼요." : r.text ? "대화 기록만 수집해요 (녹음은 저장 안 함)."
+            : "수집하지 않아요." + (r.removed ? ` 저장된 녹음 ${r.removed}개를 지웠어요.` : ""), 5000);
+    } catch (e) { toast("동의를 저장하지 못했어요: " + e.message, 5000); }
+    box.remove(); renderer.domElement.focus();
+  };
+}
 async function refreshUser() { try { S.user = await api("/api/me"); renderHud(); } catch {} }
 let toastTimer = null;
 function toast(msg, ms = 4000) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms); }
@@ -2413,10 +2477,8 @@ try {
   let introSeen = false; try { introSeen = !!localStorage.getItem("mvp_intro"); } catch {}
   if (!introSeen && !qp.has("nointro")) $("intro").classList.add("show");
   $("introGo").onclick = () => { $("intro").classList.remove("show"); try { localStorage.setItem("mvp_intro", "1"); } catch {} renderer.domElement.focus(); };
-  if (qp.has("collect")) {   // 평가용 녹음 수집: 동의할 때만 이 세션의 🎤 음성을 서버(data/recordings/game)에 저장
-    S.collect = confirm("이 세션에서 🎤로 말한 음성을 음성 인식 평가용으로 이 PC의 프로토타입 서버에 저장합니다. git에는 올리지 않습니다.\n\n동의하면 확인을 눌러 주세요.");
-    if (S.collect) toast("녹음 수집 중: 🎤로 말한 음성이 평가용으로 저장돼요.", 5000);
-  }
+  // 실사용 데이터 동의 (docs/ai-data-collection.md 4절): 한 번도 답하지 않았으면 처음에 한 번 묻는다 (둘 다 끄고 확인해도 답한 것). 다시 ?collect로 열면 바꾸거나 철회
+  if (qp.has("collect") || !S.user?.consent) consentDialog();
   if (qp.get("talk") && NPC[qp.get("talk")]) {   // 확인용: ?talk=emma
     const n = NPC[qp.get("talk")]; if (n.approach) Object.assign(me, {x: n.approach.x, z: n.approach.z});
     cam.ready = false; setTimeout(() => openTalk(qp.get("talk")), 300);
@@ -2428,6 +2490,8 @@ try {
 renderHud();
 requestAnimationFrame(frame);
 window.game = {me, NPC, S, alex, openTalk, endTalk, sendText, spawnAlex, goTo, cam, inCafe,
+               // 시험용: 마이크 없이 소리(합성 음성 등)를 녹음처럼 보내기 — sendVoice(blob)
+               sendVoice: blob => sendRecording(blob, 0, "test", onVoiceText, setMicText),
                teleport: (x, z) => { Object.assign(me, {x, z, path: null}); cam.ready = false; },
                // 탭이 가려지면 requestAnimationFrame이 멈추므로, 테스트에서는 게임 시간을 직접 흘린다
                tick: n => { for (let i = 0; i < n; i++) { step(1 / 60); if (!S.talk && !modalOpen()) S.playT += 1 / 60; updateAlex(1 / 60); } }};
