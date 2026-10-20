@@ -1,0 +1,425 @@
+{
+  "source": "rec-20261015-215141.json",
+  "source_sha256": "5501f73d943b01787479e7d02587a90961eb45119fd5cb8092e1541f0072cb7c",
+  "prompts_sha256": "624d499546308708a66fe673db345ad29d96e4bc07f62fd14ceb144672081f55",
+  "evaluator_sha256": {
+    "eval_local.py": "8d042921fcc1ea9b8c0edeaf99e80a45e3198364a0c68ee2ddccd61044ebe3f5",
+    "eval_recordings.py": "b0c0bcdd09684c6290f0f651f0f28579b9f8eb2e57c25b8ebbf5bb21db86edd7"
+  },
+  "speakers": 1,
+  "normalizer": true,
+  "aggregation": "reference-word-weighted WER; original evaluator; current prompt accept candidates",
+  "models": {
+    "groq": {
+      "all": {
+        "n": 60,
+        "wer": 0.136,
+        "ko_kept": "13/14",
+        "exact": "41/60",
+        "empty": 0,
+        "reference_words": 309
+      },
+      "non_mix": {
+        "n": 46,
+        "wer": 0.114,
+        "ko_kept": "",
+        "exact": "33/46",
+        "empty": 0,
+        "reference_words": 254
+      },
+      "dir": {
+        "n": 6,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "6/6",
+        "empty": 0,
+        "reference_words": 43
+      },
+      "err": {
+        "n": 4,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "4/4",
+        "empty": 0,
+        "reference_words": 21
+      },
+      "hes": {
+        "n": 8,
+        "wer": 0.143,
+        "ko_kept": "",
+        "exact": "5/8",
+        "empty": 0,
+        "reference_words": 42
+      },
+      "mix": {
+        "n": 14,
+        "wer": 0.236,
+        "ko_kept": "13/14",
+        "exact": "8/14",
+        "empty": 0,
+        "reference_words": 55
+      },
+      "order": {
+        "n": 10,
+        "wer": 0.25,
+        "ko_kept": "",
+        "exact": "4/10",
+        "empty": 0,
+        "reference_words": 72
+      },
+      "react": {
+        "n": 4,
+        "wer": 0.083,
+        "ko_kept": "",
+        "exact": "2/4",
+        "empty": 0,
+        "reference_words": 24
+      },
+      "short": {
+        "n": 8,
+        "wer": 0.2,
+        "ko_kept": "",
+        "exact": "6/8",
+        "empty": 0,
+        "reference_words": 15
+      },
+      "talk": {
+        "n": 6,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "6/6",
+        "empty": 0,
+        "reference_words": 37
+      }
+    },
+    "small": {
+      "all": {
+        "n": 60,
+        "wer": 0.262,
+        "ko_kept": "1/14",
+        "exact": "30/60",
+        "empty": 0,
+        "reference_words": 309
+      },
+      "non_mix": {
+        "n": 46,
+        "wer": 0.098,
+        "ko_kept": "",
+        "exact": "30/46",
+        "empty": 0,
+        "reference_words": 254
+      },
+      "dir": {
+        "n": 6,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "6/6",
+        "empty": 0,
+        "reference_words": 43
+      },
+      "err": {
+        "n": 4,
+        "wer": 0.095,
+        "ko_kept": "",
+        "exact": "2/4",
+        "empty": 0,
+        "reference_words": 21
+      },
+      "hes": {
+        "n": 8,
+        "wer": 0.19,
+        "ko_kept": "",
+        "exact": "4/8",
+        "empty": 0,
+        "reference_words": 42
+      },
+      "mix": {
+        "n": 14,
+        "wer": 1.018,
+        "ko_kept": "1/14",
+        "exact": "0/14",
+        "empty": 0,
+        "reference_words": 55
+      },
+      "order": {
+        "n": 10,
+        "wer": 0.097,
+        "ko_kept": "",
+        "exact": "5/10",
+        "empty": 0,
+        "reference_words": 72
+      },
+      "react": {
+        "n": 4,
+        "wer": 0.208,
+        "ko_kept": "",
+        "exact": "2/4",
+        "empty": 0,
+        "reference_words": 24
+      },
+      "short": {
+        "n": 8,
+        "wer": 0.067,
+        "ko_kept": "",
+        "exact": "7/8",
+        "empty": 0,
+        "reference_words": 15
+      },
+      "talk": {
+        "n": 6,
+        "wer": 0.054,
+        "ko_kept": "",
+        "exact": "4/6",
+        "empty": 0,
+        "reference_words": 37
+      }
+    },
+    "small-e1": {
+      "all": {
+        "n": 60,
+        "wer": 0.249,
+        "ko_kept": "1/14",
+        "exact": "28/60",
+        "empty": 0,
+        "reference_words": 309
+      },
+      "non_mix": {
+        "n": 46,
+        "wer": 0.102,
+        "ko_kept": "",
+        "exact": "28/46",
+        "empty": 0,
+        "reference_words": 254
+      },
+      "dir": {
+        "n": 6,
+        "wer": 0.023,
+        "ko_kept": "",
+        "exact": "5/6",
+        "empty": 0,
+        "reference_words": 43
+      },
+      "err": {
+        "n": 4,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "4/4",
+        "empty": 0,
+        "reference_words": 21
+      },
+      "hes": {
+        "n": 8,
+        "wer": 0.238,
+        "ko_kept": "",
+        "exact": "3/8",
+        "empty": 0,
+        "reference_words": 42
+      },
+      "mix": {
+        "n": 14,
+        "wer": 0.927,
+        "ko_kept": "1/14",
+        "exact": "0/14",
+        "empty": 0,
+        "reference_words": 55
+      },
+      "order": {
+        "n": 10,
+        "wer": 0.139,
+        "ko_kept": "",
+        "exact": "2/10",
+        "empty": 0,
+        "reference_words": 72
+      },
+      "react": {
+        "n": 4,
+        "wer": 0.125,
+        "ko_kept": "",
+        "exact": "2/4",
+        "empty": 0,
+        "reference_words": 24
+      },
+      "short": {
+        "n": 8,
+        "wer": 0.067,
+        "ko_kept": "",
+        "exact": "7/8",
+        "empty": 0,
+        "reference_words": 15
+      },
+      "talk": {
+        "n": 6,
+        "wer": 0.027,
+        "ko_kept": "",
+        "exact": "5/6",
+        "empty": 0,
+        "reference_words": 37
+      }
+    },
+    "small-e1+prompt": {
+      "all": {
+        "n": 60,
+        "wer": 0.24,
+        "ko_kept": "3/14",
+        "exact": "28/60",
+        "empty": 0,
+        "reference_words": 308
+      },
+      "non_mix": {
+        "n": 46,
+        "wer": 0.106,
+        "ko_kept": "",
+        "exact": "28/46",
+        "empty": 0,
+        "reference_words": 254
+      },
+      "dir": {
+        "n": 6,
+        "wer": 0.023,
+        "ko_kept": "",
+        "exact": "5/6",
+        "empty": 0,
+        "reference_words": 43
+      },
+      "err": {
+        "n": 4,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "4/4",
+        "empty": 0,
+        "reference_words": 21
+      },
+      "hes": {
+        "n": 8,
+        "wer": 0.19,
+        "ko_kept": "",
+        "exact": "4/8",
+        "empty": 0,
+        "reference_words": 42
+      },
+      "mix": {
+        "n": 14,
+        "wer": 0.87,
+        "ko_kept": "3/14",
+        "exact": "0/14",
+        "empty": 0,
+        "reference_words": 54
+      },
+      "order": {
+        "n": 10,
+        "wer": 0.181,
+        "ko_kept": "",
+        "exact": "1/10",
+        "empty": 0,
+        "reference_words": 72
+      },
+      "react": {
+        "n": 4,
+        "wer": 0.125,
+        "ko_kept": "",
+        "exact": "2/4",
+        "empty": 0,
+        "reference_words": 24
+      },
+      "short": {
+        "n": 8,
+        "wer": 0.067,
+        "ko_kept": "",
+        "exact": "7/8",
+        "empty": 0,
+        "reference_words": 15
+      },
+      "talk": {
+        "n": 6,
+        "wer": 0.027,
+        "ko_kept": "",
+        "exact": "5/6",
+        "empty": 0,
+        "reference_words": 37
+      }
+    },
+    "turbo+prompt": {
+      "all": {
+        "n": 60,
+        "wer": 0.113,
+        "ko_kept": "13/14",
+        "exact": "43/60",
+        "empty": 0,
+        "reference_words": 309
+      },
+      "non_mix": {
+        "n": 46,
+        "wer": 0.087,
+        "ko_kept": "",
+        "exact": "35/46",
+        "empty": 0,
+        "reference_words": 254
+      },
+      "dir": {
+        "n": 6,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "6/6",
+        "empty": 0,
+        "reference_words": 43
+      },
+      "err": {
+        "n": 4,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "4/4",
+        "empty": 0,
+        "reference_words": 21
+      },
+      "hes": {
+        "n": 8,
+        "wer": 0.167,
+        "ko_kept": "",
+        "exact": "5/8",
+        "empty": 0,
+        "reference_words": 42
+      },
+      "mix": {
+        "n": 14,
+        "wer": 0.236,
+        "ko_kept": "13/14",
+        "exact": "8/14",
+        "empty": 0,
+        "reference_words": 55
+      },
+      "order": {
+        "n": 10,
+        "wer": 0.167,
+        "ko_kept": "",
+        "exact": "5/10",
+        "empty": 0,
+        "reference_words": 72
+      },
+      "react": {
+        "n": 4,
+        "wer": 0.083,
+        "ko_kept": "",
+        "exact": "2/4",
+        "empty": 0,
+        "reference_words": 24
+      },
+      "short": {
+        "n": 8,
+        "wer": 0.067,
+        "ko_kept": "",
+        "exact": "7/8",
+        "empty": 0,
+        "reference_words": 15
+      },
+      "talk": {
+        "n": 6,
+        "wer": 0.0,
+        "ko_kept": "",
+        "exact": "6/6",
+        "empty": 0,
+        "reference_words": 37
+      }
+    }
+  },
+  "original_summary_reproduced": true
+}
