@@ -2,7 +2,7 @@
 
     python prototype/guard_clf/baseline_llm.py --set dev --limit 10                  먼저 작게 시험
     python prototype/guard_clf/baseline_llm.py --set test --models qwen/qwen3.8-27b openai/gpt-oss-20b
-    python prototype/guard_clf/baseline_llm.py --set test --profile gms-high --models gpt-5.4
+    python prototype/guard_clf/baseline_llm.py --set test --profile gms-sol --models gpt-6.1-sol gpt-6-luna
 
 게임 서버와 같은 코드(server.classify_guard: GUARD_SYSTEM, yes/no 한 단어)로 판정한다.
 입력은 학습 모델과 똑같이 맞춘다: 학습자 문장 + 바로 앞 NPC 대사 한 줄 + NPC 정보 (게임에선 최근 4줄을 넘김).

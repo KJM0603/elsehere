@@ -7,7 +7,7 @@ tests/cases/*.json 의 대화를 서버와 같은 코드(server.judge)로 다시
     python tests/replay.py --npc                 # NPC 대답까지 생성해서 reply_* 조건도 확인
     python tests/replay.py --only boss,gibberish --repeat 1
     python tests/replay.py --intent-model openai/gpt-oss-20b     # 모델 바꿔 비교 (server.py와 같은 --<역할>-model)
-    python tests/replay.py --profile gms-low --npc               # 구성 통째로 바꿔 비교 (ai/worker/llm_profiles.json)
+    python tests/replay.py --profile gms-luna --npc              # 구성 통째로 바꿔 비교 (ai/worker/llm_profiles.json)
     python tests/replay.py --from-log <대화 id>   # logs/turns.jsonl의 대화를 케이스 초안(JSON)으로 출력
 
 주의: Groq 무료 키는 사용자 서버와 같은 키다. 누가 프로토타입을 쓰는 중이면 돌리지 말 것 (분당 한도를 같이 씀).

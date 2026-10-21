@@ -19,41 +19,45 @@
       "fallback": {"qwen/qwen3.8-27b": "openai/gpt-oss-20b", "openai/gpt-oss-20b": "openai/gpt-oss-120b",
                    "openai/gpt-oss-120b": "openai/gpt-oss-20b"}
     },
-    "gms-high": {
-      "_note": "고품질 후보: 모든 대화 역할을 GPT-5.4로. 음성 인식은 Groq Whisper 그대로 (Groq 키도 필요)",
+    "gms-sol": {
+      "_note": "모든 대화 역할을 GPT-6.1 SOL로 (생각 최소 low). 음성 인식은 Groq Whisper 그대로 (Groq 키도 필요). 낮은 모델(gpt-4o-mini 등)은 크레딧 아끼려고 쓰지 않는다 (2026-10-21 사용자 지시)",
       "provider": "gms",
       "models": {
-        "npc": "gpt-5.4", "guard": "gpt-5.4", "intent": "gpt-5.4", "translate": "gpt-5.4", "hint": "gpt-5.4",
-        "feedback": "gpt-5.4", "memory": "gpt-5.4",
+        "npc": "gpt-6.1-sol", "guard": "gpt-6.1-sol", "intent": "gpt-6.1-sol", "translate": "gpt-6.1-sol", "hint": "gpt-6.1-sol",
+        "feedback": "gpt-6.1-sol", "memory": "gpt-6.1-sol",
         "stt": {"provider": "groq", "model": "whisper-large-v3-turbo"}
       },
-      "fallback": {"gpt-5.4": "gpt-4o-mini"}
+      "fallback": {"gpt-6.1-sol": "gpt-6-luna"}
     },
-    "gms-low": {
-      "_note": "저비용 후보: 모든 대화 역할을 GPT-4o-mini로. 역할별로 섞을 때는 이 구성에 --<역할>-model(프로토타입) / MODEL_<역할>(워커)로 덮어쓴다",
+    "gms-luna": {
+      "_note": "모든 대화 역할을 GPT-6 Luna로 (생각 끔 none). 역할별로 섞을 때는 이 구성에 --<역할>-model(프로토타입) / MODEL_<역할>(워커)로 덮어쓴다",
       "provider": "gms",
       "models": {
-        "npc": "gpt-4o-mini", "guard": "gpt-4o-mini", "intent": "gpt-4o-mini", "translate": "gpt-4o-mini", "hint": "gpt-4o-mini",
-        "feedback": "gpt-4o-mini", "memory": "gpt-4o-mini",
+        "npc": "gpt-6-luna", "guard": "gpt-6-luna", "intent": "gpt-6-luna", "translate": "gpt-6-luna", "hint": "gpt-6-luna",
+        "feedback": "gpt-6-luna", "memory": "gpt-6-luna",
         "stt": {"provider": "groq", "model": "whisper-large-v3-turbo"}
       },
-      "fallback": {}
+      "fallback": {"gpt-6-luna": "gpt-6.1-sol"}
     }
   },
   "model_params": [
     {"match": "gpt-oss", "set": {"reasoning_effort": "low", "include_reasoning": false}, "min_max_tokens": 600,
      "_note": "생각(reasoning)에도 토큰을 써서 출력 상한을 넉넉히"},
     {"match": "qwen3", "set": {"reasoning_effort": "none"}},
+    {"match": "gpt-6.1-sol", "set": {"reasoning_effort": "low"}, "min_max_tokens": 600, "drop": ["temperature"], "rename": {"max_tokens": "max_completion_tokens"},
+     "_note": "GMS에서 확인 (2026-10-21): reasoning_effort는 low·medium·high·xhigh만(none 안 됨), temperature는 기본값만, max_tokens 대신 max_completion_tokens. 생각에도 출력 토큰을 써서 상한을 넉넉히"},
+    {"match": "gpt-6", "set": {"reasoning_effort": "none"}, "rename": {"max_tokens": "max_completion_tokens"},
+     "_note": "gpt-6-luna (GMS에서 확인 2026-10-21): reasoning_effort none·temperature 받음, max_tokens는 안 받음"},
     {"match": "gpt-5", "set": {"reasoning_effort": "none"}, "drop": ["temperature"], "rename": {"max_tokens": "max_completion_tokens"},
-     "_note": "GPT-5 계열은 max_tokens 대신 max_completion_tokens, temperature는 기본값만 받음. reasoning_effort none을 안 받으면 minimal/low로 바꾸고 min_max_tokens를 600쯤 줄 것"}
+     "_note": "GPT-5 계열은 max_tokens 대신 max_completion_tokens, temperature는 기본값만 받음"}
   ],
   "prices_per_1m_tokens_usd": {
     "_설명": "100만 토큰당 달러 (input/output). null은 아직 모름 — 비용 계산에서 '단가 없음'으로 나온다. est: true는 추정치 (공개 정가 기억값, 확인 필요). GMS 크레딧 차감 단가가 따로 있으면 그 값으로 바꿀 것",
     "qwen/qwen3.8-27b": {"input": null, "output": null, "est": true, "source": "Groq 단가 미확인"},
     "openai/gpt-oss-20b": {"input": 0.075, "output": 0.30, "est": true, "source": "Groq 공개 단가 (확인 필요)"},
     "openai/gpt-oss-120b": {"input": 0.15, "output": 0.60, "est": true, "source": "Groq 공개 단가 (확인 필요)"},
-    "gpt-4o-mini": {"input": 0.15, "output": 0.60, "est": true, "source": "OpenAI 정가 (GMS 차감 단가 확인 필요)"},
-    "gpt-5.4": {"input": null, "output": null, "est": true, "source": "GMS 안내에서 확인해 채울 것"},
+    "gpt-6.1-sol": {"input": null, "output": null, "est": true, "source": "GMS 안내에서 확인해 채울 것"},
+    "gpt-6-luna": {"input": null, "output": null, "est": true, "source": "GMS 안내에서 확인해 채울 것"},
     "whisper-large-v3-turbo": {"per_hour": 0.04, "min_s": 10, "est": true, "source": "Groq 공개 단가, 음성 1시간당·요청당 최소 10초 (확인 필요)"}
   }
 }

@@ -33,22 +33,22 @@ def test_default_profile_is_groq(env):
 
 
 def test_gms_profile_by_one_variable(env):
-    env.update({"LLM_PROFILE": "gms-low", "GMS_KEY": "g", "GROQ_API_KEY": "q", "MODEL_FEEDBACK": "gpt-5.4"})
+    env.update({"LLM_PROFILE": "gms-luna", "GMS_KEY": "g", "GROQ_API_KEY": "q", "MODEL_FEEDBACK": "gpt-6.1-sol"})
     s = Settings.from_env()
     assert (s.base_url, s.api_key) == (GMS_URL, "g")
-    assert s.models["npc"] == "gpt-4o-mini" and s.models["feedback"] == "gpt-5.4"   # 역할 하나만 덮어쓰기
+    assert s.models["npc"] == "gpt-6-luna" and s.models["feedback"] == "gpt-6.1-sol"   # 역할 하나만 덮어쓰기
     assert s.role_provider == {"stt": "groq"} and s.providers == {"groq": {"base_url": GROQ_URL, "api_key": "q"}}
 
 
 def test_missing_keys_named(env):
-    env["LLM_PROFILE"] = "gms-high"
+    env["LLM_PROFILE"] = "gms-sol"
     with pytest.raises(RuntimeError) as e:
         Settings.from_env()
     assert "GMS_KEY" in str(e.value) and "GROQ_API_KEY" in str(e.value)
 
 
 def test_requests_go_to_role_provider():
-    """GMS 구성: 대화 역할은 GMS로(GPT-5 요청 칸), 음성 인식은 Groq로 간다."""
+    """GMS 구성: 대화 역할은 GMS로(GPT-6.1 SOL 요청 칸), 음성 인식은 Groq로 간다."""
     seen = []
 
     async def handler(request: httpx.Request) -> httpx.Response:
@@ -59,13 +59,13 @@ def test_requests_go_to_role_provider():
         seen.append(body)
         return ok(json.dumps({"say_this": [{"en": "a", "ko": "가"}] * 2, "keywords": [{"en": "k", "ko": "케"}]}))
 
-    models, role_provider = config.profile_models("gms-high")
-    s = Settings(token=TOKEN, base_url="http://gms.test/v1", api_key="g", profile="gms-high", models=models, fallback={},
+    models, role_provider = config.profile_models("gms-sol")
+    s = Settings(token=TOKEN, base_url="http://gms.test/v1", api_key="g", profile="gms-sol", models=models, fallback={},
                  role_provider=role_provider, providers={"groq": {"base_url": "http://groq.test/v1", "api_key": "q"}},
                  call_timeout_s=1.0, retry_pause_s=0.0)
     with TestClient(create_app(s, httpx.MockTransport(handler), False), headers={"X-Internal-Token": TOKEN}) as c:
         r = c.post("/v1/hint", json={"npc": NPC, "goal": "order a drink", "history": [{"who": "npc", "text": "Hi!"}]}).json()
-        assert r["usage"][0]["model"] == "gpt-5.4"
+        assert r["usage"][0]["model"] == "gpt-6.1-sol"
         c.post("/v1/stt", files={"file": ("a.webm", b"x" * 100, "audio/webm")})
     (host, auth), body, stt = seen
     assert (host, auth) == ("gms.test", "Bearer g")
