@@ -84,6 +84,8 @@
       companyName: "{{{ COMPANY_NAME }}}",
       productName: "{{{ PRODUCT_NAME }}}",
       productVersion: "{{{ PRODUCT_VERSION }}}",
+      // 고해상도 화면(배율 2 등)에서 실제 픽셀 수 그대로 그리면 내장 그래픽이 버티지 못한다. CSS 픽셀 기준으로 그린다
+      devicePixelRatio: 1,
     };
     const canvas = document.querySelector("#unity-canvas");
     const loaderScript = document.createElement("script");

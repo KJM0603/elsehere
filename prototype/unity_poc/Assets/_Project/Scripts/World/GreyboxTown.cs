@@ -29,6 +29,7 @@ namespace A305.World
         private readonly TownProps props;
         private readonly TownFacades facades;
         private readonly List<GameObject> cafeUpper = new List<GameObject>();
+        private readonly List<Renderer[]> seeThroughGroups = new List<Renderer[]>();
         private Transform root;
 
         public GreyboxTown(Material matteBaseMaterial, Font signFont)
@@ -83,8 +84,27 @@ namespace A305.World
             BuildBackdrop();
             BuildBounds();
 
-            // 움직이지 않는 조각을 재질별로 합쳐 그리기 횟수를 줄인다 (WebGL)
-            StaticBatchingUtility.Combine(root.gameObject);
+            MergeMeshes();
+        }
+
+        // 조각 수천 개를 재질별로 합쳐 그리기 호출을 줄인다(WebGL 렉). 숨겼다 보였다 하는 묶음은 묶음 안에서만 합친다
+        private void MergeMeshes()
+        {
+            var keepSeparate = new HashSet<Renderer>();
+            foreach (Transform group in kit.SeeThroughGroups)
+            {
+                Renderer[] parts = TownMeshMerger.MergeGroup(group, group.GetComponentsInChildren<Renderer>());
+                seeThroughGroups.Add(parts);
+                keepSeparate.UnionWith(parts);
+            }
+
+            foreach (GameObject upper in cafeUpper)
+            {
+                keepSeparate.UnionWith(TownMeshMerger.MergeGroup(upper.transform, upper.GetComponentsInChildren<Renderer>()));
+            }
+
+            (int mergedParts, int meshes) = TownMeshMerger.MergeRest(root, keepSeparate);
+            Debug.Log($"[Town] 조각 {mergedParts}개를 메시 {meshes}개로 합침, 따로 둔 그림 {keepSeparate.Count}개");
         }
 
         /// <summary>
@@ -94,7 +114,7 @@ namespace A305.World
         public void AttachViewHelpers(Transform player, Transform cameraTransform)
         {
             root.gameObject.AddComponent<CutawayWhenInside>().Initialize(player, IsInsideCafe, cafeUpper.ToArray());
-            root.gameObject.AddComponent<SeeThroughOccluders>().Initialize(cameraTransform, player, kit.SeeThroughGroups);
+            root.gameObject.AddComponent<SeeThroughOccluders>().Initialize(cameraTransform, player, seeThroughGroups);
         }
 
         private void BuildStreet()

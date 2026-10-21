@@ -35,7 +35,11 @@ namespace A305.World
                 kit.Shape(crown, PrimitiveType.Sphere, "Puff", offset * size, Vector3.one * puff * size, leaves[i % leaves.Length], false);
             }
 
-            kit.SeeThrough(crown);
+            // 거리 안 나무만 (멀리 있는 배경 나무는 카메라가 닿지 않는다)
+            if (grate && Mathf.Abs(position.x) < 22f)
+            {
+                kit.SeeThrough(crown);
+            }
 
             if (grate)
             {

@@ -32,17 +32,12 @@ namespace A305.World
             this.signFont = signFont;
         }
 
-        /// <summary>카메라 시야를 가리면 숨길 소품 묶음(<see cref="SeeThroughOccluders"/>).</summary>
-        public List<Renderer[]> SeeThroughGroups { get; } = new List<Renderer[]>();
+        /// <summary>카메라 시야를 가리면 숨길 소품 묶음(<see cref="SeeThroughOccluders"/>). 그룹 아래 그림 전부가 한 묶음이다.</summary>
+        public List<Transform> SeeThroughGroups { get; } = new List<Transform>();
 
-        /// <summary>이 그룹 아래 그림 전부를 한 묶음으로 등록한다.</summary>
         public void SeeThrough(Transform group)
         {
-            Renderer[] parts = group.GetComponentsInChildren<Renderer>();
-            if (parts.Length > 0)
-            {
-                SeeThroughGroups.Add(parts);
-            }
+            SeeThroughGroups.Add(group);
         }
 
         public static float TileMeters(TownSurface surface)

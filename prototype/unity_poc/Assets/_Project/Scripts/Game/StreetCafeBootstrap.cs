@@ -5,14 +5,14 @@ using A305.WebBridge;
 using A305.World;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace A305.Game
 {
     /// <summary>
     /// 거리·카페 프로토타입 장면을 코드로 조립한다: 벽돌 상점가 마을, 플레이어(R3 인형), 카페 직원 Emma(R4),
     /// 행인 Alex(R1), 말 걸기 없는 이웃(카페 손님 R6, 보도 R2, 벤치 R5), 따라가는 카메라, 브라우저 통로, 대화 전환.
-    /// 하늘색 배경, 따뜻한 햇빛, 가벼운 색 보정·비네트로 참고 그림(BRICK MAINSTREET v2)의 밝은 분위기를 낸다.
+    /// 하늘색 배경과 따뜻한 햇빛으로 참고 그림(BRICK MAINSTREET v2)의 밝은 분위기를 낸다.
+    /// 후처리(Volume)는 내장 그래픽에서 무거워 쓰지 않는다(S15P31A305-213 사용자 렉 지적).
     /// </summary>
     public class StreetCafeBootstrap : MonoBehaviour
     {
@@ -72,23 +72,6 @@ namespace A305.Game
             sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
         }
 
-        // 색을 살짝 진하게, 화면 가장자리를 조금 어둡게. 빛 번짐(Bloom)은 발광 재질이 없어 쓰지 않는다.
-        private static void SetUpPostProcessing(Camera gameCamera)
-        {
-            gameCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            ColorAdjustments color = profile.Add<ColorAdjustments>(true);
-            color.saturation.Override(10f);
-            color.contrast.Override(6f);
-            Vignette vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.2f);
-            vignette.smoothness.Override(0.45f);
-
-            var volume = new GameObject("PostProcessing").AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.sharedProfile = profile;
-        }
-
         private ThirdPersonMover CreatePlayer(Vector3 position, float yawDegrees)
         {
             Transform root = CreateDoll("Player", PlaceholderDollLooks.R3, position, yawDegrees).transform;
@@ -123,7 +106,6 @@ namespace A305.Game
             gameCamera.fieldOfView = 50f;
             gameCamera.nearClipPlane = 0.05f;
             gameCamera.farClipPlane = 300f;
-            SetUpPostProcessing(gameCamera);
             return cameraObject.AddComponent<FollowCamera>();
         }
 
