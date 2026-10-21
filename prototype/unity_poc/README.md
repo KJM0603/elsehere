@@ -26,7 +26,7 @@ prototype/unity_poc/
 ├── Assets/_Project/Scripts/Editor/PocBuild.cs      # 씬 생성 + WebGL 빌드
 ├── Assets/Plugins/WebGL/A305WebBridge.jslib        # Unity → 페이지 JS로 넘기기만
 ├── Assets/WebGLTemplates/A305Poc/                  # 페이지: poc-bridge.js(스트림·재생·녹음), 결과 패널
-└── tools/mock_server.py                            # 빌드 제공 + AI 워커 계약 모양의 목업 API
+└── tools/dev_server.py                             # 빌드 제공 + 목업 API 또는 AI 워커 중계
 ```
 
 씬(`WebGlPocScene.unity`)은 손으로 고치지 않고 `PocBuild.CreateScene()`이 다시 만든다.
@@ -42,6 +42,37 @@ prototype/unity_poc/
 
 실제 모델이 오면 인형을 만드는 자리에 모델 프리팹을 넣으면 된다. 장면 쪽 코드는 그대로 둔다.
 
+## 거리·카페 대화 한 바퀴 (S15P31A305-202)
+
+PoC로 정한 분담대로 만든 최소 게임 장면이다. 3D·이동·카메라·대화 전환은 Unity가, 대화창·녹음·음성은 HTML이 맡는다.
+
+| 범위 | 내용 |
+|---|---|
+| 마을 (`World/GreyboxTown`) | 도로 하나, 보도, 나무, 버스 정류장, 건물 블록, 들어갈 수 있는 카페 하나(카운터·테이블·메뉴판). 지붕은 없다(3인칭 카메라가 실내도 위에서 보게). 시트 색 사용 |
+| 플레이어 (`Player/`) | B2 인형. WASD·방향키 이동, Shift 달리기, 마우스 드래그·Q/E 시점. 벽에 막히면 카메라를 당긴다 |
+| NPC | 카페 직원 Emma(B3, 카운터 뒤), 행인 Alex(B1, 보도. 3.5m 안에 오면 먼저 말을 검), 카페 손님(B4, 말 걸기 없음) |
+| 대화 전환 (`Dialogue/DialogueDirector`) | 가까이 앞에 있으면 "F 대화하기" 안내 → F로 1인칭(눈높이에서 상대 얼굴)·이동 잠금 → 대화창이 닫히면 3인칭 복귀 |
+| 대화창 (`WebGLTemplates/A305Game/game.js`) | 처음 인사는 NPC가 먼저 한다. 🎤 녹음(무음 3초·최대 15초) → STT → 입력칸에 넣어 확인·수정 후 Enter(REQ-12). 대답 스트림을 말풍선에 붙이고, Kokoro 음성을 순서대로 재생하며, NPC가 말하는 동안 인형이 들썩인다. Esc나 "대화 끝내기"로 닫는다 |
+| 서버 (`tools/dev_server.py`) | 빌드 제공, `/game/npcs`(웹 프로토타입 `places/cafe.json`·`street.json`의 npc), `/v1/*` → AI 워커 중계. 토큰은 서버에서만 붙는다 |
+
+빠진 것은 사물 호버·단어장, 힌트, 종료 피드백, 무례·의도 판정과 상태 규칙(Spring 몫), NPC 기억이다.
+
+```powershell
+# 1) AI 워커 (원본 체크아웃 ai/worker, .env의 Groq 키 사용). 토큰은 아무 값이나 둘이 같으면 된다
+$env:AI_WORKER_TOKEN = "<임의 값>"
+$env:KOKORO_MODEL = "prototype/mvp_web/models/kokoro-v1.0.int8.onnx"   # 저장소 최상위 기준 절대 경로로 주는 편이 안전
+$env:KOKORO_VOICES = "prototype/mvp_web/models/voices-v1.0.bin"
+cd ai/worker; .venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8020
+
+# 2) 빌드 (Builds/Game)
+& $unity -batchmode -nographics -quit -projectPath prototype/unity_poc -buildTarget WebGL -executeMethod A305.Editor.PocBuild.BuildGame -logFile $env:TEMP\build-game.log
+
+# 3) 개발 서버 → Chrome에서 http://127.0.0.1:8770
+python prototype/unity_poc/tools/dev_server.py --build Builds/Game --worker http://127.0.0.1:8020
+```
+
+워커를 띄운 뒤 처음 몇 문장은 Kokoro가 모델을 올리느라 늦어 `tts: false`(자막만)로 올 수 있다.
+
 ## 실행
 
 ```powershell
@@ -54,7 +85,7 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.3.26f1\Editor\Unity.exe"
 & $unity -batchmode -nographics -quit -projectPath prototype/unity_poc -buildTarget WebGL -executeMethod A305.Editor.PocBuild.BuildWebGl -logFile $env:TEMP\build.log
 
 # 빌드 제공 + 목업 API → http://127.0.0.1:8770
-python prototype/unity_poc/tools/mock_server.py
+python prototype/unity_poc/tools/dev_server.py
 ```
 
 Chrome에서 열고 화면을 한 번 누른 뒤(브라우저 소리 허용) 버튼 A·B·C·D를 차례로 시험한다. 결과는 Unity 화면과 오른쪽 패널에 함께 나온다.
