@@ -11,7 +11,7 @@ python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 
 ```
 
 - 필요한 것: Python 3.10+ (추가 패키지 없음), 저장소 루트 `.env`의 `GROQ_API_KEY` (GMS 구성이면 `GMS_KEY`도), 인터넷
-- 모델 구성: `python server.py --profile gms-low` → [모델 구성 바꾸기](#모델-구성-바꾸기-groq--gms와-비용-기록)
+- 모델 구성: `python server.py --profile gms-luna` → [모델 구성 바꾸기](#모델-구성-바꾸기-groq--gms와-비용-기록)
 - 브라우저: Chrome/Edge 권장. 🎤는 녹음을 서버로 보내 인식하므로 브라우저 음성 인식 지원 여부와 상관없음 (마이크 권한만 필요)
 - 조작: `WASD`/방향키 이동 · `Shift` 달리기 · **화면 빈 곳을 클릭하면 마우스만 움직여 시점**(가운데 조준점에 걸린 사물·NPC 이름이 뜨고, 클릭하면 단어 카드·말 걸기·그 자리로 걷기), `Esc`로 풀면 커서 모드(마우스 올리기·끌기) · 휠 확대 · `Space` 말 걸기 · `T` 할 일 · `B` 학습 기록 · `O` 설정
   - 앱 미리보기 창처럼 마우스 잠금이 막힌 곳에서는 화면 안에서 움직이는 만큼만 돈다. 마이크도 막혀 있으니 Chrome·Edge에서 여는 것을 권장
@@ -168,31 +168,31 @@ python -m venv .venv-tts
 | 구성 | 대화 역할 | 음성 인식 | 필요한 키 (`.env`) |
 |---|---|---|---|
 | `groq` (기본, 지금 쓰는 것) | qwen3.8-27b / gpt-oss-20b / gpt-oss-120b | Groq Whisper | `GROQ_API_KEY` |
-| `gms-high` (고품질 후보) | 모두 `gpt-5.4` (실패하면 `gpt-4o-mini`) | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
-| `gms-low` (저비용 후보) | 모두 `gpt-4o-mini` | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
+| `gms-sol` | 모두 `gpt-6.1-sol` (생각 최소 `low`, 실패하면 `gpt-6-luna`) | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
+| `gms-luna` | 모두 `gpt-6-luna` (생각 끔, 실패하면 `gpt-6.1-sol`) | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
 
-GMS 크레딧이 오면:
+GMS 키는 팀 공용이라 크레딧을 같이 씁니다. 성능이 낮은 모델(gpt-4o-mini 등)은 비교용으로도 돌리지 않습니다.
 
-1. 저장소 루트 `.env`에 `GMS_KEY=...` 한 줄 추가 (키는 json 파일에 넣지 않음)
-2. GMS 안내의 주소가 `llm_profiles.json`의 `providers.gms.base_url`(`https://gms.ssafy.io/gmsapi/api.openai.com/v1`)과 같은지, 모델 이름(`gpt-5.4`, `gpt-4o-mini`)이 맞는지 확인
-3. 한 케이스로 연결만 확인 (공용 Groq 키 한도와 상관없이 GMS 크레딧만 씀. 음성 인식은 안 부름):
-
-```bash
-python tests/replay.py --profile gms-low --only gibberish --repeat 1 --npc
-python tests/replay.py --profile gms-high --only gibberish --repeat 1 --npc
-```
-
-4. 측정: 같은 케이스 세트를 구성마다 돌려 통과율·턴 지연·토큰·예상 비용을 비교
+1. 저장소 루트 `.env`에 `GMS_KEY=...` 한 줄 추가 (키는 json 파일에 넣지 않음). 주소는 `providers.gms.base_url`(`https://gms.ssafy.io/gmsapi/api.openai.com/v1`)
+2. 한 케이스로 연결만 확인 (음성 인식은 안 부름):
 
 ```bash
-python tests/replay.py --profile gms-low --npc
-python tests/replay.py --profile gms-high --npc
-python tests/replay.py --profile gms-low --feedback-model gpt-5.4 --npc    # 역할별로 섞기: 구성 위에 --<역할>-model
-python server.py --profile gms-low                                         # 게임도 같은 인자 (환경 변수 LLM_PROFILE=gms-low도 됨)
+python tests/replay.py --profile gms-luna --only gibberish --repeat 1 --npc
+python tests/replay.py --profile gms-sol --only gibberish --repeat 1 --npc
 ```
 
-- 400 오류가 나면 대개 요청 칸 문제입니다. GPT-5 계열은 `max_tokens` 대신 `max_completion_tokens`, `temperature`는 보내지 않고 `reasoning_effort: none`으로 보냅니다.
-  `none`을 안 받으면 `llm_profiles.json`의 `model_params`에서 `minimal`/`low`로 바꾸고 `min_max_tokens`를 600쯤 주세요 (생각에도 출력 토큰을 씀). 코드는 안 고쳐도 됩니다.
+3. 측정: 같은 케이스 세트를 구성마다 돌려 통과율·턴 지연·토큰·예상 비용을 비교
+
+```bash
+python tests/replay.py --profile gms-luna --npc
+python tests/replay.py --profile gms-sol --npc
+python tests/replay.py --profile gms-luna --feedback-model gpt-6.1-sol --npc    # 역할별로 섞기: 구성 위에 --<역할>-model
+python server.py --profile gms-luna                                             # 게임도 같은 인자 (환경 변수 LLM_PROFILE=gms-luna도 됨)
+```
+
+- 400 오류가 나면 대개 요청 칸 문제입니다 (2026-10-21 GMS에서 확인한 값이 `llm_profiles.json`의 `model_params`에 있음, 코드는 안 고쳐도 됨).
+  - `gpt-6.1-sol`: `reasoning_effort`는 `low`·`medium`·`high`·`xhigh`만(`none` 안 됨), `temperature`는 기본값만, `max_tokens` 대신 `max_completion_tokens`. 생각에도 출력 토큰을 써서 상한을 600 이상으로
+  - `gpt-6-luna`: `reasoning_effort: none`과 `temperature`를 받지만 `max_tokens`는 안 받음(`max_completion_tokens`)
 - 새 구성(예: 측정 후 정한 역할별 배치)은 `profiles`에 하나 더 적으면 `--profile 이름`으로 바로 쓸 수 있습니다.
 
 **토큰·비용 기록.** 모든 모델 호출의 입력/출력 토큰이 역할별로 남습니다.
@@ -200,11 +200,11 @@ python server.py --profile gms-low                                         # 게
 - 게임: `logs/turns.jsonl`의 `turn`(guard·intent·translate·npc), `hint`, `npc_ko`, `end`(feedback·memory), `stt`(녹음 초) 줄에 `usage`와 `profile`
 - 회귀 테스트: 결과 json의 턴마다 `usage`, 맨 위 `usage`에 다시 돈 시도까지 포함한 역할×모델 합계. 실행 끝에 비용 표가 나옴
 - NPC 대답을 첫 줄에서 끊으면 마지막 조각(사용량)을 못 받아 글자 수/4로 어림하고 `est: true`로 표시합니다
-- 단가표 `prices_per_1m_tokens_usd`(100만 토큰당 달러): `null`은 모름(비용 대신 '단가 없음'), `est: true`는 추정치. **`gpt-5.4`는 비어 있으니 GMS 안내 단가로 채우세요.**
+- 단가표 `prices_per_1m_tokens_usd`(100만 토큰당 달러): `null`은 모름(비용 대신 '단가 없음'), `est: true`는 추정치. **`gpt-6.1-sol`·`gpt-6-luna`는 비어 있으니 GMS 안내 단가로 채우세요.**
 
 ```bash
 python cost_report.py                                         # logs/turns.jsonl: 역할×모델 토큰·비용, 턴당·세션(대화 하나)당 평균
-python cost_report.py --since 2026-10-21 --profile gms-low    # 특정 시각 이후·특정 구성만
+python cost_report.py --since 2026-10-21 --profile gms-luna   # 특정 시각 이후·특정 구성만
 python cost_report.py results/replay-20261021-140000.json     # 회귀 테스트 결과 (세션 = 케이스 한 번)
 ```
 
@@ -217,7 +217,7 @@ python -m unittest discover -s tests -v    # 1층: 서버 규칙 (모델 호출 
 python tests/replay.py --repeat 1          # 2층: 대화 재현, 판정만 (Groq 호출)
 python tests/replay.py --npc               # 2층: NPC 대답까지 생성해서 대사 조건도 확인
 python tests/replay.py --intent-model openai/gpt-oss-20b   # 모델 바꿔 같은 세트로 비교
-python tests/replay.py --profile gms-low                    # 구성 통째로 바꿔 비교 (위 '모델 구성 바꾸기')
+python tests/replay.py --profile gms-luna                   # 구성 통째로 바꿔 비교 (위 '모델 구성 바꾸기')
 python tests/replay.py --from-log <대화 id>                 # 로그의 대화를 케이스 초안으로
 ```
 

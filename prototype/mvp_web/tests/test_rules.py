@@ -417,9 +417,9 @@ class Profiles(unittest.TestCase):
 
     def test_gms_profile_switches_url_key_and_models(self):
         with mock.patch.dict(server.os.environ, self.KEYS):
-            self.assertEqual(server.use_profile("gms-low", {"feedback": "gpt-5.4"}), [])
-        self.assertEqual(server.MODELS["npc"], "gpt-4o-mini")
-        self.assertEqual(server.MODELS["feedback"], "gpt-5.4")            # 역할 하나만 덮어쓰기
+            self.assertEqual(server.use_profile("gms-luna", {"feedback": "gpt-6.1-sol"}), [])
+        self.assertEqual(server.MODELS["npc"], "gpt-6-luna")
+        self.assertEqual(server.MODELS["feedback"], "gpt-6.1-sol")        # 역할 하나만 덮어쓰기
         self.assertEqual(server.endpoint("intent"), (server.PROFILES["providers"]["gms"]["base_url"], "gms-key"))
         self.assertEqual(server.endpoint("stt"), ("https://api.groq.com/openai/v1", "groq-key"))   # 음성 인식은 Groq 그대로
         urlopen = mock.Mock(return_value=reply("no"))
@@ -428,20 +428,24 @@ class Profiles(unittest.TestCase):
         req = urlopen.call_args.args[0]
         self.assertTrue(req.full_url.startswith("https://gms.ssafy.io/"))
         self.assertEqual(req.get_header("Authorization"), "Bearer gms-key")
-        self.assertEqual((out, usage), ("no", {"role": "guard", "model": "gpt-4o-mini", "in": 120, "out": 7}))
+        self.assertEqual((out, usage), ("no", {"role": "guard", "model": "gpt-6-luna", "in": 120, "out": 7}))
 
     def test_missing_keys_are_reported(self):
         with mock.patch.dict(server.os.environ, {}, clear=True):
-            missing = server.use_profile("gms-high")
+            missing = server.use_profile("gms-sol")
         self.assertEqual(len(missing), 2)   # GMS(대화) + Groq(음성 인식)
         self.assertTrue(any("GMS_KEY" in m for m in missing))
 
-    def test_gpt5_request_fields(self):
-        # GPT-5 계열: max_tokens 대신 max_completion_tokens, temperature 없음
-        b = server.model_body({"model": "gpt-5.4", "temperature": 0.0, "max_tokens": 5, "messages": []})
+    def test_gpt6_request_fields(self):
+        # GPT-6.1 SOL: max_tokens 대신 max_completion_tokens(생각 몫까지 600 이상), temperature 없음, 생각은 최소 low
+        b = server.model_body({"model": "gpt-6.1-sol", "temperature": 0.0, "max_tokens": 5, "messages": []})
         self.assertNotIn("temperature", b)
         self.assertNotIn("max_tokens", b)
-        self.assertEqual((b["max_completion_tokens"], b["reasoning_effort"]), (5, "none"))
+        self.assertEqual((b["max_completion_tokens"], b["reasoning_effort"]), (600, "low"))
+        # GPT-6 Luna: 생각 끄고 temperature는 그대로
+        b = server.model_body({"model": "gpt-6-luna", "temperature": 0.0, "max_tokens": 5, "messages": []})
+        self.assertEqual((b["max_completion_tokens"], b["reasoning_effort"], b["temperature"]), (5, "none", 0.0))
+        self.assertNotIn("max_tokens", b)
         self.assertEqual(server.model_body({"model": "openai/gpt-oss-20b", "max_tokens": 80})["max_tokens"], 600)
         self.assertEqual(server.model_body({"model": "gpt-4o-mini", "max_tokens": 80, "temperature": 0.2}),
                          {"model": "gpt-4o-mini", "max_tokens": 80, "temperature": 0.2})

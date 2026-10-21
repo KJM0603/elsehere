@@ -2,7 +2,7 @@
 단가표(ai/worker/llm_profiles.json의 prices_per_1m_tokens_usd)로 곱해 턴·세션(대화 하나)당 예상 비용을 낸다. 모델은 부르지 않는다.
 
     python cost_report.py                                   # logs/turns.jsonl 전체
-    python cost_report.py --since 2026-10-21 --profile gms-low
+    python cost_report.py --since 2026-10-21 --profile gms-luna
     python cost_report.py results/replay-20261021-140000.json
 
 단가가 null인 모델은 토큰만 세고 비용은 '단가 없음'으로 둔다 (est 표시가 붙은 단가는 추정치).

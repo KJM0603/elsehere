@@ -1,6 +1,6 @@
 """AI 워커 설정. 역할별 모델·공급자 구성은 llm_profiles.json (프로토타입 prototype/mvp_web와 같은 파일)에서 이름 하나로 고른다.
 
-    LLM_PROFILE=gms-low   → GMS 주소·키(GMS_KEY)·GPT-4o-mini로 (Spring은 그대로)
+    LLM_PROFILE=gms-luna  → GMS 주소·키(GMS_KEY)·GPT-6 Luna로 (Spring은 그대로)
 
 그 위에 환경 변수로 덮어쓸 수 있다: LLM_BASE_URL·LLM_API_KEY(구성의 기본 공급자), MODEL_<역할>, MODEL_FALLBACK.
 """
