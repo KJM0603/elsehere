@@ -4,17 +4,19 @@ using A305.Player;
 using A305.WebBridge;
 using A305.World;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace A305.Game
 {
     /// <summary>
-    /// 거리·카페 프로토타입 장면을 코드로 조립한다: 그레이박스 마을, 플레이어(R3 인형), 카페 직원 Emma(R4),
+    /// 거리·카페 프로토타입 장면을 코드로 조립한다: 벽돌 상점가 마을, 플레이어(R3 인형), 카페 직원 Emma(R4),
     /// 행인 Alex(R1), 말 걸기 없는 이웃(카페 손님 R6, 보도 R2, 벤치 R5), 따라가는 카메라, 브라우저 통로, 대화 전환.
+    /// 하늘색 배경, 따뜻한 햇빛, 가벼운 색 보정·비네트로 참고 그림(BRICK MAINSTREET v2)의 밝은 분위기를 낸다.
     /// </summary>
     public class StreetCafeBootstrap : MonoBehaviour
     {
         private const int IgnoreRaycastLayer = 2;
-        private static readonly Color SkyColor = PlaceholderDollLooks.Hex("#DDE6E2");
 
         [SerializeField]
         [Tooltip("URP Lit 무광 재질. 마을·인형이 복제해 쓴다. PocBuild.CreateGameScene이 연결한다")]
@@ -40,6 +42,7 @@ namespace A305.Game
             ThirdPersonMover player = CreatePlayer(town.PlayerSpawn, -90f);
             FollowCamera followCamera = CreateCamera();
             followCamera.Initialize(player.transform, -90f);
+            town.AttachViewHelpers(player.transform, followCamera.transform);
             player.Initialize(followCamera.transform);
 
             NpcTalkTarget emma = CreateNpc("emma", PlaceholderDollLooks.R4, town.BaristaSpot, 180f, false);
@@ -58,14 +61,32 @@ namespace A305.Game
 
         private static void SetUpLighting()
         {
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.7f, 0.69f, 0.66f);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = TownPalette.Ambient;
             var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 0.95f;
+            sun.color = TownPalette.Sun;
+            sun.intensity = 1.15f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.35f;
-            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            sun.shadowStrength = 0.45f;
+            sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
+        }
+
+        // 색을 살짝 진하게, 화면 가장자리를 조금 어둡게. 빛 번짐(Bloom)은 발광 재질이 없어 쓰지 않는다.
+        private static void SetUpPostProcessing(Camera gameCamera)
+        {
+            gameCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            ColorAdjustments color = profile.Add<ColorAdjustments>(true);
+            color.saturation.Override(10f);
+            color.contrast.Override(6f);
+            Vignette vignette = profile.Add<Vignette>(true);
+            vignette.intensity.Override(0.2f);
+            vignette.smoothness.Override(0.45f);
+
+            var volume = new GameObject("PostProcessing").AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
         }
 
         private ThirdPersonMover CreatePlayer(Vector3 position, float yawDegrees)
@@ -98,9 +119,11 @@ namespace A305.Game
             cameraObject.tag = "MainCamera";
             var gameCamera = cameraObject.GetComponent<Camera>();
             gameCamera.clearFlags = CameraClearFlags.SolidColor;
-            gameCamera.backgroundColor = SkyColor;
+            gameCamera.backgroundColor = TownPalette.Sky;
             gameCamera.fieldOfView = 50f;
             gameCamera.nearClipPlane = 0.05f;
+            gameCamera.farClipPlane = 300f;
+            SetUpPostProcessing(gameCamera);
             return cameraObject.AddComponent<FollowCamera>();
         }
 

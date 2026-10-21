@@ -1,0 +1,11 @@
+<!--
+  코드 잘라내기(stripping)가 쓰지 않는다고 보고 지우는 충돌체 클래스를 남긴다.
+  GameObject.CreatePrimitive(Sphere)가 SphereCollider를 붙이려다 클래스가 없다는 오류를 도형마다 낸다(WebGL 콘솔, S15P31A305-213).
+-->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.SphereCollider" preserve="all" />
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all" />
+    <type fullname="UnityEngine.BoxCollider" preserve="all" />
+  </assembly>
+</linker>
