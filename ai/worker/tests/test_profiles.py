@@ -24,8 +24,17 @@ def env(monkeypatch):
     return e
 
 
-def test_default_profile_is_groq(env):
-    env["GROQ_API_KEY"] = "q"
+def test_default_profile_is_gms_luna(env):
+    # 2026-10-21 게임 기본을 gms-luna로 (판정 F1 0.803, SOL의 약 1/20 크레딧). 음성 인식은 Groq 그대로
+    env.update({"GMS_KEY": "g", "GROQ_API_KEY": "q"})
+    s = Settings.from_env()
+    assert (s.profile, s.base_url, s.api_key) == ("gms-luna", GMS_URL, "g")
+    assert s.models["npc"] == "gpt-6-luna" and s.fallback == {"gpt-6-luna": "gpt-6.1-sol"}
+    assert s.role_provider == {"stt": "groq"} and s.providers == {"groq": {"base_url": GROQ_URL, "api_key": "q"}}
+
+
+def test_groq_profile(env):
+    env.update({"LLM_PROFILE": "groq", "GROQ_API_KEY": "q"})
     s = Settings.from_env()
     assert (s.profile, s.base_url, s.api_key) == ("groq", GROQ_URL, "q")
     assert s.models["npc"] == "qwen/qwen3.8-27b" and s.models["feedback"] == "openai/gpt-oss-120b"

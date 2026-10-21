@@ -10,7 +10,7 @@ python server.py                    # http://localhost:8010
 python server.py --daily-turns 5    # 하루 AI 대화 한도 켜기 (기본은 무제한)
 ```
 
-- 필요한 것: Python 3.10+ (추가 패키지 없음), 저장소 루트 `.env`의 `GROQ_API_KEY` (GMS 구성이면 `GMS_KEY`도), 인터넷
+- 필요한 것: Python 3.10+ (추가 패키지 없음), 저장소 루트 `.env`의 `GMS_KEY`(팀 공용, 대화 모델)와 `GROQ_API_KEY`(본인 키, 음성 인식), 인터넷
 - 모델 구성: `python server.py --profile gms-luna` → [모델 구성 바꾸기](#모델-구성-바꾸기-groq--gms와-비용-기록)
 - 브라우저: Chrome/Edge 권장. 🎤는 녹음을 서버로 보내 인식하므로 브라우저 음성 인식 지원 여부와 상관없음 (마이크 권한만 필요)
 - 조작: `WASD`/방향키 이동 · `Shift` 달리기 · **화면 빈 곳을 클릭하면 마우스만 움직여 시점**(가운데 조준점에 걸린 사물·NPC 이름이 뜨고, 클릭하면 단어 카드·말 걸기·그 자리로 걷기), `Esc`로 풀면 커서 모드(마우스 올리기·끌기) · 휠 확대 · `Space` 말 걸기 · `T` 할 일 · `B` 학습 기록 · `O` 설정
@@ -167,9 +167,9 @@ python -m venv .venv-tts
 
 | 구성 | 대화 역할 | 음성 인식 | 필요한 키 (`.env`) |
 |---|---|---|---|
-| `groq` (기본, 지금 쓰는 것) | qwen3.8-27b / gpt-oss-20b / gpt-oss-120b | Groq Whisper | `GROQ_API_KEY` |
+| `groq` (10/21까지 기본) | qwen3.8-27b / gpt-oss-20b / gpt-oss-120b | Groq Whisper | `GROQ_API_KEY` |
 | `gms-sol` | 모두 `gpt-6.1-sol` (생각 최소 `low`, 실패하면 `gpt-6-luna`) | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
-| `gms-luna` | 모두 `gpt-6-luna` (생각 끔, 실패하면 `gpt-6.1-sol`) | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
+| `gms-luna` (**기본**, 10/21~) | 모두 `gpt-6-luna` (생각 끔, 실패하면 `gpt-6.1-sol`) | Groq Whisper | `GMS_KEY` + `GROQ_API_KEY` |
 
 GMS 키는 팀 공용이라 크레딧을 같이 씁니다. 성능이 낮은 모델(gpt-4o-mini 등)은 비교용으로도 돌리지 않습니다.
 

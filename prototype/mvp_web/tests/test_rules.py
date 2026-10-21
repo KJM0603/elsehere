@@ -351,6 +351,13 @@ class JudgePipeline(unittest.TestCase):
 
 
 class ApiRetry(unittest.TestCase):
+    # 재시도·대체 모델 사슬은 groq 구성(qwen → gpt-oss-20b → 120b)으로 확인한다 (기본 구성과 상관없이)
+    def setUp(self):
+        server.use_profile("groq")
+
+    def tearDown(self):
+        server.use_profile(server.PROFILES["default_profile"])
+
     def test_stalled_call_is_cut_and_retried(self):
         # 2026-10-13: 오류 없이 31.5초 멈춘 호출 → 대기 상한에서 끊고 같은 모델로 바로 다시
         ok = object()
@@ -406,11 +413,17 @@ class Profiles(unittest.TestCase):
     """모델 구성 (ai/worker/llm_profiles.json): 이름 하나로 공급자·키·모델이 바뀌고, 호출마다 역할별 토큰이 남는다."""
     KEYS = {"GROQ_API_KEY": "groq-key", "GMS_KEY": "gms-key"}
 
+    def setUp(self):
+        server.use_profile("groq")
+
     def tearDown(self):
         server.use_profile(server.PROFILES["default_profile"])
 
-    def test_default_is_groq(self):
-        self.assertEqual(server.PROFILES["default_profile"], "groq")
+    def test_default_is_gms_luna(self):
+        # 2026-10-21 게임 기본을 gms-luna로 (판정 F1 0.803, SOL의 약 1/20 크레딧)
+        self.assertEqual(server.PROFILES["default_profile"], "gms-luna")
+
+    def test_groq_profile(self):
         self.assertEqual(server.MODELS["intent"], "qwen/qwen3.8-27b")
         self.assertEqual(server.FALLBACK["qwen/qwen3.8-27b"], "openai/gpt-oss-20b")
         self.assertEqual(server.endpoint("npc")[0], "https://api.groq.com/openai/v1")

@@ -1,6 +1,6 @@
 {
   "_설명": "역할별 모델·공급자 구성과 단가표. AI 워커(LLM_PROFILE 환경 변수)와 프로토타입(prototype/mvp_web: --profile)이 같이 읽는다. 키 값은 여기 넣지 말고 key_env에 적힌 환경 변수(저장소 루트 .env)로.",
-  "default_profile": "groq",
+  "default_profile": "gms-luna",
   "providers": {
     "groq": {"base_url": "https://api.groq.com/openai/v1", "key_env": ["GROQ_API_KEY", "GROK_API_KEY"]},
     "gms": {"base_url": "https://gms.ssafy.io/gmsapi/api.openai.com/v1", "key_env": ["GMS_KEY", "GMS_API_KEY"],
@@ -8,7 +8,7 @@
   },
   "profiles": {
     "groq": {
-      "_note": "지금 쓰는 구성. qwen3.8-27b는 역할을 잘 지키고 빠름 (gpt-oss는 NPC로 쓰면 'AI라서 못 도와요' 식으로 역할을 깸 — 카페 프로토타입). 의도 판정: 16문장 자체 테스트에서 gpt-oss-20b·qwen3.8-27b 모두 16/16, qwen이 중앙값 0.32s vs 0.60s라 qwen",
+      "_note": "10/21까지 기본이던 구성 (재시도·대체 모델 테스트는 이 구성으로). qwen3.8-27b는 역할을 잘 지키고 빠름 (gpt-oss는 NPC로 쓰면 'AI라서 못 도와요' 식으로 역할을 깸 — 카페 프로토타입). 의도 판정: 16문장 자체 테스트에서 gpt-oss-20b·qwen3.8-27b 모두 16/16, qwen이 중앙값 0.32s vs 0.60s라 qwen",
       "provider": "groq",
       "models": {
         "npc": "qwen/qwen3.8-27b", "guard": "qwen/qwen3.8-27b", "intent": "qwen/qwen3.8-27b",
@@ -30,7 +30,7 @@
       "fallback": {"gpt-6.1-sol": "gpt-6-luna"}
     },
     "gms-luna": {
-      "_note": "모든 대화 역할을 GPT-6 Luna로 (생각 끔 none). 역할별로 섞을 때는 이 구성에 --<역할>-model(프로토타입) / MODEL_<역할>(워커)로 덮어쓴다",
+      "_note": "기본 구성 (2026-10-21~): 무례 판정 F1 0.803(잠긴 테스트셋 v1.1)으로 SOL 0.763·qwen 0.761보다 높고, 크레딧은 SOL의 약 1/20. 다만 판정 지연 1.1초(qwen 0.3초), 정밀도 75%(qwen 92%). 모든 대화 역할을 GPT-6 Luna로 (생각 끔 none). 역할별로 섞을 때는 이 구성에 --<역할>-model(프로토타입) / MODEL_<역할>(워커)로 덮어쓴다",
       "provider": "gms",
       "models": {
         "npc": "gpt-6-luna", "guard": "gpt-6-luna", "intent": "gpt-6-luna", "translate": "gpt-6-luna", "hint": "gpt-6-luna",
