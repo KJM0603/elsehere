@@ -59,7 +59,9 @@ python prototype/unity_poc/tools/mock_server.py
 
 Chrome에서 열고 화면을 한 번 누른 뒤(브라우저 소리 허용) 버튼 A·B·C·D를 차례로 시험한다. 결과는 Unity 화면과 오른쪽 패널에 함께 나온다.
 
-## 결과 (2026-10-21, 이 노트북, Claude 앱 내장 브라우저, 목업 서버 127.0.0.1)
+## 결과 (2026-10-21, 이 노트북, 목업 서버 127.0.0.1)
+
+A·B·C2·E는 Claude 앱 내장 브라우저에서 자동으로 쟀다. C1·D와 Chrome 로딩 시간은 사람이 일반 Chrome에서 확인했다.
 
 목업 서버는 첫 글자를 약 600ms에 보내고 2.3초에 끝낸다. 음성은 24kHz WAV이며, 조각 0은 1.92초, 조각 1은 2.56초다. A와 B를 번갈아 3번씩 돌렸다.
 
@@ -75,9 +77,18 @@ Chrome에서 열고 화면을 한 번 누른 뒤(브라우저 소리 허용) 버
 
 **A·B — 음성 재생은 브라우저 쪽이 낫다.** Unity 경로는 시작이 약 10배 느리다. 또 `DownloadHandlerAudioClip`로 받은 클립의 길이를 알 수 없어 순서 재생을 직접 만들 수 없다. `loadState`가 Loading에서 벗어날 때까지만 기다렸는데, `LoadAudioData()` 뒤 Loaded까지 기다리면 달라지는지는 확인하지 않았다. 브라우저 경로는 `decodeAudioData` 결과의 길이로 이어 붙이고, `SendMessage`로 시작·끝을 Unity에 알리면 입 모양이나 애니메이션을 맞출 수 있다.
 
-**C — 녹음은 브라우저에서 된다.** 시험음(C2)은 1.5초 소리와 3초 무음 뒤 4515ms에 `silence`로 자동 종료됐다. 이어서 16kHz 모노 16비트 WAV가 됐고(앞뒤 무음을 잘라 1.7초, 54,444바이트), multipart 업로드 후 STT 응답까지 27ms였다. 실제 마이크(C1)와 권한 거부는 사람이 Chrome에서 확인해야 한다.
+**C — 녹음은 브라우저에서 된다.** 시험음(C2)은 1.5초 소리와 3초 무음 뒤 4515ms에 `silence`로 자동 종료됐다. 이어서 16kHz 모노 16비트 WAV가 됐고(앞뒤 무음을 잘라 1.7초, 54,444바이트), multipart 업로드 후 STT 응답까지 27ms였다.
 
-**D — 한글 IME는 아직 확인하지 않았다.** 자동 입력으로는 IME 조합을 흉내 낼 수 없어서, 사람이 Chrome에서 확인해야 한다. 참고로 WebGL 빌드에는 OS 글꼴이 없어 기본 글꼴(`LegacyRuntime.ttf`)로는 한글이 보이지 않는다. 그래서 코드포인트(U+…)로 입력값을 확인한다. Unity 안에 한글을 보이려면 한글 글꼴(예: Noto Sans KR, OFL)을 빌드에 넣어야 한다.
+실제 마이크(C1)는 사람이 Chrome에서 확인했다. 권한을 허용하고 말한 뒤 직접 멈춤(`manual`, 3153ms)을 눌렀고, 16kHz WAV(앞뒤 무음을 잘라 2.08초, 66,604바이트)가 STT로 올라갔다(38ms). 다만 다음 세 가지는 아직 확인하지 않았다.
+- 실제 마이크에서 무음 3초 자동 종료
+- 권한 거부(`permission_denied`)
+- 말 없는 녹음 거르기(`no_speech`)
+
+**D — Unity 입력창에는 한글을 칠 수 없다.** 사람이 Chrome에서 확인했다.
+- Unity uGUI 입력창을 눌러 둔 상태에서는 한/영 전환이 먹지 않는다. 그래서 영문(`hangeul`, U+0068…)만 들어갔다.
+- 같은 페이지의 HTML 입력창에서는 한글이 정상으로 조합됐다("한글을 어떻게 치나?", U+D55C U+AE00 …).
+- Unity WebGL 입력창은 캔버스에 그린 것이라 브라우저가 IME를 켜지 않는다. 그래서 TMP 입력창으로 바꿔도 같은 경로로 키를 받을 것으로 보지만, 직접 확인하지는 않았다.
+- 또 WebGL 빌드에는 OS 글꼴이 없어 기본 글꼴(`LegacyRuntime.ttf`)로는 한글이 보이지 않는다. Unity 안에 한글을 보여 주려면 한글 글꼴(예: Noto Sans KR, OFL)을 빌드에 넣어야 한다.
 
 **E — 빌드 크기와 로딩.** 팀 기본 설정(URP, Brotli, 코드 최적화 기본값) 그대로다.
 
@@ -88,7 +99,7 @@ Chrome에서 열고 화면을 한 번 누른 뒤(브라우저 소리 허용) 버
 | `WebGL.framework.js.br` | 76KB | 454KB |
 | `WebGL.loader.js` | 27KB | 26KB |
 
-- 합계 약 12.5MB를 전송한다. 페이지 시작부터 Unity `Start`까지 5.9초 걸렸다(로컬이라 다운로드는 1초 미만이고, 나머지는 wasm 컴파일과 초기화).
+- 합계 약 12.5MB를 전송한다. 페이지 시작부터 Unity `Start`까지 걸린 시간은 일반 Chrome에서 4.1초, 내장 브라우저에서 5.9초였다. 로컬이라 다운로드는 1초 미만(Chrome에서 wasm 530ms, data 203ms)이고, 나머지는 wasm 컴파일과 초기화 시간이다.
 - data의 대부분은 Unity 스플래시 로고(2.7MB)와 URP 필름 그레인·SMAA 텍스처다. 스플래시 끄기와 쓰지 않는 후처리 텍스처 제외, wasm은 코드 최적화를 Disk Size로 바꾸기, Visual Scripting 등 안 쓰는 패키지 빼기가 다음에 시험할 후보다.
 - 빌드 시간은 이 노트북에서 13~20분이다(IL2CPP와 wasm 링크, Brotli 압축).
 
@@ -101,4 +112,6 @@ Chrome에서 열고 화면을 한 번 누른 뒤(브라우저 소리 허용) 버
 
 1. **3D·카메라·NPC·사물 감지·탐험 상태는 Unity**가 맡는다.
 2. **음성 재생과 녹음은 브라우저 JS**가 맡는다. 재생은 시작이 10배 빠르고 순서 재생이 되며, 녹음은 Unity WebGL에 `Microphone`이 없어서다. Unity에는 `SendMessage`로 시작·끝·결과만 알린다.
-3. **NPC 대답 스트림은 둘 다 가능**하다. 자막을 Unity UI에 그린다면 C# `StreamingDownloadHandler`로 받아도 되고, 대화 UI를 HTML로 둔다면 브라우저 `fetch`로 받는다. 대화 UI의 위치는 D(한글 IME) 결과를 보고 정한다. Unity 입력창에서 한글 조합이 안 되면 대화·전사 수정 UI는 HTML 쪽에 둔다.
+3. **글을 입력하는 UI는 HTML 오버레이**에 둔다. 전사 수정(REQ-12), 텍스트 대체 입력, 힌트, 대화창이 여기에 해당한다. Unity 입력창에는 한글을 칠 수 없기 때문이다(D). 꼭 Unity 화면 안에 입력창이 있어야 한다면 Unity 입력창 위에 보이지 않는 HTML 입력창을 겹치는 방식(WebGLInput류 플러그인)을 따로 검증해야 한다.
+4. **NPC 대답 스트림은 둘 다 가능**하다. 대화 UI가 HTML이므로 브라우저 `fetch`로 받아 자막·음성을 처리하고, Unity에는 `SendMessage`로 말하기 시작·끝만 알리는 쪽이 단순하다. 3D 위 말풍선처럼 Unity가 직접 그릴 글이 생기면 C# `StreamingDownloadHandler`를 쓸 수 있다.
+5. Unity와 브라우저가 주고받는 것은 `BrowserBridge`(`A305_SendToBrowser` ↔ `SendMessage("WebBridge", "OnBrowserMessage", json)`) 하나로 모은다.
