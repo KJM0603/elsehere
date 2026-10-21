@@ -31,8 +31,8 @@ namespace A305.Poc
             "{\"npc\":\"emma\",\"text\":\"Can I get a latte?\",\"history\":[],\"tts\":true}";
 
         // 화면 왼쪽은 시험 UI라 인형은 오른쪽 절반(x > 0)에 세운다.
-        private const float DollRowStartX = 0.25f;
-        private const float DollSpacingMeters = 0.5f;
+        private const float DollRowStartX = 0.15f;
+        private const float DollSpacingMeters = 0.37f;
 
         private static readonly Color BackgroundColor = PlaceholderDollLooks.Hex("#F3EEE4");
         private static readonly Color FloorColor = PlaceholderDollLooks.Hex("#E8E1D3");

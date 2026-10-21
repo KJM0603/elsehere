@@ -47,6 +47,17 @@
     npc_called: c => showToast(`${npcLabel(c.npcId)}이(가) 말을 걸어요 · <kbd>F</kbd>대답하기, 그냥 지나가도 돼요`),
     dialogue_open: c => openDialog(c.npcId, c.text),
     dialogue_close: () => closeDialog(),
+    // 둘러보기 상태: free(마우스만 움직여 둘러보기) · locked(클릭으로 잠가 끝없이 돌리기) · off(Esc 멈춤·대화 중)
+    look_mode: c => {
+      document.body.classList.toggle("looking", c.text !== "off");
+      if (c.text === "off") $("tip").classList.remove("show");
+    },
+    // 조준점에 걸린 NPC: 이름과 '클릭하면 말 걸기'(가까움) / '걸어가서 말 걸기'(멂)
+    aim: c => {
+      $("aim").classList.toggle("on", !!c.npcId);
+      $("tip").innerHTML = c.npcId ? `<b>${npcLabel(c.npcId)}</b><small>클릭하면 ${c.text === "near" ? "말 걸기" : "걸어가서 말 걸기"}</small>` : "";
+      $("tip").classList.toggle("show", !!c.npcId);
+    },
   };
 
   function receive(json) {
@@ -65,6 +76,8 @@
 
   async function openDialog(npcId, trigger) {
     const data = (await loadNpcs())[npcId];
+    if (document.pointerLockElement) document.exitPointerLock();   // 대화창을 마우스로 쓸 수 있게
+    $("tip").classList.remove("show");
     talk.npcId = npcId;
     talk.history = [];
     $("toast").classList.remove("show");
@@ -383,6 +396,11 @@
 
   // ---- 입력 ----
 
+  // 실제 마우스 잠금 상태를 Unity에 알린다 (Esc로 풀린 것도 여기로 들어온다)
+  document.addEventListener("pointerlockchange", () => toUnity({type: "pointer_lock", active: !!canvas && document.pointerLockElement === canvas}));
+  // 우클릭 메뉴는 쓰지 않는다 (메뉴가 뜬 사이 키에서 손을 떼면 keyup을 놓쳐 계속 걷는 문제, 웹 프로토타입과 같음)
+  document.addEventListener("contextmenu", e => { if (e.target.tagName !== "INPUT") e.preventDefault(); });
+
   document.addEventListener("DOMContentLoaded", () => {
     $("send").addEventListener("click", send);
     $("mic").addEventListener("click", toggleRecording);
@@ -399,6 +417,11 @@
       unity = instance;
       canvas = unityCanvas;
       canvas.addEventListener("pointerdown", () => canvas.focus());
+      // 커서가 캔버스 안에 있을 때만 마우스로 둘러보고 화면 끝 회전을 한다 (대화창 위나 창 밖에서는 멈춤)
+      let inside = false;
+      const setInside = value => { if (inside !== value) { inside = value; toUnity({type: "pointer_inside", active: value}); } };
+      canvas.addEventListener("pointermove", () => setInside(true));
+      canvas.addEventListener("pointerleave", () => setInside(false));
       canvas.focus();
     },
     // 자동 확인용: 대화 상태를 읽고, 걸어가지 않고 NPC 앞으로 옮겨 대화를 연다

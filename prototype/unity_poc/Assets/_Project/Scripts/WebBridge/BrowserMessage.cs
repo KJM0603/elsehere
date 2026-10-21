@@ -5,7 +5,7 @@ namespace A305.WebBridge
     /// <summary>
     /// 브라우저 → Unity 알림. JsonUtility 직렬화 때문에 공개 필드로 둔다.
     /// PoC type: sse, stream_end, audio_play, audio_end, record_started, record_stopped, stt_result, error
-    /// 게임 type: dialogue_closed(npcId), npc_speaking(npcId, active), debug_talk(npcId, 자동 확인용)
+    /// 게임 type: dialogue_closed(npcId), npc_speaking(npcId, active), pointer_lock(active), pointer_inside(active), debug_talk(npcId, 자동 확인용)
     /// </summary>
     [Serializable]
     public class BrowserMessage

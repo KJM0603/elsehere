@@ -25,7 +25,7 @@ namespace A305.Npc
         public string NpcId => npcId;
         public bool CallsOutFirst => callsOutFirst;
         public bool HasCalledOut { get; set; }
-        public Vector3 HeadPosition => transform.position + Vector3.up * 0.86f;
+        public Vector3 HeadPosition => transform.position + Vector3.up * PlaceholderDollBuilder.HeadCenterMeters;
 
         public void Configure(string id, bool callsOut)
         {

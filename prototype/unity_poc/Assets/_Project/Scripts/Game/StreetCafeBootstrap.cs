@@ -8,11 +8,12 @@ using UnityEngine;
 namespace A305.Game
 {
     /// <summary>
-    /// 거리·카페 프로토타입 장면을 코드로 조립한다: 그레이박스 마을, 플레이어(B2 인형), 카페 직원 Emma(B3),
-    /// 행인 Alex(B1), 카페 손님(B4, 말 걸기 없음), 따라가는 카메라, 브라우저 통로, 대화 전환.
+    /// 거리·카페 프로토타입 장면을 코드로 조립한다: 그레이박스 마을, 플레이어(R3 인형), 카페 직원 Emma(R4),
+    /// 행인 Alex(R1), 말 걸기 없는 이웃(카페 손님 R6, 보도 R2, 벤치 R5), 따라가는 카메라, 브라우저 통로, 대화 전환.
     /// </summary>
     public class StreetCafeBootstrap : MonoBehaviour
     {
+        private const int IgnoreRaycastLayer = 2;
         private static readonly Color SkyColor = PlaceholderDollLooks.Hex("#DDE6E2");
 
         [SerializeField]
@@ -41,12 +42,17 @@ namespace A305.Game
             followCamera.Initialize(player.transform, -90f);
             player.Initialize(followCamera.transform);
 
-            NpcTalkTarget emma = CreateNpc("emma", PlaceholderDollLooks.B3, town.BaristaSpot, 180f, false);
-            NpcTalkTarget alex = CreateNpc("alex", PlaceholderDollLooks.B1, town.PedestrianSpot, 90f, true);
-            CreateDoll("CafeGuest", PlaceholderDollLooks.B4, town.CafeGuestSpot, -150f);
+            NpcTalkTarget emma = CreateNpc("emma", PlaceholderDollLooks.R4, town.BaristaSpot, 180f, false);
+            NpcTalkTarget alex = CreateNpc("alex", PlaceholderDollLooks.R1, town.PedestrianSpot, 90f, true);
+            CreateDoll("CafeGuest", PlaceholderDollLooks.R6, town.CafeGuestSpot, -150f);
+            CreateDoll("NeighborBySidewalk", PlaceholderDollLooks.R2, town.SidewalkNeighborSpot, 200f);
+            CreateDoll("NeighborByBench", PlaceholderDollLooks.R5, town.BenchNeighborSpot, 20f);
 
             var bridge = new GameObject(BrowserBridge.GameObjectName).AddComponent<BrowserBridge>();
-            gameObject.AddComponent<DialogueDirector>().Initialize(bridge, player, followCamera, new[] { emma, alex });
+            var mouseLook = followCamera.gameObject.AddComponent<MouseLook>();
+            var director = gameObject.AddComponent<DialogueDirector>();
+            mouseLook.Initialize(followCamera, followCamera.GetComponent<Camera>(), bridge, director.IsWithinReach);
+            director.Initialize(bridge, player, followCamera, mouseLook, town.PathTo, new[] { emma, alex });
             bridge.Send(new BrowserCommand { cmd = "ready", text = Application.unityVersion });
         }
 
@@ -64,7 +70,7 @@ namespace A305.Game
 
         private ThirdPersonMover CreatePlayer(Vector3 position, float yawDegrees)
         {
-            Transform root = CreateDoll("Player", PlaceholderDollLooks.B2, position, yawDegrees).transform;
+            Transform root = CreateDoll("Player", PlaceholderDollLooks.R3, position, yawDegrees).transform;
 
             // 인형의 캡슐 충돌체 대신 CharacterController 하나로 움직인다
             foreach (Collider dollCollider in root.GetComponentsInChildren<Collider>())
@@ -72,10 +78,16 @@ namespace A305.Game
                 Destroy(dollCollider);
             }
 
+            // 조준점 광선과 카메라 벽 검사가 내 인형에 맞지 않게 Ignore Raycast 층에 둔다
+            foreach (Transform part in root.GetComponentsInChildren<Transform>())
+            {
+                part.gameObject.layer = IgnoreRaycastLayer;
+            }
+
             var controller = root.gameObject.AddComponent<CharacterController>();
-            controller.height = 1.1f;
+            controller.height = PlaceholderDollBuilder.HeightMeters + 0.05f;
             controller.radius = 0.22f;
-            controller.center = new Vector3(0f, 0.56f, 0f);
+            controller.center = new Vector3(0f, (PlaceholderDollBuilder.HeightMeters + 0.05f) / 2f, 0f);
             controller.stepOffset = 0.25f;
             return root.gameObject.AddComponent<ThirdPersonMover>();
         }

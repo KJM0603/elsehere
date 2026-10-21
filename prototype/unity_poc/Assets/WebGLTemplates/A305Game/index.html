@@ -22,6 +22,14 @@
     kbd { display: inline-block; min-width: 24px; padding: 0 6px; margin-right: 6px; border-radius: 6px; background: var(--sage-deep);
       color: #fff; text-align: center; font: 600 13px/22px system-ui, sans-serif; }
     #keys { position: fixed; left: 16px; bottom: 14px; font-size: 13px; color: var(--muted); }
+    #aim { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff;
+      box-shadow: 0 0 0 1.5px rgba(63, 66, 58, .55); display: none; pointer-events: none; transition: transform .1s; }
+    #aim.on { transform: scale(1.6); background: #ffd36b; }
+    body.looking #aim { display: block; }
+    #tip { position: fixed; left: calc(50% + 18px); top: calc(50% + 14px); background: var(--paper); border: 1px solid var(--line);
+      border-radius: 10px; padding: 6px 10px; display: none; pointer-events: none; box-shadow: 0 4px 16px rgba(63, 66, 58, .12); }
+    #tip.show { display: block; }
+    #tip small { display: block; color: var(--muted); font-size: 12px; }
     #dialog { position: fixed; top: 16px; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); display: none; flex-direction: column;
       background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 32px rgba(63, 66, 58, .16); }
     #dialog.show { display: flex; }
@@ -46,7 +54,9 @@
   <div id="loading">마을을 불러오는 중…</div>
   <div id="hint" class="pill"></div>
   <div id="toast" class="pill"></div>
-  <div id="keys"><kbd>WASD</kbd>이동 · <kbd>Shift</kbd>달리기 · 드래그 또는 <kbd>Q</kbd><kbd>E</kbd>시점 · <kbd>F</kbd>대화</div>
+  <div id="aim"></div>
+  <div id="tip"></div>
+  <div id="keys">마우스로 둘러보기(화면 끝에 대면 계속 돎 · 클릭하면 잠금 · <kbd>Esc</kbd> 멈춤) · 휠 확대·축소 · <kbd>WASD</kbd>이동 · <kbd>Shift</kbd>달리기 · 조준점 클릭 또는 <kbd>F</kbd>대화</div>
 
   <section id="dialog" aria-label="대화">
     <header>

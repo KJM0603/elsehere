@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using A305.Npc;
 using A305.Player;
 using A305.WebBridge;
@@ -8,7 +10,7 @@ namespace A305.Dialogue
 {
     /// <summary>
     /// 탐험(3인칭) ↔ 대화(1인칭) 전환을 맡는다. 대화 내용·음성·입력은 페이지의 HTML 대화창이 맡고,
-    /// 여기는 누구와 말할 수 있는지 알리고(talk_hint), F로 대화를 열고(dialogue_open),
+    /// 여기는 누구와 말할 수 있는지 알리고(talk_hint), F 또는 조준점·클릭(MouseLook)으로 대화를 열고(dialogue_open),
     /// 브라우저가 대화를 닫았다고 알리면(dialogue_closed) 카메라와 이동을 되돌린다.
     /// </summary>
     public class DialogueDirector : MonoBehaviour
@@ -34,19 +36,65 @@ namespace A305.Dialogue
         private BrowserBridge bridge;
         private ThirdPersonMover player;
         private FollowCamera followCamera;
+        private MouseLook mouseLook;
+        private Func<Vector3, Vector3, List<Vector3>> pathTo;
         private NpcTalkTarget[] npcs;
         private Renderer[] playerRenderers;
         private NpcTalkTarget hinted;
         private NpcTalkTarget talking;
 
-        public void Initialize(BrowserBridge browserBridge, ThirdPersonMover playerMover, FollowCamera camera, NpcTalkTarget[] talkTargets)
+        public void Initialize(
+            BrowserBridge browserBridge,
+            ThirdPersonMover playerMover,
+            FollowCamera camera,
+            MouseLook look,
+            Func<Vector3, Vector3, List<Vector3>> pathFinder,
+            NpcTalkTarget[] talkTargets
+        )
         {
             bridge = browserBridge;
             player = playerMover;
             followCamera = camera;
+            mouseLook = look;
+            pathTo = pathFinder;
             npcs = talkTargets;
             playerRenderers = player.GetComponentsInChildren<Renderer>();
             bridge.MessageReceived += OnBrowserMessage;
+            mouseLook.NpcClicked += OnNpcClicked;
+        }
+
+        /// <summary>조준점·클릭으로 고를 때의 '가까움': 앞을 보고 있지 않아도 손 닿을 거리면 바로 말을 건다.</summary>
+        public bool IsWithinReach(NpcTalkTarget npc)
+        {
+            float reach = npc.CallsOutFirst && npc.HasCalledOut ? callOutRangeMeters : talkRangeMeters * 1.15f;
+            return Vector3.Distance(npc.transform.position, player.transform.position) <= reach;
+        }
+
+        // 클릭한 NPC가 가까우면 말 걸기, 멀면 앞까지 걸어가서 말 걸기 (웹 프로토타입 clickAt과 같음)
+        private void OnNpcClicked(NpcTalkTarget npc)
+        {
+            if (talking != null)
+            {
+                return;
+            }
+
+            if (IsWithinReach(npc))
+            {
+                StartDialogue(npc, npc.HasCalledOut ? "npc_called" : "player");
+                return;
+            }
+
+            Vector3 approach = npc.transform.position + npc.transform.forward * 1.3f;
+            player.WalkTo(
+                pathTo(player.transform.position, approach),
+                () =>
+                {
+                    if (talking == null && IsWithinReach(npc))
+                    {
+                        StartDialogue(npc, "player");
+                    }
+                }
+            );
         }
 
         private void Update()
@@ -134,14 +182,16 @@ namespace A305.Dialogue
         {
             talking = npc;
             hinted = null;
+            player.CancelWalk();
             player.MovementLocked = true;
+            mouseLook.Suspend();
 
             Vector3 toNpc = Vector3.ProjectOnPlane(npc.transform.position - player.transform.position, Vector3.up);
             player.transform.rotation = Quaternion.LookRotation(toNpc, Vector3.up);
             npc.FaceTowards(player.transform.position);
             SetPlayerVisible(false);
 
-            Vector3 eye = player.transform.position + Vector3.up * 0.9f;
+            Vector3 eye = player.transform.position + Vector3.up * (PlaceholderDollBuilder.HeadCenterMeters + 0.05f);
             followCamera.FocusOn(eye, npc.HeadPosition);
 
             bridge.Send(new BrowserCommand { cmd = "talk_hint", npcId = "" });
@@ -155,6 +205,7 @@ namespace A305.Dialogue
             player.MovementLocked = false;
             SetPlayerVisible(true);
             followCamera.Release();
+            mouseLook.Resume();
         }
 
         private void OnBrowserMessage(BrowserMessage message)

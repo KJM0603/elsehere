@@ -5,9 +5,11 @@ namespace A305.Npc
 {
     public enum DollHairStyle
     {
-        Swept,
+        Wavy,
         Bob,
+        Long,
         Curly,
+        Ponytail,
         Soft,
     }
 
@@ -15,7 +17,7 @@ namespace A305.Npc
     {
         None,
         Apron,
-        LongCardigan,
+        Jacket,
     }
 
     /// <summary>
@@ -55,6 +57,16 @@ namespace A305.Npc
         private Color outerWearColor = Color.gray;
 
         [SerializeField]
+        [Tooltip("크림색 둥근 칼라")]
+        private bool collar;
+
+        [SerializeField]
+        private bool glasses;
+
+        [SerializeField]
+        private bool freckles;
+
+        [SerializeField]
         [Range(0.85f, 1.15f)]
         private float heightScale = 1f;
 
@@ -71,10 +83,13 @@ namespace A305.Npc
             Color sleeves,
             Color bottom,
             Color shoes,
-            DollOuterWear outerWear,
-            Color outerWearColor,
-            float heightScale,
-            float widthScale
+            DollOuterWear outerWear = DollOuterWear.None,
+            Color outerWearColor = default,
+            bool collar = false,
+            bool glasses = false,
+            bool freckles = false,
+            float heightScale = 1f,
+            float widthScale = 1f
         )
         {
             this.displayName = displayName;
@@ -87,6 +102,9 @@ namespace A305.Npc
             this.shoes = shoes;
             this.outerWear = outerWear;
             this.outerWearColor = outerWearColor;
+            this.collar = collar;
+            this.glasses = glasses;
+            this.freckles = freckles;
             this.heightScale = heightScale;
             this.widthScale = widthScale;
         }
@@ -101,6 +119,9 @@ namespace A305.Npc
         public Color Shoes => shoes;
         public DollOuterWear OuterWear => outerWear;
         public Color OuterWearColor => outerWearColor;
+        public bool Collar => collar;
+        public bool Glasses => glasses;
+        public bool Freckles => freckles;
         public float HeightScale => heightScale;
         public float WidthScale => widthScale;
     }

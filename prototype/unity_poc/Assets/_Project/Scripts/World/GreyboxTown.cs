@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using A305.Npc;
 using UnityEngine;
 
@@ -44,6 +45,33 @@ namespace A305.World
         public Vector3 BaristaSpot { get; } = new Vector3(1f, 0f, 10.3f);
         public Vector3 PedestrianSpot { get; } = new Vector3(-5f, 0f, -3.1f);
         public Vector3 CafeGuestSpot { get; } = new Vector3(3.6f, 0f, 6.4f);
+        public Vector3 SidewalkNeighborSpot { get; } = new Vector3(3.8f, 0f, 2.9f);
+        public Vector3 BenchNeighborSpot { get; } = new Vector3(-9.3f, 0f, -3.2f);
+
+        /// <summary>
+        /// 걸어가기 경로: 카페 안팎이 다르면 문 바깥·안쪽 지점을 거친다. 그 밖에는 곧장 간다(건물 블록을 돌아가지는 않음).
+        /// </summary>
+        public List<Vector3> PathTo(Vector3 from, Vector3 to)
+        {
+            var path = new List<Vector3>();
+            bool fromInside = IsInsideCafe(from);
+            if (fromInside != IsInsideCafe(to))
+            {
+                path.Add(fromInside ? CafeDoorInside : CafeDoorOutside);
+                path.Add(fromInside ? CafeDoorOutside : CafeDoorInside);
+            }
+
+            path.Add(to);
+            return path;
+        }
+
+        private static Vector3 CafeDoorOutside => new Vector3(1f, 0f, 3.3f);
+        private static Vector3 CafeDoorInside => new Vector3(1f, 0f, 5.1f);
+
+        private static bool IsInsideCafe(Vector3 position)
+        {
+            return position.x > -3f && position.x < 5f && position.z > 4.2f && position.z < 11.2f;
+        }
 
         public void Build()
         {
