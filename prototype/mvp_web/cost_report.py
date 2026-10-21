@@ -107,19 +107,30 @@ def from_replay(path: Path) -> tuple[list[list[dict]], list[list[dict]]]:
 
 
 # ---------------------------------------------------------------------
-def money(x: float, complete: bool = True) -> str:
-    return f"${x:.5f}" + ("" if complete else " +단가 없음")
+def money(x: float, complete: bool = True, unit: str = "") -> str:
+    """unit 없으면 달러, 있으면 그 단위 (GMS 크레딧)."""
+    return (f"{x:,.1f} {unit}" if unit else f"${x:.5f}") + ("" if complete else " +단가 없음")
+
+
+def price_unit(models: set[str], prices: dict) -> str:
+    """쓴 모델들의 단가 단위 (llm_profiles.json의 unit, 없으면 달러 = ''). 단위가 섞이면 합계가 의미 없어 멈춘다."""
+    units = {p.get("unit", "") for p in (price_of(m, prices) for m in models) if p}
+    if len(units) > 1:
+        sys.exit(f"단가 단위가 섞였습니다 ({', '.join(u or '달러' for u in sorted(units))}) — 구성(--profile)별로 따로 보세요")
+    return units.pop() if units else ""
 
 
 def report(turns: list[list[dict]], sessions: list[list[dict]], prices: dict, title: str) -> dict:
     calls = [c for s in sessions for c in s] or [c for t in turns for c in t]
     summary = summarize(calls, prices)
+    unit = price_unit({c.get("model", "") for c in calls}, prices)
+    money_ = lambda x, complete=True: money(x, complete, unit)   # noqa: E731
     print(f"{title}\n\n{'역할 · 모델':44} {'호출':>5} {'입력 토큰':>11} {'출력 토큰':>10} {'비용':>12}")
     for k, r in summary["by_role"].items():
         tokens = f"{r['audio_s']:.0f}초 음성" if r["audio_s"] else f"{r['in']:>11,} {r['out']:>10,}"
         est = f"  (어림 {r['est_calls']})" if r["est_calls"] else ""
-        print(f"{k:44} {r['calls']:>5} {tokens:>22} {money(r['usd']) if r['priced'] else '단가 없음':>12}{est}")
-    print(f"\n합계 {money(summary['total_usd'], not summary['unpriced'])}")
+        print(f"{k:44} {r['calls']:>5} {tokens:>22} {money_(r['usd']) if r['priced'] else '단가 없음':>12}{est}")
+    print(f"\n합계 {money_(summary['total_usd'], not summary['unpriced'])}")
     for name, groups in (("턴", turns), ("세션", sessions)):
         if not groups:
             continue
@@ -127,8 +138,8 @@ def report(turns: list[list[dict]], sessions: list[list[dict]], prices: dict, ti
         vals = sorted(c for c, _ in costs)
         tok = sorted(sum(c.get("in", 0) + c.get("out", 0) for c in g) for g in groups)
         complete = all(ok for _, ok in costs)
-        print(f"{name}당 ({len(groups)}개): 평균 {money(sum(vals) / len(vals), complete)}, 중앙값 {money(vals[len(vals) // 2], complete)}, "
-              f"최대 {money(vals[-1], complete)} · 토큰 평균 {sum(tok) // len(tok):,}")
+        print(f"{name}당 ({len(groups)}개): 평균 {money_(sum(vals) / len(vals), complete)}, 중앙값 {money_(vals[len(vals) // 2], complete)}, "
+              f"최대 {money_(vals[-1], complete)} · 토큰 평균 {sum(tok) // len(tok):,}")
     if summary["unpriced"]:
         print(f"단가 없음: {', '.join(summary['unpriced'])} → {PROFILES_FILE.name}의 prices_per_1m_tokens_usd에 채우면 계산됨")
     used = {c.get("model", "") for c in calls}

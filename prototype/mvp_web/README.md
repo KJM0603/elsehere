@@ -200,7 +200,7 @@ python server.py --profile gms-luna                                             
 - 게임: `logs/turns.jsonl`의 `turn`(guard·intent·translate·npc), `hint`, `npc_ko`, `end`(feedback·memory), `stt`(녹음 초) 줄에 `usage`와 `profile`
 - 회귀 테스트: 결과 json의 턴마다 `usage`, 맨 위 `usage`에 다시 돈 시도까지 포함한 역할×모델 합계. 실행 끝에 비용 표가 나옴
 - NPC 대답을 첫 줄에서 끊으면 마지막 조각(사용량)을 못 받아 글자 수/4로 어림하고 `est: true`로 표시합니다
-- 단가표 `prices_per_1m_tokens_usd`(100만 토큰당 달러): `null`은 모름(비용 대신 '단가 없음'), `est: true`는 추정치. **`gpt-6.1-sol`·`gpt-6-luna`는 비어 있으니 GMS 안내 단가로 채우세요.**
+- 단가표 `prices_per_1m_tokens_usd`(100만 토큰당 달러): `null`은 모름(비용 대신 '단가 없음'), `est: true`는 추정치. GMS 모델은 `unit: "크레딧"`이라 비용이 GMS 화면과 같은 크레딧으로 나옵니다. 2026-10-21 실측(회귀 표본 전후 화면 크레딧 차이 ÷ 토큰): `gpt-6-luna` 100만 토큰당 약 1,087크레딧, `gpt-6.1-sol` 약 21,820크레딧(약 20배). 입력·출력을 나누지 못해 같은 값으로 둠
 
 ```bash
 python cost_report.py                                         # logs/turns.jsonl: 역할×모델 토큰·비용, 턴당·세션(대화 하나)당 평균

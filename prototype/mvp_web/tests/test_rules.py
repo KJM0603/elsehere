@@ -493,6 +493,16 @@ class CostReport(unittest.TestCase):
         self.assertEqual(s["unpriced"], ["x"])
         self.assertAlmostEqual(s["total_usd"], (1000 * 0.15 + 100 * 0.60) / 1e6)
 
+    def test_credit_unit(self):
+        # GMS 단가는 크레딧 (2026-10-21 실측). 단위가 섞이면 합계를 내지 않는다
+        import cost_report
+        prices = {"gpt-6-luna": {"input": 1087, "output": 1087, "unit": "크레딧"}, "gpt-4o-mini": {"input": 0.15, "output": 0.60}}
+        self.assertEqual(cost_report.price_unit({"gpt-6-luna", "unknown"}, prices), "크레딧")
+        self.assertEqual(cost_report.price_unit({"gpt-4o-mini"}, prices), "")
+        self.assertEqual(cost_report.money(83.0, True, "크레딧"), "83.0 크레딧")
+        with self.assertRaises(SystemExit):
+            cost_report.price_unit({"gpt-6-luna", "gpt-4o-mini"}, prices)
+
 
 class Actions(unittest.TestCase):
     def test_actions_are_removed(self):
