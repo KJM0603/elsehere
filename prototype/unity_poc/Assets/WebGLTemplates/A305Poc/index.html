@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A305 WebGL PoC</title>
+  <style>
+    body { margin: 0; background: #1e2430; color: #e8ecf2; font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif; display: flex; gap: 12px; padding: 12px; box-sizing: border-box; }
+    #stage { flex: 0 0 auto; }
+    #unity-canvas { width: 960px; height: 540px; background: #11151c; display: block; }
+    #loading { margin-top: 6px; color: #9fb0c8; }
+    #side { flex: 1 1 auto; min-width: 320px; }
+    h2 { font-size: 15px; margin: 10px 0 4px; }
+    pre { white-space: pre-wrap; word-break: break-all; background: #11151c; padding: 8px; margin: 0; max-height: 360px; overflow: auto; font-size: 12px; }
+    input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 6px; }
+    #compare { margin-top: 4px; font-size: 12px; color: #9fb0c8; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">불러오는 중…</div>
+  </div>
+  <div id="side">
+    <h2>로딩</h2>
+    <pre id="load"></pre>
+    <h2>시험 결과 (Unity가 보낸 것)</h2>
+    <pre id="results"></pre>
+    <h2>비교: HTML 입력창 한글</h2>
+    <input id="html-input" placeholder="여기에 한글을 쳐 보세요">
+    <div id="compare"></div>
+    <h2>브라우저 기록</h2>
+    <pre id="log"></pre>
+  </div>
+  <script src="poc-bridge.js"></script>
+  <script>
+    const buildUrl = "Build";
+    const config = {
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "{{{ COMPANY_NAME }}}",
+      productName: "{{{ PRODUCT_NAME }}}",
+      productVersion: "{{{ PRODUCT_VERSION }}}",
+    };
+    const loaderScript = document.createElement("script");
+    loaderScript.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    loaderScript.onload = () => {
+      createUnityInstance(document.querySelector("#unity-canvas"), config, progress => {
+        document.querySelector("#loading").textContent = `불러오는 중… ${Math.round(progress * 100)}%`;
+      }).then(instance => {
+        document.querySelector("#loading").textContent = "준비됨";
+        window.A305Bridge.attach(instance);
+      }).catch(error => {
+        document.querySelector("#loading").textContent = "불러오기 실패: " + error;
+      });
+    };
+    document.body.appendChild(loaderScript);
+  </script>
+</body>
+</html>

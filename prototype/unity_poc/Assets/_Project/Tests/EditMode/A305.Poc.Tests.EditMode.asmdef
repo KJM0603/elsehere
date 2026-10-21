@@ -1,0 +1,20 @@
+{
+    "name": "A305.Poc.Tests.EditMode",
+    "rootNamespace": "A305",
+    "references": [
+        "A305.Poc",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

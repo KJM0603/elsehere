@@ -1,0 +1,104 @@
+# Unity WebGL 위험 확인 PoC (S15P31A305-200)
+
+Unity 클라이언트 MVP 1주차에 WebGL 제약을 먼저 확인해, Unity(3D)와 브라우저 JS(마이크·네트워크·대화 UI)의 분담을 근거로 정하기 위한 실험이다. 본선 `frontend/UnityClient`는 건드리지 않는다. 같은 Editor 버전·설정(dev의 `frontend/UnityClient`를 복사: Unity `6000.3.26f1`, URP `17.3.0`, 새 입력 시스템만 사용, Brotli 압축)으로 만든 별도 프로젝트다.
+
+## 확인 항목
+
+| | 질문 | 방법 |
+|---|---|---|
+| A | WebGL에서 `UnityWebRequest`(`DownloadHandlerScript`)로 SSE를 받으면 글자가 오는 대로 들어오는가 | 목업 서버가 첫 글자를 600ms에 보내고 2.3초에 끝냄. C#에서 첫 delta 도착 시각과 전송 조각 수를 잰다 |
+| A | `audio_id` WAV를 Unity `AudioClip`으로 받아 순서대로 재생할 수 있는가 | audio 이벤트 도착 → 재생 시작까지 걸린 시간 |
+| B | 같은 일을 브라우저 `fetch` 스트림 + Web Audio로 하고 결과를 `SendMessage`로 Unity에 넘기면 어떤가 | A와 같은 수치 |
+| C | 브라우저 녹음 → 16kHz 모노 WAV(앞뒤 무음 자르기) → STT 업로드, 무음 3초·최대 15초 자동 종료, 권한 거부 | 마이크(C1)와 마이크 없는 시험음(C2, 1.5초 소리 뒤 무음) |
+| D | Unity uGUI 입력창에서 한글 IME 조합이 되는가 | 입력값의 유니코드 코드포인트를 화면과 브라우저 패널에 표시. 옆의 HTML 입력창과 비교 |
+| E | 빌드 크기와 첫 로딩 시간 | 브라우저 Resource Timing |
+
+## 구조
+
+```text
+prototype/unity_poc/
+├── Assets/_Project/Scripts/WebBridge/   # 본선으로 옮길 수 있는 부분
+│   ├── SseEventParser.cs                # SSE 조각 해석 (EditMode 테스트 8개)
+│   ├── StreamingDownloadHandler.cs      # UnityWebRequest 조각 수신 → SSE 이벤트
+│   ├── BrowserBridge.cs                 # Unity ↔ window.A305Bridge
+│   └── BrowserCommand / BrowserMessage / NpcReplyEventData.cs
+├── Assets/_Project/Scripts/Poc/WebGlPocRunner.cs   # 시험 화면(카메라·조명·UI를 코드로 생성)
+├── Assets/_Project/Scripts/Editor/PocBuild.cs      # 씬 생성 + WebGL 빌드
+├── Assets/Plugins/WebGL/A305WebBridge.jslib        # Unity → 페이지 JS로 넘기기만
+├── Assets/WebGLTemplates/A305Poc/                  # 페이지: poc-bridge.js(스트림·재생·녹음), 결과 패널
+└── tools/mock_server.py                            # 빌드 제공 + AI 워커 계약 모양의 목업 API
+```
+
+씬(`WebGlPocScene.unity`)은 손으로 고치지 않고 `PocBuild.CreateScene()`이 다시 만든다.
+
+### 임시 인형 (S15P31A305-201)
+
+실제 3D 모델을 정하기 전까지 인물 디자인 시트(elsehere / B · OPEN DOOR)의 **비율과 색만** 맞춘 인형을 Unity 기본 도형으로 만든다. `Assets/_Project/Scripts/Npc/`에 있다.
+
+- `PlaceholderDollLook`: 외형 정의(피부·머리·상의·소매·하의·신발 색, 머리 모양, 앞치마·긴 카디건, 키·폭 비율)
+- `PlaceholderDollLooks`: 시트의 B1~B4 프리셋. 색은 시트에서 눈으로 고른 값이며 확정 팔레트가 아니다
+- `PlaceholderDollBuilder`: 머리 지름 0.42에 키 약 1.07(약 2.5등신). 기본 도형에 URP Lit을 복제한 무광 재질을 입힌다
+- `DollIdleSway`: 애니메이션 대신 살짝 흔들리는 대기 동작
+
+실제 모델이 오면 인형을 만드는 자리에 모델 프리팹을 넣으면 된다. 장면 쪽 코드는 그대로 둔다.
+
+## 실행
+
+```powershell
+$unity = "C:\Program Files\Unity\Hub\Editor\6000.3.26f1\Editor\Unity.exe"
+
+# EditMode 테스트
+& $unity -batchmode -nographics -projectPath prototype/unity_poc -runTests -testPlatform EditMode -testResults $env:TEMP\editmode.xml
+
+# 씬 생성 + WebGL 빌드 (Builds/WebGL, git 제외)
+& $unity -batchmode -nographics -quit -projectPath prototype/unity_poc -buildTarget WebGL -executeMethod A305.Editor.PocBuild.BuildWebGl -logFile $env:TEMP\build.log
+
+# 빌드 제공 + 목업 API → http://127.0.0.1:8770
+python prototype/unity_poc/tools/mock_server.py
+```
+
+Chrome에서 열고 화면을 한 번 누른 뒤(브라우저 소리 허용) 버튼 A·B·C·D를 차례로 시험한다. 결과는 Unity 화면과 오른쪽 패널에 함께 나온다.
+
+## 결과 (2026-10-21, 이 노트북, Claude 앱 내장 브라우저, 목업 서버 127.0.0.1)
+
+목업 서버는 첫 글자를 약 600ms에 보내고 2.3초에 끝낸다. 음성은 24kHz WAV이며, 조각 0은 1.92초, 조각 1은 2.56초다. A와 B를 번갈아 3번씩 돌렸다.
+
+| | A: Unity (`UnityWebRequest` + `AudioClip`) | B: 브라우저 (`fetch` + Web Audio) |
+|---|---|---|
+| 첫 글자 도착 | 702 / 611 / 611ms | 610 / 613 / 610ms |
+| 완료 | 2387 / 2278 / 2286ms | 2273 / 2294 / 2284ms |
+| 전송 조각 수 | 16~17 (조각마다 나눠 들어옴) | 16~17 |
+| 음성 조각 0 재생 시작 (audio 이벤트부터) | 395 / 444 / 436ms | 41 / 33 / 66ms |
+| 음성 순서 재생 | **실패**: `AudioClip` 길이·표본율·샘플 수가 0으로 나와 끝나는 시점을 모름 → 조각 1이 18~980ms에 시작해 앞 조각과 겹침 | 성공: 조각 1이 앞 조각 끝에 맞춰 1230~1259ms 대기 |
+
+**A·B — 스트리밍은 둘 다 된다.** Unity 6.3 WebGL의 `DownloadHandlerScript.ReceiveData`는 조각이 올 때마다 불린다. "WebGL은 끝까지 모아서 준다"는 걱정은 이 버전에는 해당하지 않는다. 한글이 조각 경계에서 잘리는 경우는 `Decoder`로 처리했고, SSE 해석은 EditMode 테스트 8개로 확인했다.
+
+**A·B — 음성 재생은 브라우저 쪽이 낫다.** Unity 경로는 시작이 약 10배 느리다. 또 `DownloadHandlerAudioClip`로 받은 클립의 길이를 알 수 없어 순서 재생을 직접 만들 수 없다. `loadState`가 Loading에서 벗어날 때까지만 기다렸는데, `LoadAudioData()` 뒤 Loaded까지 기다리면 달라지는지는 확인하지 않았다. 브라우저 경로는 `decodeAudioData` 결과의 길이로 이어 붙이고, `SendMessage`로 시작·끝을 Unity에 알리면 입 모양이나 애니메이션을 맞출 수 있다.
+
+**C — 녹음은 브라우저에서 된다.** 시험음(C2)은 1.5초 소리와 3초 무음 뒤 4515ms에 `silence`로 자동 종료됐다. 이어서 16kHz 모노 16비트 WAV가 됐고(앞뒤 무음을 잘라 1.7초, 54,444바이트), multipart 업로드 후 STT 응답까지 27ms였다. 실제 마이크(C1)와 권한 거부는 사람이 Chrome에서 확인해야 한다.
+
+**D — 한글 IME는 아직 확인하지 않았다.** 자동 입력으로는 IME 조합을 흉내 낼 수 없어서, 사람이 Chrome에서 확인해야 한다. 참고로 WebGL 빌드에는 OS 글꼴이 없어 기본 글꼴(`LegacyRuntime.ttf`)로는 한글이 보이지 않는다. 그래서 코드포인트(U+…)로 입력값을 확인한다. Unity 안에 한글을 보이려면 한글 글꼴(예: Noto Sans KR, OFL)을 빌드에 넣어야 한다.
+
+**E — 빌드 크기와 로딩.** 팀 기본 설정(URP, Brotli, 코드 최적화 기본값) 그대로다.
+
+| 파일 | 전송(Brotli) | 풀린 크기 |
+|---|---|---|
+| `WebGL.wasm.br` | 8,012KB | 45,634KB |
+| `WebGL.data.br` | 4,432KB | 12,261KB |
+| `WebGL.framework.js.br` | 76KB | 454KB |
+| `WebGL.loader.js` | 27KB | 26KB |
+
+- 합계 약 12.5MB를 전송한다. 페이지 시작부터 Unity `Start`까지 5.9초 걸렸다(로컬이라 다운로드는 1초 미만이고, 나머지는 wasm 컴파일과 초기화).
+- data의 대부분은 Unity 스플래시 로고(2.7MB)와 URP 필름 그레인·SMAA 텍스처다. 스플래시 끄기와 쓰지 않는 후처리 텍스처 제외, wasm은 코드 최적화를 Disk Size로 바꾸기, Visual Scripting 등 안 쓰는 패키지 빼기가 다음에 시험할 후보다.
+- 빌드 시간은 이 노트북에서 13~20분이다(IL2CPP와 wasm 링크, Brotli 압축).
+
+**시험에서 주의할 점**
+
+- Claude 앱 내장 브라우저 창은 프레임을 약 1초 간격으로 묶어 그린다(`requestAnimationFrame` 간격 10~1008ms). 그래서 "worst frame" 수치는 여기서 의미가 없다. 프레임 끊김은 일반 Chrome에서 다시 잰다.
+- 장면에서 URP Lit 재질을 하나도 참조하지 않으면 쉐이더가 빌드에서 빠져 기본 도형이 분홍색이 된다. `PocBuild`가 무광 재질(`Art/Materials/PlaceholderMatte.mat`)을 만들어 씬에 연결하는 이유다.
+
+## 권고 (1주차 PoC 기준)
+
+1. **3D·카메라·NPC·사물 감지·탐험 상태는 Unity**가 맡는다.
+2. **음성 재생과 녹음은 브라우저 JS**가 맡는다. 재생은 시작이 10배 빠르고 순서 재생이 되며, 녹음은 Unity WebGL에 `Microphone`이 없어서다. Unity에는 `SendMessage`로 시작·끝·결과만 알린다.
+3. **NPC 대답 스트림은 둘 다 가능**하다. 자막을 Unity UI에 그린다면 C# `StreamingDownloadHandler`로 받아도 되고, 대화 UI를 HTML로 둔다면 브라우저 `fetch`로 받는다. 대화 UI의 위치는 D(한글 IME) 결과를 보고 정한다. Unity 입력창에서 한글 조합이 안 되면 대화·전사 수정 UI는 HTML 쪽에 둔다.

@@ -1,0 +1,28 @@
+using System;
+
+namespace A305.WebBridge
+{
+    /// <summary>
+    /// 브라우저 → Unity 알림. JsonUtility 직렬화 때문에 공개 필드로 둔다.
+    /// type: sse, stream_end, audio_play, audio_end, record_started, record_stopped, stt_result, error
+    /// </summary>
+    [Serializable]
+    public class BrowserMessage
+    {
+        public string type;
+        public string requestId;
+        public string sseEvent;
+        public string data;
+        public int seq;
+        public double waitMs;
+        public string reason;
+        public double ms;
+        public int bytes;
+        public int sampleRate;
+        public double audioMs;
+        public double uploadMs;
+        public string text;
+        public string code;
+        public string message;
+    }
+}
