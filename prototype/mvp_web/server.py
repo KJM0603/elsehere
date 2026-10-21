@@ -26,7 +26,7 @@ RECORDINGS = HERE / "data" / "recordings"   # 녹음 수집에 동의한 음성�
 PROMPTS = HERE / "static" / "collect_prompts.json"
 SLUG = re.compile(r"[a-z0-9_-]{1,32}")
 # 역할별 모델·공급자 주소·키 이름·단가는 AI 워커와 같은 파일(ai/worker/llm_profiles.json)에 있다.
-# 구성 이름 하나(--profile groq | gms-sol | gms-luna)로 바꾸고, 역할 하나만 바꿀 때는 --<역할>-model. 기본은 groq (선택 이유도 그 파일에)
+# 구성 이름 하나(--profile groq | gms-sol | gms-luna)로 바꾸고, 역할 하나만 바꿀 때는 --<역할>-model. 기본은 gms-luna (선택 이유도 그 파일에)
 PROFILES_FILE = Path(os.environ.get("LLM_PROFILES") or HERE.parent.parent / "ai" / "worker" / "llm_profiles.json")
 PROFILES = json.loads(PROFILES_FILE.read_text(encoding="utf-8"))
 PRICES = {k: v for k, v in PROFILES.get("prices_per_1m_tokens_usd", {}).items() if not k.startswith("_")}

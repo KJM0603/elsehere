@@ -28,9 +28,9 @@ def profile_models(name: str) -> tuple[dict[str, str], dict[str, str]]:
     return models, role_provider
 
 
-# 역할별 기본 모델 (groq 구성). 프로토타입(prototype/mvp_web)에서 측정해 고른 것
+# 역할별 기본 모델 (기본 구성, 2026-10-21부터 gms-luna). 프로토타입(prototype/mvp_web)에서 측정해 고른 것
 DEFAULT_PROFILE = PROFILES["default_profile"]
-DEFAULT_MODELS = profile_models(DEFAULT_PROFILE)[0]
+DEFAULT_MODELS, DEFAULT_ROLE_PROVIDER = profile_models(DEFAULT_PROFILE)
 DEFAULT_FALLBACK = ",".join(f"{a}={b}" for a, b in PROFILES["profiles"][DEFAULT_PROFILE].get("fallback", {}).items())
 
 
@@ -61,7 +61,7 @@ class Settings:
     profile: str = DEFAULT_PROFILE
     models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MODELS))
     fallback: dict[str, str] = field(default_factory=lambda: parse_pairs(DEFAULT_FALLBACK))
-    role_provider: dict[str, str] = field(default_factory=dict)   # 역할 → 다른 공급자 이름 (예: GMS 구성에서도 stt는 groq)
+    role_provider: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_ROLE_PROVIDER))   # 역할 → 다른 공급자 이름 (예: GMS 구성에서도 stt는 groq)
     providers: dict[str, dict] = field(default_factory=dict)      # 다른 공급자 이름 → {"base_url", "api_key"}
     model_params: list[dict] = field(default_factory=lambda: list(MODEL_PARAMS))
     call_timeout_s: float = 8.0                  # 모델 호출 하나의 상한. 넘으면 끊고 재시도·대체 모델
