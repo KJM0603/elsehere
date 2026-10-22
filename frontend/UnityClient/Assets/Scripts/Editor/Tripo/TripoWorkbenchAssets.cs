@@ -53,7 +53,11 @@ namespace A305.EditorTools.Tripo
         public static void BuildDefaults()
         {
             EnsureProfile();
-            AssetDatabase.DeleteAsset("Assets/Scripts/Editor/Tripo/Blender/__pycache__");
+            string blender = Path.GetFullPath(
+                "Library/TripoTools/blender-4.5.14-windows-x64/blender.exe"
+            );
+            if (File.Exists(blender) && !EditorPrefs.HasKey("A305.Tripo.BlenderExecutable"))
+                EditorPrefs.SetString("A305.Tripo.BlenderExecutable", blender);
             AssetDatabase.Refresh();
         }
 
