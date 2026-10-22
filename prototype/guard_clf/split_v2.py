@@ -12,6 +12,8 @@
 - 사람 = ~/data/playtest/<이름>-<YYYYMMDD>-<HHMM>/ 폴더의 <이름>. 같은 사람의 여러 zip(다른 날·다른 마이크)은 같은 쪽.
   사용자 본인 기록(prototype/mvp_web/logs)은 'me'로 늘 개발용.
 - assign 뒤에 새로 온 사람은 assign을 다시 해야 들어간다 (이미 정한 사람은 바꾸지 않음).
+- 문장 ID는 정규화한 문장의 해시(d-… / f-…): 대기열을 다시 만들어도 같은 문장은 같은 ID라 이미 단 라벨이 그대로 이어진다.
+- 해시 잠금은 평가용 사람의 기록만. 개발용 본인 기록은 계속 늘어나며, 늘어난 문장은 다음 queue부터 대기열에 들어간다.
 - 10/14 안내로 받은 zip(폴더 날짜 20261014)은 "평가에만 쓴다"는 약속 → eval_only. 개발 쪽이어도 학습(train)에는 안 쓰고 보정(calib)에만.
 - 개발 쪽은 대화 단위로 train 70% / calib 30% (임계값·보정은 학습에 쓰지 않은 calib에서).
 - 같은 문장(정규화 기준)은 한 번만. 개발 쪽·예전 셋(dev_v1_1, test_locked_v1_1)에 있는 문장은 final 대기열에서 뺀다.
@@ -113,8 +115,9 @@ def side_items(side: str, split: dict) -> list[dict]:
                 continue
             seen.add(n)
             items.append(u)
-    for i, u in enumerate(items):
-        u["id"] = f"{side[0]}{i}"
+    for u in items:
+        # 문장 기준 ID: 본인 기록이 늘거나 사람이 추가돼 대기열을 다시 만들어도 같은 문장은 같은 ID (라벨이 ID로 이어지므로)
+        u["id"] = f"{side[0]}-{hashlib.sha256(norm(u['text']).encode('utf-8')).hexdigest()[:12]}"
         if side == "dev":   # 대화 단위로 train/calib (같은 대화가 양쪽에 걸치지 않게)
             h = int(hashlib.sha256(u["conv"].encode()).hexdigest(), 16) % 1000 / 1000
             u["part"] = "calib" if u["eval_only"] or h < CALIB_SHARE else "train"
@@ -148,7 +151,9 @@ def cmd_assign(a):
         sys.exit(f"폴더에 없는 사람: {sorted(unknown)} (있는 사람: {sorted(people)})")
     dev = sorted(people - final)
     files = {s["folder"]: sha(s["log"]) for s in sources()}
-    changed = [f for f, h in old["files"].items() if f in files and files[f] != h]
+    # 잠금은 평가용 사람의 기록만: 개발용 본인 기록(mvp_web/logs)은 플레이할 때마다 늘어나므로 해시가 바뀌는 게 정상
+    final_folders = {s["folder"] for s in sources() if s["person"] in final}
+    changed = [f for f, h in old["files"].items() if f in files and files[f] != h and f in final_folders]
     if changed:
         sys.exit(f"잠근 뒤 기록이 바뀐 폴더: {changed}")
     split = {"assigned_at": old.get("assigned_at") or datetime.now().isoformat(timespec="seconds"), "updated_at": datetime.now().isoformat(timespec="seconds"),
