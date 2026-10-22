@@ -114,6 +114,7 @@ namespace A305.EditorTools.Tripo
 
         private void DrawGeneration()
         {
+            DrawAssetPreparationGuide();
             EditorGUILayout.LabelField(
                 "Pro 구독으로 생성 · DCC Bridge로 가져오기",
                 EditorStyles.wordWrappedLabel
@@ -165,6 +166,31 @@ namespace A305.EditorTools.Tripo
             );
             if (showApiGeneration)
                 DrawApiGeneration();
+        }
+
+        private void DrawAssetPreparationGuide()
+        {
+            string guide;
+            switch (generationKind)
+            {
+                case TripoAssetKind.Character:
+                    guide =
+                        "LittleMungBase 기준: 리틀 멍 얼굴·대두 비율, 중립 표정, 머리카락·장신구 없는 머리, 몸에 붙는 단색 기본복, 동일한 A/T 포즈를 준비하세요. 나체일 필요는 없습니다. 이 모델의 얼굴·골격을 공통으로 쓰고 헤어·복장만 교체합니다.";
+                    break;
+                case TripoAssetKind.Hair:
+                    guide =
+                        "헤어는 머리카락 부품만 생성하고 기준 캐릭터의 머리 크기·헤어라인에 맞춥니다. 짧은 머리는 머리 소켓, 변형이 필요한 머리는 Blender에서 공통 골격의 가중치를 준비합니다.";
+                    break;
+                case TripoAssetKind.Clothing:
+                    guide =
+                        "복장은 몸·얼굴 없이 의상 부품으로 준비합니다. 공통 체형·포즈에 맞춰 Blender에서 내부 몸체를 정리하고 공통 골격의 가중치를 연결합니다. 독립 자동 리깅만으로 착용 호환성이 생기지는 않습니다.";
+                    break;
+                default:
+                    guide =
+                        "장신구는 개별 부품으로 생성하고 착용할 소켓에 연결합니다. 좌우 귀걸이는 각각 지정해 한쪽 또는 양쪽에 착용할 수 있습니다.";
+                    break;
+            }
+            EditorGUILayout.HelpBox(guide, MessageType.None);
         }
 
         private void DrawApiGeneration()
