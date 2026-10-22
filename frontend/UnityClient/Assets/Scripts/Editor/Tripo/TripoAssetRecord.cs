@@ -10,6 +10,8 @@ namespace A305.EditorTools.Tripo
             new System.Collections.Generic.List<TripoPartSlot>();
         public System.Collections.Generic.List<TripoFaceBinding> faceBindings =
             new System.Collections.Generic.List<TripoFaceBinding>();
+        public System.Collections.Generic.List<TripoContactSample> contacts =
+            new System.Collections.Generic.List<TripoContactSample>();
         public bool requireFace;
         public bool requireHumanoid;
         public GameObject commonBody;
@@ -32,6 +34,8 @@ namespace A305.EditorTools.Tripo
         {
             public System.Collections.Generic.List<TripoPartSlot> parts;
             public System.Collections.Generic.List<TripoFaceBinding> faces;
+            public System.Collections.Generic.List<TripoContactSample> contacts =
+                new System.Collections.Generic.List<TripoContactSample>();
             public bool requireFace;
             public bool requireHumanoid;
         }
@@ -43,6 +47,7 @@ namespace A305.EditorTools.Tripo
                 {
                     parts = parts,
                     faces = faceBindings,
+                    contacts = contacts,
                     requireFace = requireFace,
                     requireHumanoid = requireHumanoid,
                 }

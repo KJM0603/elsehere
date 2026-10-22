@@ -446,6 +446,11 @@ namespace A305.EditorTools.Tripo
             );
             if (EditorGUI.EndChangeCheck())
                 SaveRecord();
+            DrawRecordProperty("contacts");
+            EditorGUILayout.HelpBox(
+                "고급 접합 샘플: 현재 Unity 모델의 메시 경로와 정점 번호를 지정합니다. Seam은 닫혀야 하는 정점 쌍, Penetration은 관통하면 안 되는 지점입니다. 의도한 숨은 겹침은 금지 관통 샘플에 넣지 말고 수동 검수 기록에 남기세요. 토폴로지 변경 후에는 샘플을 다시 지정하세요.",
+                MessageType.Info
+            );
             if (GUILayout.Button("검증값 Inspector에서 조정"))
                 Selection.activeObject = record.profile;
             if (GUILayout.Button("현재 모델·설정 검증"))

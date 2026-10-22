@@ -47,7 +47,21 @@ namespace A305.EditorTools.Tripo
                             TripoFaceBindings.Validate(model, record.faceBindings)
                         );
                     var assembled = CreateAssembly(record);
-                    Object.DestroyImmediate(assembled);
+                    try
+                    {
+                        var contacts = TripoContactAudit.Inspect(
+                            assembled,
+                            record.contacts,
+                            GetHeight(model) * record.uniformScale,
+                            record.profile
+                        );
+                        report.Errors.AddRange(contacts.Errors);
+                        report.ManualChecks.AddRange(contacts.ManualChecks);
+                    }
+                    finally
+                    {
+                        Object.DestroyImmediate(assembled);
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -59,6 +73,17 @@ namespace A305.EditorTools.Tripo
             EditorUtility.SetDirty(record);
             AssetDatabase.SaveAssets();
             return report;
+        }
+
+        public static float GetHeight(GameObject model)
+        {
+            var renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+                throw new InvalidOperationException("모델 높이를 계산할 메시가 없습니다.");
+            Bounds bounds = renderers[0].bounds;
+            foreach (var renderer in renderers)
+                bounds.Encapsulate(renderer.bounds);
+            return bounds.size.y;
         }
 
         public static GameObject CreateAssembly(TripoAssetRecord record)
