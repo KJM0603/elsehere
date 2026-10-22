@@ -1,0 +1,458 @@
+using System;
+using System.IO;
+using System.Threading;
+using A305.EditorTools.Common;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace A305.EditorTools.Tripo
+{
+    public sealed class TripoWindow : EditorWindow
+    {
+        private const string StatePath = "UserSettings/Tripo/current-job.json";
+        private static readonly string[] ViewNames = { "정면", "좌측면", "우측면", "후면" };
+        private static readonly string[] StageNames =
+        {
+            "이미지 업로드",
+            "3D 생성",
+            "리깅 가능 여부 검사",
+            "자동 리깅",
+            "FBX 다운로드",
+            "Unity 가져오기",
+            "프리팹 생성 완료",
+            "원격 작업 실패",
+        };
+
+        [SerializeField]
+        private string assetName = "Character";
+
+        [SerializeField]
+        private string[] paths = new string[4];
+
+        [SerializeField]
+        private int faceLimit = 15000;
+
+        [SerializeField]
+        private float heightMeters = 1.7f;
+
+        // API 키는 Editor 레이아웃, 프로젝트 파일, 작업 JSON에 직렬화하지 않는다.
+        [NonSerialized]
+        private string apiKey = "";
+        private readonly Texture2D[] previews = new Texture2D[4];
+        private TripoJobStore store;
+        private TripoJob job;
+        private TripoPipeline pipeline;
+        private CancellationTokenSource cancellation;
+        private bool running;
+        private bool inFlight;
+        private double nextPoll;
+        private double startedAt;
+        private string message = "";
+        private string recoveryTaskId = "";
+        private Vector2 scroll;
+
+        [MenuItem("Tools/A305/Assets/Tripo Workbench")]
+        public static void Open()
+        {
+            GetWindow<TripoWindow>("Tripo Workbench");
+        }
+
+        private void OnEnable()
+        {
+            minSize = new Vector2(580f, 620f);
+            store = new TripoJobStore(StatePath);
+            try
+            {
+                job = store.Load();
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception);
+            }
+            EditorApplication.update += Tick;
+            AssemblyReloadEvents.beforeAssemblyReload += Stop;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+        }
+
+        private void OnDisable()
+        {
+            Stop();
+            EditorApplication.update -= Tick;
+            AssemblyReloadEvents.beforeAssemblyReload -= Stop;
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            foreach (Texture2D preview in previews)
+                if (preview != null)
+                    DestroyImmediate(preview);
+        }
+
+        private void OnPlayModeChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.ExitingEditMode)
+                Stop();
+        }
+
+        private void OnGUI()
+        {
+            scroll = EditorGUILayout.BeginScrollView(scroll);
+            EditorGUILayout.LabelField("4뷰 이미지 → 캐릭터 프리팹", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "같은 캐릭터의 전신·동일 포즈·같은 비율과 조명을 사용하세요. 좌우는 캐릭터 기준입니다. 손발이 잘리지 않고 팔과 몸이 떨어진 자세가 좋습니다. PNG/JPEG, 각 20MB 이하.",
+                MessageType.Info
+            );
+            using (new EditorGUI.DisabledScope(running || inFlight))
+            {
+                assetName = EditorGUILayout.TextField("에셋 이름", assetName);
+                faceLimit = EditorGUILayout.IntSlider("목표 면 수", faceLimit, 500, 50000);
+                heightMeters = EditorGUILayout.Slider("캐릭터 높이 (m)", heightMeters, 0.1f, 10f);
+                EditorGUILayout.BeginHorizontal();
+                for (int i = 0; i < 4; i++)
+                    DrawImage(i);
+                EditorGUILayout.EndHorizontal();
+                apiKey = EditorGUILayout.PasswordField("Tripo API 키", apiKey);
+                EditorGUILayout.LabelField(
+                    "키를 비워두면 TRIPO_API_KEY 환경변수를 사용합니다.",
+                    EditorStyles.wordWrappedMiniLabel
+                );
+                EditorGUILayout.LabelField(
+                    "H v3.1 생성 + v3.0 Unity 리깅 · 예상 55 credits",
+                    EditorStyles.wordWrappedLabel
+                );
+                if (GUILayout.Button("요금표 열기"))
+                    Application.OpenURL("https://developers.tripo3d.ai/en/pricing");
+                if (GUILayout.Button("새 캐릭터 생성…"))
+                    StartNewJob();
+            }
+            DrawJob();
+            if (!string.IsNullOrEmpty(message))
+                EditorGUILayout.HelpBox(message, MessageType.Info);
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawImage(int index)
+        {
+            EditorGUILayout.BeginVertical(GUILayout.MinWidth(110f));
+            EditorGUILayout.LabelField(ViewNames[index]);
+            Rect rect = GUILayoutUtility.GetRect(100f, 100f, GUILayout.ExpandWidth(true));
+            if (previews[index] != null)
+                EditorGUI.DrawPreviewTexture(rect, previews[index], null, ScaleMode.ScaleToFit);
+            else
+                GUI.Box(rect, "이미지 선택");
+            EditorGUILayout.LabelField(
+                Path.GetFileName(paths[index] ?? ""),
+                EditorStyles.wordWrappedMiniLabel
+            );
+            if (GUILayout.Button("선택"))
+            {
+                string path = EditorUtility.OpenFilePanel(
+                    ViewNames[index] + " 전신 이미지",
+                    "",
+                    ""
+                );
+                if (!string.IsNullOrEmpty(path))
+                {
+                    paths[index] = path;
+                    LoadPreview(index);
+                }
+            }
+            EditorGUILayout.EndVertical();
+        }
+
+        private void LoadPreview(int index)
+        {
+            if (previews[index] != null)
+                DestroyImmediate(previews[index]);
+            previews[index] = null;
+            try
+            {
+                string path = paths[index];
+                if (!File.Exists(path) || new FileInfo(path).Length > 20 * 1024 * 1024)
+                    return;
+                var texture = new Texture2D(2, 2) { hideFlags = HideFlags.HideAndDontSave };
+                if (texture.LoadImage(File.ReadAllBytes(path), true))
+                    previews[index] = texture;
+                else
+                    DestroyImmediate(texture);
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception);
+            }
+        }
+
+        private void DrawJob()
+        {
+            if (job == null)
+                return;
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField(
+                job.assetName + " · " + StageNames[(int)job.stage],
+                EditorStyles.boldLabel
+            );
+            EditorGUILayout.LabelField(
+                "확인된 사용량",
+                (job.generationCredits + job.rigCredits) + " credits"
+            );
+            DrawTaskId("생성 작업", job.generationTaskId);
+            DrawTaskId("검사 작업", job.rigCheckTaskId);
+            DrawTaskId("리깅 작업", job.rigTaskId);
+            if (running)
+            {
+                if (GUILayout.Button("일시정지"))
+                    Stop();
+                EditorGUILayout.LabelField(
+                    "일시정지는 로컬 처리를 멈춥니다. 이미 제출한 원격 작업은 계속 실행될 수 있습니다.",
+                    EditorStyles.wordWrappedMiniLabel
+                );
+            }
+            else if (
+                !inFlight
+                && job.stage != TripoStage.Completed
+                && job.stage != TripoStage.Failed
+            )
+            {
+                if (job.submissionUncertain)
+                {
+                    EditorGUILayout.HelpBox(
+                        "제출 결과가 불명확해 자동 재제출을 막았습니다. Tripo 콘솔에서 이 캐릭터·현재 단계의 작업 ID를 확인해 연결하세요. 다른 모델의 ID를 넣지 마세요.",
+                        MessageType.Warning
+                    );
+                    recoveryTaskId = EditorGUILayout.TextField("확인한 작업 ID", recoveryTaskId);
+                    if (GUILayout.Button("기존 작업 ID 연결"))
+                        Reconcile();
+                }
+                else if (GUILayout.Button("저장된 작업 재개"))
+                    Resume();
+            }
+            if (!string.IsNullOrEmpty(job.modelAssetPath) && File.Exists(job.modelAssetPath))
+            {
+                if (GUILayout.Button("FBX 선택 · Rig / Configure에서 본 매핑 수정"))
+                {
+                    Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(job.modelAssetPath);
+                    EditorGUIUtility.PingObject(Selection.activeObject);
+                }
+                if (GUILayout.Button("외부 편집용 FBX 폴더 열기"))
+                    EditorUtility.RevealInFinder(Path.GetFullPath(job.modelAssetPath));
+            }
+            if (!string.IsNullOrEmpty(job.prefabPath) && File.Exists(job.prefabPath))
+            {
+                if (GUILayout.Button("프리팹 직접 편집"))
+                    PrefabStageUtility.OpenPrefab(job.prefabPath);
+                DrawReview();
+            }
+        }
+
+        private static void DrawTaskId(string label, string id)
+        {
+            if (!string.IsNullOrEmpty(id))
+            {
+                EditorGUILayout.LabelField(label);
+                EditorGUILayout.SelectableLabel(id, GUILayout.Height(18f));
+            }
+        }
+
+        private void DrawReview()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(job.prefabPath);
+            if (prefab == null)
+                return;
+            long triangles = 0;
+            int shapes = 0;
+            foreach (var filter in prefab.GetComponentsInChildren<MeshFilter>(true))
+                triangles += CountTriangles(filter.sharedMesh);
+            foreach (var renderer in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                triangles += CountTriangles(renderer.sharedMesh);
+                if (renderer.sharedMesh != null)
+                    shapes += renderer.sharedMesh.blendShapeCount;
+            }
+            EditorGUILayout.LabelField($"삼각형 {triangles:N0} · 블렌드셰이프 {shapes}");
+            EditorGUILayout.HelpBox(
+                "프리팹 생성 완료는 형태·접합·포즈 품질의 합격 판정이 아닙니다. Prefab Mode에서 전체 크기는 최상위 루트로 조정하고, 본 수정 뒤에는 스킨 변형을 확인하세요. 메시·스킨 가중치 수정은 외부 모델 편집 후 별도 수정본으로 보관하세요.",
+                MessageType.Info
+            );
+            if (shapes == 0)
+                EditorGUILayout.HelpBox(
+                    "얼굴 블렌드셰이프가 없습니다. 이 모델은 아직 표정·립싱크용으로 준비되지 않았습니다.",
+                    MessageType.Warning
+                );
+        }
+
+        private static long CountTriangles(Mesh mesh)
+        {
+            if (mesh == null)
+                return 0;
+            long count = 0;
+            for (int i = 0; i < mesh.subMeshCount; i++)
+                if (mesh.GetTopology(i) == MeshTopology.Triangles)
+                    count += (long)mesh.GetIndexCount(i) / 3;
+            return count;
+        }
+
+        private void StartNewJob()
+        {
+            try
+            {
+                BuilderTools.ThrowIfPlaying();
+                if (string.IsNullOrWhiteSpace(GetApiKey()))
+                    throw new InvalidOperationException("Tripo API 키가 필요합니다.");
+                TripoJob created = TripoJob.Create(
+                    assetName,
+                    new TripoImages(paths[0], paths[1], paths[2], paths[3]),
+                    faceLimit,
+                    heightMeters
+                );
+                if (
+                    !EditorUtility.DisplayDialog(
+                        "Tripo 생성 시작",
+                        "이미지 4장을 Tripo로 업로드하고 3D 생성 → 리깅 검사 → 자동 리깅 → FBX 가져오기를 진행합니다.\n\n예상 55 credits (생성 30 + 리깅 25), 실제 요금은 Tripo 정책을 따릅니다.\n이전 원격 작업이 있다면 취소되지 않습니다.",
+                        "생성 시작",
+                        "돌아가기"
+                    )
+                )
+                    return;
+                if (File.Exists(StatePath))
+                {
+                    Directory.CreateDirectory("UserSettings/Tripo/History");
+                    File.Copy(
+                        StatePath,
+                        "UserSettings/Tripo/History/" + Guid.NewGuid().ToString("N") + ".json"
+                    );
+                }
+                store.Save(created);
+                job = created;
+                Resume();
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception);
+            }
+        }
+
+        private void Resume()
+        {
+            try
+            {
+                BuilderTools.ThrowIfPlaying();
+                if (job.submissionUncertain)
+                    throw new InvalidOperationException("먼저 기존 작업 ID를 확인해 연결하세요.");
+                pipeline =
+                    job.stage == TripoStage.ReadyToImport
+                        ? null
+                        : new TripoPipeline(new TripoHttpApi(GetApiKey()), store.Save);
+                cancellation = new CancellationTokenSource();
+                startedAt = EditorApplication.timeSinceStartup;
+                nextPoll = 0;
+                running = true;
+                message = "";
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception);
+            }
+        }
+
+        private async void Tick()
+        {
+            if (!running || inFlight || EditorApplication.timeSinceStartup < nextPoll)
+                return;
+            if (EditorApplication.timeSinceStartup - startedAt > 1800)
+            {
+                Stop();
+                message =
+                    "30분 동안 완료되지 않아 로컬 처리를 멈췄습니다. 저장된 작업 ID로 재개할 수 있습니다.";
+                Repaint();
+                return;
+            }
+            inFlight = true;
+            try
+            {
+                if (job.stage == TripoStage.ReadyToImport)
+                {
+                    try
+                    {
+                        GameObject prefab = TripoModelImporter.Import(job);
+                        job.stage = TripoStage.Completed;
+                        Selection.activeObject = prefab;
+                        EditorGUIUtility.PingObject(prefab);
+                        message =
+                            "프리팹을 만들었습니다. 직접 편집에서 형태와 움직임을 검수하세요.";
+                    }
+                    finally
+                    {
+                        store.Save(job);
+                    }
+                    Stop();
+                }
+                else
+                {
+                    await pipeline.AdvanceAsync(job, cancellation.Token);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                Stop();
+            }
+            catch (Exception exception)
+            {
+                Stop();
+                ShowError(exception);
+            }
+            finally
+            {
+                inFlight = false;
+                nextPoll = EditorApplication.timeSinceStartup + 3;
+                if (this != null)
+                    Repaint();
+            }
+        }
+
+        private async void Reconcile()
+        {
+            inFlight = true;
+            try
+            {
+                var recovery = new TripoPipeline(new TripoHttpApi(GetApiKey()), store.Save);
+                await recovery.ReconcileSubmissionAsync(
+                    job,
+                    recoveryTaskId,
+                    CancellationToken.None
+                );
+                message = "기존 작업을 연결했습니다. 재개 버튼으로 이어서 진행하세요.";
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception);
+            }
+            finally
+            {
+                inFlight = false;
+                if (this != null)
+                    Repaint();
+            }
+        }
+
+        private void Stop()
+        {
+            running = false;
+            cancellation?.Cancel();
+            cancellation?.Dispose();
+            cancellation = null;
+        }
+
+        private string GetApiKey()
+        {
+            return string.IsNullOrWhiteSpace(apiKey)
+                ? Environment.GetEnvironmentVariable("TRIPO_API_KEY")
+                : apiKey;
+        }
+
+        private void ShowError(Exception exception)
+        {
+            string key = GetApiKey();
+            message = string.IsNullOrEmpty(key)
+                ? exception.Message
+                : exception.Message.Replace(key, "[숨김]");
+        }
+    }
+}
