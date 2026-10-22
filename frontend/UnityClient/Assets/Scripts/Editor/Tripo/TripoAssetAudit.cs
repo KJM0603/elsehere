@@ -56,8 +56,17 @@ namespace A305.EditorTools.Tripo
                 foreach (Transform bone in bones)
                     if (bone == null)
                         report.Errors.Add(skin.name + ": 연결되지 않은 본이 있습니다.");
+                if (!mesh.isReadable)
+                {
+                    report.Errors.Add(
+                        skin.name + ": 가중치를 검사하려면 Read/Write를 활성화하세요."
+                    );
+                    continue;
+                }
                 using var counts = mesh.GetBonesPerVertex();
                 using var weights = mesh.GetAllBoneWeights();
+                if (counts.Length != mesh.vertexCount || weights.Length == 0)
+                    report.Errors.Add(skin.name + ": 정점 가중치가 없습니다.");
                 int offset = 0;
                 for (int vertex = 0; vertex < counts.Length; vertex++)
                 {

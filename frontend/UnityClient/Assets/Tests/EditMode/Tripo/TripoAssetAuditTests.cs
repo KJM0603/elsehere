@@ -7,6 +7,31 @@ namespace A305.Tripo.Tests
     public class TripoAssetAuditTests
     {
         [Test]
+        public void Inspect_SkinWithoutWeights_DoesNotTreatEmptyInfluencesAsPassed()
+        {
+            var model = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var profile = ScriptableObject.CreateInstance<TripoValidationProfile>();
+            var skin = model.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh = model.GetComponent<MeshFilter>().sharedMesh;
+            try
+            {
+                var report = TripoAssetAudit.Inspect(
+                    model,
+                    TripoAssetKind.Clothing,
+                    TripoAttachmentKind.Skinned,
+                    profile
+                );
+                Assert.That(report.Passed, Is.False);
+                Assert.That(report.Errors, Has.Some.Contains("가중치"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
+        [Test]
         public void Inspect_RigidAccessory_RequiresMeshButNotHumanoidAndKeepsVisualChecksPending()
         {
             var model = GameObject.CreatePrimitive(PrimitiveType.Cube);
