@@ -80,6 +80,24 @@ namespace A305.Tripo.Tests
                     Is.GreaterThanOrEqualTo(0)
                 );
                 Assert.That(skin.sharedMesh.boneWeights, Is.Not.Empty);
+                var draftJob = new TripoJob
+                {
+                    autoRig = false,
+                    modelPath = generated,
+                    modelAssetPath = assetFolder + "/Draft.fbx",
+                    prefabPath = assetFolder + "/Draft.prefab",
+                    heightMeters = 1f,
+                };
+                var draft = TripoModelImporter.Import(draftJob);
+                Assert.That(
+                    draft,
+                    Is.Not.Null,
+                    "얼굴/부품 초안은 Humanoid 리깅 없이도 가져옵니다."
+                );
+                Assert.That(
+                    ((ModelImporter)AssetImporter.GetAtPath(draftJob.modelAssetPath)).animationType,
+                    Is.EqualTo(ModelImporterAnimationType.Generic)
+                );
             }
             finally
             {

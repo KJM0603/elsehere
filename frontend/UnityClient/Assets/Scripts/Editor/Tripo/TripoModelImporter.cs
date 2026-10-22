@@ -27,22 +27,25 @@ namespace A305.EditorTools.Tripo
             );
             if (!job.modelConfigured)
             {
-                ConfigureModel(job.modelAssetPath);
+                ConfigureModel(job.modelAssetPath, job.autoRig);
                 job.modelConfigured = true;
             }
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(job.modelAssetPath);
-            TripoModelReview.RequireHumanoid(model);
+            if (job.autoRig)
+                TripoModelReview.RequireHumanoid(model);
             return TripoPrefabBuilder.Build(model, job.prefabPath, job.heightMeters);
         }
 
-        private static void ConfigureModel(string path)
+        public static void ConfigureModel(string path, bool humanoid = true)
         {
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (importer == null)
                 throw new InvalidOperationException(
                     "다운로드한 파일을 3D 모델로 가져오지 못했습니다."
                 );
-            importer.animationType = ModelImporterAnimationType.Human;
+            importer.animationType = humanoid
+                ? ModelImporterAnimationType.Human
+                : ModelImporterAnimationType.Generic;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.importBlendShapes = true;
             importer.isReadable = true;
