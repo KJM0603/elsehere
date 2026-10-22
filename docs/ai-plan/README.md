@@ -94,6 +94,8 @@ KcELECTRA 점수 s (한글 포함 입력)
   LLM 실패        → 미판정 (guard.error, 무례 누적 제외)
 ```
 
+워커 구현은 10/22에 먼저 넣었습니다(`ai/worker/app/guard_local.py`, `GUARD_LOCAL_MODEL`, 기본 꺼짐). 점수는 `cascade_eval.py`와 같게 냅니다(dev_v1_1 337문장에서 v2-mix·v2-mix-ctx 모두 최대 차이 2e-6). 응답에 `source`·`score`가 붙습니다. 서비스에서 켜는 것은 아래 순서대로 `t_lo`·`t_hi`를 고르고 관문을 넘은 뒤입니다.
+
 **실험 순서**
 
 1. **비교 대상을 고정합니다.** LLM 단독, KcELECTRA 단독(v1-public, v2-mix), 그리고 새로 학습할 게임 발화 후보 1개입니다. 합성·공개 데이터만 늘리는 방식은 반복하지 않습니다.
