@@ -27,7 +27,8 @@ MODELS = {"small": "small", "small-e1": "checkpoints/small-lora-e1/ct2",
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--speaker")
-    ap.add_argument("--models", nargs="+", default=["small", "small-e1"], choices=list(MODELS))
+    ap.add_argument("--models", nargs="+", default=["small", "small-e1"],
+                    help=f"{', '.join(MODELS)} 또는 train_lora.py --name으로 학습한 이름 (checkpoints/<이름>/ct2)")
     ap.add_argument("--langs", nargs="+", default=["en", "auto", "ko"], choices=["en", "auto", "ko"])
     ap.add_argument("--prompt", choices=["both", "off", "on"], default="both", help="게임 STT_PROMPT를 initial_prompt로")
     ap.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
@@ -50,7 +51,9 @@ def main():
     prompts = {"off": [None], "on": [server.STT_PROMPT], "both": [None, server.STT_PROMPT]}[a.prompt]
     hyps, detected = {}, {}
     for mname in a.models:
-        path = MODELS[mname]
+        path = MODELS.get(mname, f"checkpoints/{mname}/ct2")
+        if mname not in MODELS and not (HERE / path).exists():
+            sys.exit(f"모델 {mname}: {path}가 없습니다")
         model = WhisperModel(str(HERE / path) if (HERE / path).exists() else path, device=a.device,
                              compute_type="float16" if a.device == "cuda" else "int8")
         for lang in a.langs:
