@@ -15,7 +15,12 @@ namespace A305.EditorTools.Tripo
         )
         {
             var report = new TripoTimingReport();
-            if (errorsMilliseconds == null || errorsMilliseconds.Count == 0 || profile == null)
+            if (
+                errorsMilliseconds == null
+                || errorsMilliseconds.Count == 0
+                || profile == null
+                || !profile.IsValid
+            )
                 return report;
             var absolute = new float[errorsMilliseconds.Count];
             for (int i = 0; i < absolute.Length; i++)

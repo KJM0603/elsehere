@@ -10,6 +10,35 @@ namespace A305.Tripo.Tests
     public class TripoWorkbenchTests
     {
         [Test]
+        public void Validate_InvalidNumericProfile_CannotApproveModel()
+        {
+            const string folder = "Assets/Tests/TripoInvalidProfile";
+            System.IO.Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+            var source = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var model = PrefabUtility.SaveAsPrefabAsset(source, folder + "/Source.prefab");
+                var record = TripoWorkbenchAssets.CreateRecord(
+                    model,
+                    TripoAssetKind.Accessory,
+                    TripoAttachmentKind.Rigid,
+                    folder
+                );
+                var settings = new SerializedObject(record.profile);
+                settings.FindProperty("minimumScale").floatValue = float.NaN;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(TripoWorkbench.Validate(record).Passed, Is.False);
+                Assert.That(record.revision.validationPassed, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(source);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
         public void Register_RequiresCurrentReviewAndPreservesOriginalAndExistingOutput()
         {
             const string folder = "Assets/Tests/TripoPublishFixture";

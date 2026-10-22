@@ -19,7 +19,7 @@ namespace A305.EditorTools.Tripo
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(record.ModelPath);
             if (model == null)
                 report.Errors.Add("검사할 모델이 없습니다.");
-            if (record.profile == null)
+            if (record.profile == null || !record.profile.IsValid)
                 report.Errors.Add("검증 프로파일을 선택하세요.");
             else if (
                 float.IsNaN(record.uniformScale)
