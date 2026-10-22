@@ -7,6 +7,60 @@ namespace A305.Tripo.Tests
     public class TripoPartsTests
     {
         [Test]
+        public void Attach_SkinnedPart_RebindsCommonBonesAndRejectsDifferentRestPose()
+        {
+            var character = new GameObject("Character");
+            var bodyBone = new GameObject("Hips");
+            bodyBone.transform.SetParent(character.transform, false);
+            var part = new GameObject("Clothing");
+            var partBone = new GameObject("Hips");
+            partBone.transform.SetParent(part.transform, false);
+            var mesh = new Mesh
+            {
+                vertices = new[] { Vector3.zero, Vector3.right, Vector3.up },
+                triangles = new[] { 0, 1, 2 },
+                bindposes = new[] { Matrix4x4.identity },
+            };
+            var skin = part.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh = mesh;
+            skin.bones = new[] { partBone.transform };
+            skin.rootBone = partBone.transform;
+            try
+            {
+                var slot = new TripoPartSlot
+                {
+                    model = part,
+                    attachment = TripoAttachmentKind.Skinned,
+                };
+                var attached = TripoParts.Attach(character, slot);
+                Assert.That(
+                    attached.GetComponent<SkinnedMeshRenderer>().bones[0],
+                    Is.SameAs(bodyBone.transform)
+                );
+                Assert.That(
+                    attached.GetComponent<SkinnedMeshRenderer>().rootBone,
+                    Is.SameAs(bodyBone.transform)
+                );
+                Assert.That(
+                    skin.bones[0],
+                    Is.SameAs(partBone.transform),
+                    "원본 본 연결은 유지합니다."
+                );
+                Object.DestroyImmediate(attached);
+                bodyBone.transform.localPosition = Vector3.up;
+                Assert.Throws<System.InvalidOperationException>(() =>
+                    TripoParts.Attach(character, slot)
+                );
+            }
+            finally
+            {
+                Object.DestroyImmediate(part);
+                Object.DestroyImmediate(character);
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
         public void Attach_Earrings_UsesIndependentPositiveOffsetsAndRejectsFaceSurface()
         {
             var character = new GameObject("Character");
