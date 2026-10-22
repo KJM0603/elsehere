@@ -14,7 +14,7 @@
 실행: python server.py [--port 8010] [--daily-turns 40]
 """
 import argparse, json, os, re, secrets, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from datetime import date, datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -438,6 +438,32 @@ def call_usage(role: str, requested: str, used: str, data: dict | None, messages
 
 
 EXHAUSTED: dict[str, float] = {}   # 하루 토큰 한도(TPD)를 다 쓴 모델 → 이 시각까지 바로 대체 모델로
+# 한 번에 받는 호출이 이만큼 답이 없으면 같은 요청을 하나 더 보내 먼저 온 답을 쓴다 (0이면 끔).
+# 2026-10-22 gms-luna: 11:24~11:42에 판정 호출이 8초 시간 제한까지 멈췄다가 다시 보내면 1~2초에 돌아온 턴이 24턴 중 15턴
+# (13시대 47턴은 0). 평소 응답은 의도·무례 160번 모두 4초 안, p99 2.5~3.9초 (ai/tools/llm_latency.py)
+HEDGE_AFTER = 3.0
+HEDGE_POOL = ThreadPoolExecutor(8)
+
+
+def urlopen_hedged(make_req, timeout: float):
+    """make_req()로 만든 요청을 보내고, HEDGE_AFTER초 안에 답이 없으면 같은 요청을 하나 더. 반환: (응답, 더 보냈나).
+    둘 다 실패하면 마지막 오류를 그대로 던진다 (open_model이 재시도·대체 모델을 정함). 늦게 온 쪽 응답은 닫는다."""
+    first = HEDGE_POOL.submit(urllib.request.urlopen, make_req(), timeout=timeout)
+    if wait([first], timeout=HEDGE_AFTER).done:
+        return first.result(), False   # 요청 자체의 오류(HTTPError 등)는 그대로 던져짐
+    futs = [first, HEDGE_POOL.submit(urllib.request.urlopen, make_req(), timeout=timeout)]
+    last = None
+    for f in as_completed(futs):
+        try:
+            r = f.result()
+        except Exception as e:   # 이 요청은 실패, 남은 쪽을 기다린다
+            last = e
+            continue
+        for other in futs:
+            if other is not f:
+                other.add_done_callback(lambda o: o.exception() is None and o.result().close())
+        return r, True
+    raise last
 
 
 def open_api(body: dict, timeout: float = 60, role: str | None = None):
@@ -457,12 +483,18 @@ def open_model(body: dict, timeout: float = 60, role: str | None = None):
             model = FALLBACK.get(model)
             continue
         b = model_body({**body, "model": model})
+        make_req = lambda: urllib.request.Request(f"{base_url}/chat/completions", data=json.dumps(b).encode("utf-8"),
+                                                  headers={"Content-Type": "application/json", "User-Agent": "mvp-proto/1.0",
+                                                           "Authorization": f"Bearer {key}"})
         for attempt in range(2):
-            req = urllib.request.Request(f"{base_url}/chat/completions", data=json.dumps(b).encode("utf-8"),
-                                         headers={"Content-Type": "application/json", "User-Agent": "mvp-proto/1.0",
-                                                  "Authorization": f"Bearer {key}"})
             try:
-                return urllib.request.urlopen(req, timeout=timeout), model
+                if body.get("stream") or not HEDGE_AFTER:   # 스트림은 응답 머리가 먼저 와서 늦음을 알 수 없음
+                    return urllib.request.urlopen(make_req(), timeout=timeout), model
+                r, hedged = urlopen_hedged(make_req, timeout)
+                if hedged:
+                    print(f"({model} {HEDGE_AFTER:g}초 무응답 → 같은 요청을 하나 더 보냄)", flush=True)
+                    r.hedged = True   # chat()이 사용량 기록에 남김 (먼저 온 쪽만 토큰이 기록되고 늦은 쪽 토큰은 모름)
+                return r, model
             except urllib.error.HTTPError as e:
                 msg = e.read()[:400].decode("utf-8", "replace")
                 last = f"{e.code}: {msg[:160]}"
@@ -506,7 +538,10 @@ def chat(role: str, messages: list[dict], temperature: float, max_tokens: int, s
         with r:
             data = json.loads(r.read())
     out = (data["choices"][0]["message"]["content"] or "").strip()
-    return out, round(time.perf_counter() - t, 2), call_usage(role, requested, used, data, body["messages"], out)
+    usage = call_usage(role, requested, used, data, body["messages"], out)
+    if getattr(r, "hedged", False):
+        usage["hedged"] = True
+    return out, round(time.perf_counter() - t, 2), usage
 
 
 def audio_ext(mime: str) -> str:

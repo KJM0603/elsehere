@@ -630,5 +630,69 @@ class GuardRaw(unittest.TestCase):
         self.assertEqual([t["guard"] for t in turns], [True, False])
 
 
+class FakeResp:
+    def __init__(self, name):
+        self.name, self.closed = name, False
+
+    def close(self):
+        self.closed = True
+
+
+class HedgeTest(unittest.TestCase):
+    """답이 늦으면 같은 요청을 하나 더 보내 먼저 온 답을 쓴다 (2026-10-22 gms-luna 혼잡 대응). 진짜 요청 없음."""
+
+    def run_hedged(self, delays, errors=()):
+        """delays[i]초 뒤에 i번째 요청이 답함 (errors에 든 번호는 그때 오류)."""
+        import time as _t
+        calls, made = [], []
+
+        def fake_urlopen(req, timeout):
+            i = len(calls)
+            calls.append(i)
+            _t.sleep(delays[i])
+            if i in errors:
+                raise server.urllib.error.URLError("down")
+            made.append(FakeResp(i))
+            return made[-1]
+        with mock.patch.object(server, "HEDGE_AFTER", 0.1), mock.patch("urllib.request.urlopen", fake_urlopen):
+            t = _t.perf_counter()
+            try:
+                r, hedged = server.urlopen_hedged(lambda: "req", 8)
+            finally:
+                spent = _t.perf_counter() - t
+            _t.sleep(0.5)   # 늦은 쪽이 끝나 닫힐 때까지
+        return r, hedged, spent, calls, made
+
+    def test_fast_answer_sends_once(self):
+        r, hedged, _, calls, _ = self.run_hedged([0.0])
+        self.assertEqual((r.name, hedged, calls), (0, False, [0]))
+
+    def test_slow_answer_is_raced_by_second_request(self):
+        r, hedged, spent, calls, made = self.run_hedged([0.4, 0.0])
+        self.assertEqual((r.name, hedged, len(calls)), (1, True, 2))
+        self.assertLess(spent, 0.3)
+        self.assertTrue(made[-1].closed and made[-1].name == 0)   # 늦게 온 첫 응답은 닫음
+
+    def test_error_before_hedge_is_raised_as_is(self):
+        with self.assertRaises(server.urllib.error.URLError):
+            self.run_hedged([0.0], errors={0})
+
+    def test_one_failure_after_hedge_waits_for_the_other(self):
+        r, hedged, _, _, _ = self.run_hedged([0.2, 0.3], errors={0})
+        self.assertEqual((r.name, hedged), (1, True))
+
+    def test_both_fail_raises(self):
+        with self.assertRaises(server.urllib.error.URLError):
+            self.run_hedged([0.2, 0.2], errors={0, 1})
+
+    def test_stream_is_not_hedged(self):
+        with mock.patch.object(server, "HEDGE_AFTER", 0.1), mock.patch.object(server, "urlopen_hedged") as h, \
+                mock.patch("urllib.request.urlopen", lambda req, timeout: FakeResp("s")), \
+                mock.patch.object(server, "endpoint", lambda role: ("http://fake", "k")):
+            r, _ = server.open_model({"model": "m", "stream": True, "messages": []}, 8)
+        h.assert_not_called()
+        self.assertEqual(r.name, "s")
+
+
 if __name__ == "__main__":
     unittest.main()
