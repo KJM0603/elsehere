@@ -50,15 +50,10 @@ namespace A305.EditorTools.Tripo
                     {
                         job.generationTaskId = await SubmitOnceAsync(
                             job,
-                            "/generation/multiview-to-model",
-                            JsonUtility.ToJson(
-                                new GenerationRequest
-                                {
-                                    inputs = job.imageTokens,
-                                    model = job.model,
-                                    face_limit = job.faceLimit,
-                                }
-                            ),
+                            job.imageTokens.Length == 1
+                                ? "/generation/image-to-model"
+                                : "/generation/multiview-to-model",
+                            GenerationJson(job),
                             cancellationToken
                         );
                         save(job);
@@ -72,7 +67,7 @@ namespace A305.EditorTools.Tripo
                     if (generation != null)
                     {
                         job.generationCredits = generation.credits_consumed;
-                        job.stage = TripoStage.CheckingRig;
+                        job.stage = job.autoRig ? TripoStage.CheckingRig : TripoStage.Converting;
                         save(job);
                     }
                     break;
@@ -134,10 +129,36 @@ namespace A305.EditorTools.Tripo
                     }
                     break;
 
+                case TripoStage.Converting:
+                    if (string.IsNullOrEmpty(job.conversionTaskId))
+                    {
+                        job.conversionTaskId = await SubmitOnceAsync(
+                            job,
+                            "/models/convert",
+                            JsonUtility.ToJson(
+                                new ConversionRequest { input = job.generationTaskId }
+                            ),
+                            cancellationToken
+                        );
+                        save(job);
+                        return;
+                    }
+                    TripoTask converted = await CompletedTaskAsync(
+                        job,
+                        job.conversionTaskId,
+                        cancellationToken
+                    );
+                    if (converted != null)
+                    {
+                        job.conversionCredits = converted.credits_consumed;
+                        job.stage = TripoStage.Downloading;
+                        save(job);
+                    }
+                    break;
                 case TripoStage.Downloading:
                     TripoTask download = await CompletedTaskAsync(
                         job,
-                        job.rigTaskId,
+                        job.autoRig ? job.rigTaskId : job.conversionTaskId,
                         cancellationToken
                     );
                     if (download != null)
@@ -183,11 +204,54 @@ namespace A305.EditorTools.Tripo
                 case TripoStage.Rigging:
                     job.rigTaskId = task.task_id;
                     break;
+                case TripoStage.Converting:
+                    job.conversionTaskId = task.task_id;
+                    break;
                 default:
                     throw new InvalidOperationException("이 단계는 작업 ID를 연결할 수 없습니다.");
             }
             job.submissionUncertain = false;
             save(job);
+        }
+
+        private static string GenerationJson(TripoJob job)
+        {
+            if (job.imageTokens.Length == 1)
+                return JsonUtility.ToJson(
+                    new SingleImageRequest
+                    {
+                        input = job.imageTokens[0],
+                        model = job.model,
+                        face_limit = job.faceLimit,
+                    }
+                );
+            return JsonUtility.ToJson(
+                new GenerationRequest
+                {
+                    inputs = job.imageTokens,
+                    model = job.model,
+                    face_limit = job.faceLimit,
+                }
+            );
+        }
+
+        [Serializable]
+        private sealed class SingleImageRequest
+        {
+            public string input;
+            public string model;
+            public int face_limit;
+            public bool texture = true;
+            public bool pbr = true;
+        }
+
+        [Serializable]
+        private sealed class ConversionRequest
+        {
+            public string input;
+            public string format = "FBX";
+            public string texture_format = "PNG";
+            public string fbx_preset = "blender";
         }
 
         private async Task<string> SubmitOnceAsync(

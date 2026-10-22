@@ -58,6 +58,8 @@ namespace A305.EditorTools.Tripo
             cancellationToken.ThrowIfCancellationRequested();
             if (
                 endpoint != "/generation/multiview-to-model"
+                && endpoint != "/generation/image-to-model"
+                && endpoint != "/models/convert"
                 && endpoint != "/animations/rig-check"
                 && endpoint != "/animations/rig"
             )

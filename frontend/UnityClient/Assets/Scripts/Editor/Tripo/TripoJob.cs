@@ -12,11 +12,16 @@ namespace A305.EditorTools.Tripo
         ReadyToImport,
         Completed,
         Failed,
+        Converting,
     }
 
     [Serializable]
     public sealed class TripoJob
     {
+        public bool autoRig = true;
+        public string conversionTaskId;
+        public float conversionCredits;
+        public TripoAssetKind kind;
         public float heightMeters = 1.7f;
         public string modelAssetPath;
         public bool modelConfigured;
