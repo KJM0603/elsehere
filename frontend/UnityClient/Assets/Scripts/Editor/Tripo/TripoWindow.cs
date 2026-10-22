@@ -12,6 +12,12 @@ namespace A305.EditorTools.Tripo
     {
         private const string StatePath = "UserSettings/Tripo/current-job.json";
         private static readonly string[] ViewNames = { "정면", "좌측면", "우측면", "후면" };
+        private static readonly string[] GenerationModels = { TripoJob.H31Model, TripoJob.P2Model };
+        private static readonly string[] GenerationModelNames =
+        {
+            "H v3.1",
+            "Smart Mesh / P2 Preview",
+        };
         private static readonly string[] StageNames =
         {
             "이미지 업로드",
@@ -33,6 +39,9 @@ namespace A305.EditorTools.Tripo
 
         [SerializeField]
         private int faceLimit = 15000;
+
+        [SerializeField]
+        private int generationModelIndex;
 
         [SerializeField]
         private float heightMeters = 1.7f;
@@ -174,6 +183,15 @@ namespace A305.EditorTools.Tripo
                 assetName = EditorGUILayout.TextField(FieldLabel("에셋 이름"), assetName);
                 generationKind = (TripoAssetKind)
                     EditorGUILayout.EnumPopup(FieldLabel("생성 카테고리"), generationKind);
+                generationModelIndex = EditorGUILayout.Popup(
+                    FieldLabel("생성 모델"),
+                    generationModelIndex,
+                    GenerationModelNames
+                );
+                EditorGUILayout.LabelField(
+                    "표준 텍스처·PBR·삼각형 메시로 생성합니다. P2는 Preview이며 얼굴 표정과 공통 골격은 Blender에서 준비·검수해야 합니다.",
+                    EditorStyles.wordWrappedMiniLabel
+                );
                 singleImage = EditorGUILayout.Toggle(FieldLabel("단일 이미지 사용"), singleImage);
                 if (generationKind == TripoAssetKind.Character)
                     autoRig = EditorGUILayout.Toggle(FieldLabel("Tripo 자동 리깅 추가"), autoRig);
@@ -218,7 +236,8 @@ namespace A305.EditorTools.Tripo
                     EditorStyles.wordWrappedMiniLabel
                 );
                 EditorGUILayout.LabelField(
-                    "H v3.1 생성 → "
+                    GenerationModelNames[generationModelIndex]
+                        + " 생성 → "
                         + (autoRig ? "v3.0 Unity 자동 리깅" : "FBX 초안 변환")
                         + " · 서버 요금표 기준 과금",
                     EditorStyles.wordWrappedLabel
@@ -307,6 +326,10 @@ namespace A305.EditorTools.Tripo
             )
                 if (GUILayout.Button("성공한 원본 생성에서 FBX 초안 복구"))
                     RecoverRawDraft();
+            EditorGUILayout.LabelField(
+                "저장된 생성 모델: " + job.model,
+                EditorStyles.wordWrappedMiniLabel
+            );
             DrawTaskId("생성 작업", job.generationTaskId);
             DrawTaskId("검사 작업", job.rigCheckTaskId);
             DrawTaskId("리깅 작업", job.rigTaskId);
@@ -420,7 +443,8 @@ namespace A305.EditorTools.Tripo
                         ? new TripoImages(paths[0], paths[0], paths[0], paths[0])
                         : new TripoImages(paths[0], paths[1], paths[2], paths[3]),
                     faceLimit,
-                    heightMeters
+                    heightMeters,
+                    GenerationModels[generationModelIndex]
                 );
                 created.autoRig = autoRig;
                 created.kind = generationKind;

@@ -18,6 +18,9 @@ namespace A305.EditorTools.Tripo
     [Serializable]
     public sealed class TripoJob
     {
+        public const string H31Model = "v3.1-20260211";
+        public const string P2Model = "P2-20260801";
+
         public bool autoRig = true;
         public string conversionTaskId;
         public float conversionCredits;
@@ -26,7 +29,13 @@ namespace A305.EditorTools.Tripo
         public string modelAssetPath;
         public bool modelConfigured;
 
-        public static TripoJob Create(string name, TripoImages images, int faces, float height)
+        public static TripoJob Create(
+            string name,
+            TripoImages images,
+            int faces,
+            float height,
+            string generationModel = H31Model
+        )
         {
             if (
                 string.IsNullOrWhiteSpace(name)
@@ -48,6 +57,7 @@ namespace A305.EditorTools.Tripo
             return new TripoJob
             {
                 assetName = name,
+                model = generationModel,
                 imagePaths = images.GetOrderedPaths(),
                 faceLimit = faces,
                 heightMeters = height,
@@ -60,7 +70,7 @@ namespace A305.EditorTools.Tripo
         public string assetName;
         public string[] imagePaths;
         public string[] imageTokens = new string[4];
-        public string model = "v3.1-20260211";
+        public string model = H31Model;
         public int faceLimit = 15000;
         public TripoStage stage;
         public string generationTaskId;

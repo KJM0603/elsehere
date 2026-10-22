@@ -40,6 +40,38 @@ namespace A305.Tripo.Tests
             }
         }
 
+        [TestCase("v3.1-20260211")]
+        [TestCase("P2-20260801")]
+        public void Create_WithSelectedModel_PreservesModelWhenSavedAndReloaded(string model)
+        {
+            string image = Path.Combine(
+                Path.GetTempPath(),
+                "tripo-model-" + Guid.NewGuid().ToString("N") + ".png"
+            );
+            string state = image + ".json";
+            var texture = new Texture2D(4, 4);
+            try
+            {
+                File.WriteAllBytes(image, texture.EncodeToPNG());
+                var job = TripoJob.Create(
+                    "LittleMungBase",
+                    new TripoImages(image, image, image, image),
+                    15000,
+                    1.7f,
+                    model
+                );
+                var store = new TripoJobStore(state);
+                store.Save(job);
+                Assert.That(store.Load().model, Is.EqualTo(model));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+                File.Delete(image);
+                File.Delete(state);
+            }
+        }
+
         [TestCase("../Character", 15000, 1.7f, "이름")]
         [TestCase("", 15000, 1.7f, "이름")]
         [TestCase("Character", 0, 1.7f, "면 수")]

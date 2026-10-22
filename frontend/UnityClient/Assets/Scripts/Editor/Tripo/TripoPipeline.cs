@@ -263,6 +263,8 @@ namespace A305.EditorTools.Tripo
             public int face_limit;
             public bool texture = true;
             public bool pbr = true;
+            public string texture_quality = "standard";
+            public bool quad = false;
         }
 
         [Serializable]
@@ -334,6 +336,8 @@ namespace A305.EditorTools.Tripo
             public int face_limit;
             public bool texture = true;
             public bool pbr = true;
+            public string texture_quality = "standard";
+            public bool quad = false;
         }
 
         [Serializable]

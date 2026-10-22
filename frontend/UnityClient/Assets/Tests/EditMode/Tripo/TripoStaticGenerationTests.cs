@@ -57,6 +57,47 @@ namespace A305.Tripo.Tests
             );
         }
 
+        [TestCase(1, "v3.1-20260211")]
+        [TestCase(4, "v3.1-20260211")]
+        [TestCase(1, "P2-20260801")]
+        [TestCase(4, "P2-20260801")]
+        public async Task Generate_UsesSelectedModelAndQuotedOptions_WithoutResubmitting(
+            int views,
+            string model
+        )
+        {
+            var api = new PartApi();
+            var job = new TripoJob
+            {
+                model = model,
+                stage = TripoStage.Generating,
+                imageTokens =
+                    views == 1 ? new[] { "front" } : new[] { "front", "left", "back", "right" },
+                faceLimit = 15000,
+            };
+            var pipeline = new TripoPipeline(api, saved => { });
+            await pipeline.AdvanceAsync(job, CancellationToken.None);
+            Assert.That(
+                api.Endpoints,
+                Is.EqualTo(
+                    new[]
+                    {
+                        views == 1
+                            ? "/generation/image-to-model"
+                            : "/generation/multiview-to-model",
+                    }
+                )
+            );
+            StringAssert.Contains("\"model\":\"" + model + "\"", api.GenerationJson);
+            StringAssert.Contains("\"face_limit\":15000", api.GenerationJson);
+            StringAssert.Contains("\"texture\":true", api.GenerationJson);
+            StringAssert.Contains("\"pbr\":true", api.GenerationJson);
+            StringAssert.Contains("\"texture_quality\":\"standard\"", api.GenerationJson);
+            StringAssert.Contains("\"quad\":false", api.GenerationJson);
+            await pipeline.AdvanceAsync(job, CancellationToken.None);
+            Assert.That(api.Endpoints.Count, Is.EqualTo(1));
+        }
+
         private sealed class PartApi : ITripoApi
         {
             public readonly List<string> Endpoints = new List<string>();
