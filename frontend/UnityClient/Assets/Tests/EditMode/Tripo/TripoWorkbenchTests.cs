@@ -10,6 +10,54 @@ namespace A305.Tripo.Tests
     public class TripoWorkbenchTests
     {
         [Test]
+        public void CreateAssembly_NormalizesReferenceHeightAndScalesPartsTogether()
+        {
+            const string folder = "Assets/Tests/TripoScaleFixture";
+            System.IO.Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+            var source = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject assembled = null;
+            try
+            {
+                var model = PrefabUtility.SaveAsPrefabAsset(source, folder + "/Source.prefab");
+                var record = TripoWorkbenchAssets.CreateRecord(
+                    model,
+                    TripoAssetKind.Character,
+                    TripoAttachmentKind.Skinned,
+                    folder
+                );
+                record.referenceHeightMeters = 1.7f;
+                record.uniformScale = 1.15f;
+                record.parts.Add(
+                    new TripoPartSlot
+                    {
+                        name = "Earring",
+                        model = model,
+                        position = Vector3.right,
+                        scale = 0.1f,
+                    }
+                );
+                assembled = TripoWorkbench.CreateAssembly(record);
+                Assert.That(
+                    assembled.GetComponent<MeshRenderer>().bounds.size.y,
+                    Is.EqualTo(1.7f * 1.15f).Within(0.0001f)
+                );
+                Assert.That(
+                    assembled.transform.Find("Earring").position.x,
+                    Is.EqualTo(1.7f * 1.15f).Within(0.0001f)
+                );
+                Assert.That(model.transform.localScale, Is.EqualTo(Vector3.one));
+            }
+            finally
+            {
+                if (assembled != null)
+                    Object.DestroyImmediate(assembled);
+                Object.DestroyImmediate(source);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
         public void Validate_InvalidNumericProfile_CannotApproveModel()
         {
             const string folder = "Assets/Tests/TripoInvalidProfile";

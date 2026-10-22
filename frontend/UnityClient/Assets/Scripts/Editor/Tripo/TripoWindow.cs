@@ -116,7 +116,12 @@ namespace A305.EditorTools.Tripo
                 else
                     autoRig = false;
                 faceLimit = EditorGUILayout.IntSlider("목표 면 수", faceLimit, 500, 50000);
-                heightMeters = EditorGUILayout.Slider("캐릭터 높이 (m)", heightMeters, 0.1f, 10f);
+                heightMeters = EditorGUILayout.Slider(
+                    "초안 가져오기 높이 (m)",
+                    heightMeters,
+                    0.1f,
+                    10f
+                );
                 EditorGUILayout.BeginHorizontal();
                 for (int i = 0; i < (singleImage ? 1 : 4); i++)
                     DrawImage(i);
@@ -410,6 +415,15 @@ namespace A305.EditorTools.Tripo
                                 ? TripoAttachmentKind.Rigid
                                 : TripoAttachmentKind.Skinned
                         );
+                        if (
+                            job.kind == TripoAssetKind.Character
+                            && record.referenceHeightMeters == 0f
+                        )
+                        {
+                            record.referenceHeightMeters = job.heightMeters;
+                            EditorUtility.SetDirty(record);
+                            AssetDatabase.SaveAssets();
+                        }
                         Selection.activeObject = prefab;
                         EditorGUIUtility.PingObject(prefab);
                         message =

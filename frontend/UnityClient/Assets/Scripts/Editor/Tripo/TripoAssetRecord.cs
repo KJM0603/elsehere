@@ -20,6 +20,7 @@ namespace A305.EditorTools.Tripo
         public TripoValidationProfile profile;
         public TripoAssetKind kind;
         public TripoAttachmentKind attachment;
+        public float referenceHeightMeters;
         public float uniformScale = 1f;
         public string blenderSourcePath;
         public TripoRevision revision = new TripoRevision();
@@ -84,6 +85,8 @@ namespace A305.EditorTools.Tripo
                         + attachment
                         + "\n"
                         + uniformScale.ToString("R", CultureInfo.InvariantCulture)
+                        + "\n"
+                        + referenceHeightMeters.ToString("R", CultureInfo.InvariantCulture)
                         + AppearanceFingerprint()
                 )
                 .ToString();

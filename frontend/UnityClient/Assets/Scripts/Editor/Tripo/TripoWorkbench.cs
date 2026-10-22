@@ -103,7 +103,11 @@ namespace A305.EditorTools.Tripo
                         var contacts = TripoContactAudit.Inspect(
                             assembled,
                             record.contacts,
-                            GetHeight(model) * record.uniformScale,
+                            (
+                                record.referenceHeightMeters > 0f
+                                    ? record.referenceHeightMeters
+                                    : GetHeight(model)
+                            ) * record.uniformScale,
                             record.profile
                         );
                         report.Errors.AddRange(contacts.Errors);
@@ -148,6 +152,21 @@ namespace A305.EditorTools.Tripo
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(record.ModelPath);
             if (model == null)
                 throw new InvalidOperationException("모델 파일을 찾을 수 없습니다.");
+            if (
+                float.IsNaN(record.referenceHeightMeters)
+                || float.IsInfinity(record.referenceHeightMeters)
+                || record.referenceHeightMeters < 0f
+                || float.IsNaN(record.uniformScale)
+                || float.IsInfinity(record.uniformScale)
+                || record.uniformScale <= 0f
+            )
+                throw new InvalidOperationException("기준 높이와 전체 크기를 확인하세요.");
+            float factor =
+                record.referenceHeightMeters > 0f
+                    ? record.referenceHeightMeters / GetHeight(model)
+                    : 1f;
+            if (float.IsNaN(factor) || float.IsInfinity(factor))
+                throw new InvalidOperationException("기준 높이를 적용할 수 없습니다.");
             GameObject instance = Object.Instantiate(model);
             instance.name = model.name;
             try
@@ -155,7 +174,7 @@ namespace A305.EditorTools.Tripo
                 foreach (var slot in record.parts)
                     if (slot.model != null)
                         TripoParts.Attach(instance, slot);
-                instance.transform.localScale *= record.uniformScale;
+                instance.transform.localScale *= factor * record.uniformScale;
                 return instance;
             }
             catch

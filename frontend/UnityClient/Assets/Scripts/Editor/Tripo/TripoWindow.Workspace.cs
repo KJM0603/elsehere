@@ -153,11 +153,19 @@ namespace A305.EditorTools.Tripo
                     typeof(GameObject),
                     false
                 );
+            record.referenceHeightMeters = EditorGUILayout.FloatField(
+                "기준 높이 (m, 0=원본)",
+                record.referenceHeightMeters
+            );
             record.uniformScale = EditorGUILayout.Slider(
                 "전체 확대·축소",
                 record.uniformScale,
-                record.profile == null ? 0.85f : record.profile.MinimumScale,
-                record.profile == null ? 1.15f : record.profile.MaximumScale
+                record.profile == null || !record.profile.IsValid
+                    ? 0.85f
+                    : record.profile.MinimumScale,
+                record.profile == null || !record.profile.IsValid
+                    ? 1.15f
+                    : record.profile.MaximumScale
             );
             if (EditorGUI.EndChangeCheck())
                 SaveRecord();
