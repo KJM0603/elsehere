@@ -20,7 +20,8 @@ from eval_local import load_audio
 from eval_recordings import HERE, MVP, load_recordings, score, summarize
 
 MODELS = {"small": "small", "small-e1": "checkpoints/small-lora-e1/ct2",
-          "turbo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo"}
+          "turbo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+          "turbo-e1": "checkpoints/turbo-lora-e1/ct2"}   # GPU 서버(H200)에서 같은 71418 세트로 학습한 turbo LoRA
 
 
 def main():
