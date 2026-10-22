@@ -52,6 +52,7 @@ namespace A305.EditorTools.Tripo
         private string message = "";
         private string recoveryTaskId = "";
         private Vector2 scroll;
+        private bool showApiGeneration;
 
         [MenuItem("Tools/A305/Assets/Tripo Workbench")]
         public static void Open()
@@ -104,6 +105,57 @@ namespace A305.EditorTools.Tripo
 
         private void DrawGeneration()
         {
+            EditorGUILayout.LabelField(
+                "Pro 구독으로 생성 · DCC Bridge로 가져오기",
+                EditorStyles.wordWrappedLabel
+            );
+            EditorGUILayout.HelpBox(
+                "이 흐름은 Studio Pro 크레딧을 사용합니다. API 키와 별도 API 충전은 필요하지 않습니다. 이미지 업로드·생성·자동 리깅은 Tripo 웹에서 진행하고, 완성된 모델을 Unity로 보냅니다.",
+                MessageType.Info
+            );
+            EditorGUILayout.LabelField(
+                "1. 웹에서 같은 캐릭터의 정면·좌우·후면 이미지를 넣고 생성합니다. 리틀 멍 이름은 LittleMungBase를 권장합니다.",
+                EditorStyles.wordWrappedLabel
+            );
+            if (GUILayout.Button("Tripo Studio 열기 · Pro 계정 사용"))
+                Application.OpenURL("https://studio.tripo3d.ai/");
+            EditorGUILayout.LabelField(
+                "2. 웹에서 자동 리깅한 결과를 선택합니다. Bridge 창을 열어 둔 상태에서 웹의 DCC Bridge → Unity를 켜고 Export → Send to Unity로 보냅니다.",
+                EditorStyles.wordWrappedLabel
+            );
+            if (GUILayout.Button("공식 DCC Bridge 열기"))
+            {
+                if (!EditorApplication.ExecuteMenuItem("Tools/Tripo Bridge"))
+                    message =
+                        "공식 Bridge가 아직 준비되지 않았습니다. 저장소의 infra/scripts/install-tripo-bridge.ps1을 실행한 뒤 Unity의 패키지 가져오기가 끝날 때까지 기다리세요.";
+            }
+            if (GUILayout.Button("공식 Bridge 연결 안내"))
+                Application.OpenURL("https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity");
+            EditorGUILayout.LabelField(
+                "3. Project의 Assets/TripoModels에서 받은 FBX를 상단 ‘가져온 모델’에 넣고 카테고리를 선택한 뒤 ‘작업 시작’을 누르세요. Blender 수정·표정·소켓·검증을 이어갑니다.",
+                EditorStyles.wordWrappedLabel
+            );
+            EditorGUILayout.HelpBox(
+                "Chrome/Edge에서 연결하세요. Unity는 이 프로젝트 하나만 열고 Play를 끄세요. Bridge 없이 FBX와 텍스처를 내려받아 Assets에 가져오는 방법도 가능합니다. 캐릭터는 FBX의 Rig·스킨 가중치·재질을 확인하세요. 자동 리깅은 얼굴 표정을 만들어 주지 않습니다.",
+                MessageType.None
+            );
+            EditorGUILayout.Space();
+            showApiGeneration = EditorGUILayout.Foldout(
+                showApiGeneration,
+                "고급: API 생성 · 별도 API 크레딧",
+                true,
+                EditorStyles.foldout
+            );
+            if (showApiGeneration)
+                DrawApiGeneration();
+        }
+
+        private void DrawApiGeneration()
+        {
+            EditorGUILayout.HelpBox(
+                "아래 기능은 Studio 월간 잔액과 별도인 API 크레딧을 사용합니다. Pro+DCC Bridge 작업에는 사용하지 않습니다.",
+                MessageType.Warning
+            );
             EditorGUILayout.LabelField("4뷰 이미지 → 캐릭터 프리팹", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "같은 캐릭터의 전신·동일 포즈·같은 비율과 조명을 사용하세요. 좌우는 캐릭터 기준입니다. 손발이 잘리지 않고 팔과 몸이 떨어진 자세가 좋습니다. PNG/JPEG, 각 20MB 이하.",
@@ -124,6 +176,10 @@ namespace A305.EditorTools.Tripo
                     faceLimit,
                     500,
                     50000
+                );
+                EditorGUILayout.LabelField(
+                    "목표 면 수는 모델 표면을 구성하는 폴리곤 개수의 요청값입니다. 기본 15,000부터 확인하세요. 결과 면 수는 달라질 수 있고, 표정·가중치 품질을 보장하지 않습니다.",
+                    EditorStyles.wordWrappedMiniLabel
                 );
                 heightMeters = EditorGUILayout.Slider(
                     FieldLabel("초안 가져오기 높이 (m)"),
@@ -159,7 +215,7 @@ namespace A305.EditorTools.Tripo
                         + " · 서버 요금표 기준 과금",
                     EditorStyles.wordWrappedLabel
                 );
-                if (GUILayout.Button("요금표 열기"))
+                if (GUILayout.Button("API 요금표 · Pro 구독과 별도"))
                     Application.OpenURL("https://developers.tripo3d.ai/en/pricing");
                 if (GUILayout.Button("새 에셋 생성…"))
                     StartNewJob();
@@ -375,7 +431,7 @@ namespace A305.EditorTools.Tripo
                                     ? "자동 리깅을 추가합니다."
                                     : "리깅 없이 FBX 초안을 받습니다."
                             )
-                            + "\n\n서버 정책에 따른 크레딧이 사용됩니다. 생성 전 요금표와 잔액을 확인하세요. 이전 원격 작업은 취소되지 않습니다.",
+                            + "\n\nStudio Pro 크레딧과 별도인 API 크레딧이 사용됩니다. 생성 전 API 요금표와 API 잔액을 확인하세요. 이전 원격 작업은 취소되지 않습니다.",
                         "생성 시작",
                         "돌아가기"
                     )

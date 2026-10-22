@@ -12,7 +12,7 @@ namespace A305.EditorTools.Tripo
     {
         private static readonly string[] Tabs =
         {
-            "입력·생성",
+            "생성·가져오기",
             "모델·골격",
             "Blender 수정",
             "표정·립싱크",
@@ -108,11 +108,13 @@ namespace A305.EditorTools.Tripo
                 );
             if (EditorGUI.EndChangeCheck())
                 ResetPreview();
+            generationKind = (TripoAssetKind)
+                EditorGUILayout.EnumPopup(FieldLabel("모델 카테고리"), generationKind);
             BeginButtonRow();
             {
                 modelToOpen = (GameObject)
                     EditorGUILayout.ObjectField(
-                        FieldLabel("기존 모델"),
+                        FieldLabel("가져온 모델"),
                         modelToOpen,
                         typeof(GameObject),
                         false
@@ -144,7 +146,7 @@ namespace A305.EditorTools.Tripo
                     DrawGeneration();
                 else if (record == null)
                     EditorGUILayout.HelpBox(
-                        "이미지로 생성하거나 기존 모델에서 작업 기록을 만드세요.",
+                        "Pro 웹에서 만든 FBX를 가져온 뒤 상단에서 작업 기록을 만드세요.",
                         MessageType.Info
                     );
                 else
@@ -230,6 +232,10 @@ namespace A305.EditorTools.Tripo
                 RunEditorAction(() => TripoPoseStage.Open(record));
             if (GUILayout.Button("FBX Inspector에서 본 매핑 설정"))
                 Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(record.ModelPath);
+            EditorGUILayout.HelpBox(
+                "가져온 FBX의 Inspector > Model에서 Read/Write와 Blend Shapes를 켜고 Apply하면 본 가중치와 얼굴 변형을 검사할 수 있습니다. Rig의 Humanoid 매핑은 기준 캐릭터로 검수한 뒤 설정하세요.",
+                MessageType.Info
+            );
             EditorGUILayout.HelpBox(
                 "조작용 자세와 본의 기본 위치·스킨 가중치는 별개입니다. 메시·본 기본 자세·Weight Paint는 Blender에서 수정하세요. 전체 비율만 같은 루트에서 확대·축소합니다.",
                 MessageType.Info
@@ -521,7 +527,7 @@ namespace A305.EditorTools.Tripo
             for (int i = 0; i < record.parts.Count; i++)
             {
                 var slot = record.parts[i];
-                if (GUILayout.Button(slot.name + " 카테고리로 새 부품 생성"))
+                if (GUILayout.Button(slot.name + " 부품 가져오기 안내"))
                 {
                     generationKind = slot.category;
                     singleImage = true;
