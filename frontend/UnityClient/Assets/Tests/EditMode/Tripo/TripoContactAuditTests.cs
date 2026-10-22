@@ -7,6 +7,34 @@ namespace A305.Tripo.Tests
     public class TripoContactAuditTests
     {
         [Test]
+        public void TopologyFingerprint_IgnoresScaleButDetectsChangedVertexConnectivity()
+        {
+            var root = new GameObject("Mesh");
+            var mesh = new Mesh
+            {
+                vertices = new[] { Vector3.zero, Vector3.right, Vector3.up },
+                triangles = new[] { 0, 1, 2 },
+            };
+            root.AddComponent<MeshFilter>().sharedMesh = mesh;
+            try
+            {
+                string original = TripoContactAudit.GetTopologyFingerprint(root);
+                root.transform.localScale = Vector3.one * 1.15f;
+                Assert.That(TripoContactAudit.GetTopologyFingerprint(root), Is.EqualTo(original));
+                mesh.triangles = new[] { 0, 2, 1 };
+                Assert.That(
+                    TripoContactAudit.GetTopologyFingerprint(root),
+                    Is.Not.EqualTo(original)
+                );
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
         public void ContactSamples_CheckSeamAndSignedPenetration_RelativeToUniformHeight()
         {
             var root = new GameObject("Character");

@@ -23,6 +23,40 @@ namespace A305.EditorTools.Tripo
 
     public static class TripoContactAudit
     {
+        public static string GetTopologyFingerprint(GameObject model)
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+                AppendTopology(text, filter.transform, model.transform, filter.sharedMesh);
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                AppendTopology(text, skin.transform, model.transform, skin.sharedMesh);
+            return Hash128.Compute(text.ToString()).ToString();
+        }
+
+        private static void AppendTopology(
+            System.Text.StringBuilder text,
+            Transform target,
+            Transform root,
+            Mesh mesh
+        )
+        {
+            if (mesh == null || !mesh.isReadable)
+                throw new InvalidOperationException(
+                    "접합 샘플을 확인할 메시와 Read/Write 설정이 필요합니다."
+                );
+            text.Append(UnityEditor.AnimationUtility.CalculateTransformPath(target, root))
+                .Append(':')
+                .Append(mesh.vertexCount)
+                .Append(';');
+            for (int submesh = 0; submesh < mesh.subMeshCount; submesh++)
+            {
+                text.Append(mesh.GetTopology(submesh)).Append(':');
+                foreach (int index in mesh.GetIndices(submesh))
+                    text.Append(index).Append(',');
+                text.Append(';');
+            }
+        }
+
         public static TripoAuditReport Inspect(
             GameObject model,
             IReadOnlyList<TripoContactSample> samples,

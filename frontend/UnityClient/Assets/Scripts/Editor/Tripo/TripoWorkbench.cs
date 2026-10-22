@@ -100,6 +100,14 @@ namespace A305.EditorTools.Tripo
                     var assembled = CreateAssembly(record);
                     try
                     {
+                        if (
+                            record.contacts.Count > 0
+                            && record.contactTopologyFingerprint
+                                != TripoContactAudit.GetTopologyFingerprint(assembled)
+                        )
+                            report.Errors.Add(
+                                "접합 샘플을 처음 지정했거나 메시 연결 구조가 바뀌었습니다. 경로와 정점 번호를 재확인하세요."
+                            );
                         var contacts = TripoContactAudit.Inspect(
                             assembled,
                             record.contacts,
