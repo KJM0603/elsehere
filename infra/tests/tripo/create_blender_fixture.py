@@ -24,4 +24,3 @@ face.parent = rig
 bpy.ops.export_scene.fbx(
     filepath=str(output), use_mesh_modifiers=False, add_leaf_bones=False, bake_anim=False,
 )
-

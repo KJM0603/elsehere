@@ -178,7 +178,7 @@ Unity Test Runner의 EditMode 또는 Unity 명령줄 `-runTests -testPlatform Ed
 Blender 스크립트는 저장소 루트에서 다음과 같이 실행한다.
 
 ```powershell
-& '<Blender 실행 파일>' --background --factory-startup --python infra/tests/tripo/test_blender_bridge.py
+& '<Blender 실행 파일>' --background --factory-startup --disable-autoexec --python-exit-code 1 --python infra/tests/tripo/test_blender_bridge.py
 ```
 
 운영 모델의 조형·텍스처·음성 품질과 Editor의 실제 클릭·청취 검수는 별도로 수행한다.
