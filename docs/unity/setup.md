@@ -98,9 +98,11 @@ CLI 검사는 Unity가 만든 프로젝트·참조를 그대로 읽고 `UnityCod
 
 ## Tripo 에셋 제작 작업대
 
-**Tools → A305 → Assets → Tripo Workbench**에서 이미지 생성, Blender 수정본 반영,
+**Tools → A305 → Assets → Tripo Workbench**에서 Studio Pro 생성 결과 가져오기, Blender 수정본 반영,
 표정·립싱크 미리보기, 부품·소켓 연결과 검수 프리팹 등록을 진행합니다.
-Blender 실행 파일과 Tripo API 키는 각 개발 PC에서 설정합니다.
+기본 흐름은 Pro 웹 생성·자동 리깅 → 공식 DCC Bridge → 작업대입니다. API 키가 필요하지 않습니다.
+저장소 루트에서 `./infra/scripts/install-tripo-bridge.ps1`을 실행해 공식 Bridge를 설치하고,
+Blender 실행 파일은 각 개발 PC에서 설정합니다. Bridge 원본은 로컬 설치하며 Git에 넣지 않습니다.
 공통 골격·얼굴 Shape Keys를 갖춘 기준 모델 제작과 실제 모델 품질 검수는 별도 작업입니다.
 
 화면별 사용법, 파일 보존 방식과 자동 검증 범위는

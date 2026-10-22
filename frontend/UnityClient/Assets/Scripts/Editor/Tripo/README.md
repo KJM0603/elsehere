@@ -1,7 +1,7 @@
 # Tripo Asset Workbench
 
-Unity Editor에서 이미지로 에셋 초안을 만들고 Blender 수정, 표정·부품 연결,
-검증과 새 버전 프리팹 등록을 이어서 처리한다.
+Tripo Studio Pro에서 이미지로 생성·자동 리깅한 초안을 공식 DCC Bridge로 받아,
+Unity에서 Blender 수정, 표정·부품 연결, 검증과 새 버전 프리팹 등록을 이어서 처리한다.
 메뉴는 **Tools → A305 → Assets → Tripo Workbench**다.
 Unity 6000.3 LTS와 Animation Rigging 1.4.1을 사용하며 Editor 전용 도구다.
 
@@ -13,18 +13,77 @@ Unity 6000.3 LTS와 Animation Rigging 1.4.1을 사용하며 Editor 전용 도구
 
 | 탭 | 주요 동작 | 결과와 확인할 사항 |
 | --- | --- | --- |
-| 입력·생성 | 카테고리, 이미지, API 키, 생성 옵션 입력 / 생성·일시정지·재개 | Tripo 작업 ID를 보존하고 FBX 초안과 작업 기록 생성 |
+| 생성·가져오기 | Pro 웹·공식 DCC Bridge 열기 / 가져온 FBX와 카테고리 선택 | API 키 없이 Studio 생성 결과를 작업 기록에 연결 |
 | 모델·골격 | 공통 기준 모델, 연결 방식, 기준 높이·전체 크기 설정 / Scene 조작 핸들 열기 | 유효한 Humanoid에 팔·다리 IK와 머리 회전 핸들 생성 |
 | Blender 수정 | 실행 파일 선택 / 최초 원본 준비·열기 / 저장된 수정본 가져오기 | 기존 `.blend`를 보존하고 새 FBX 후보 생성 |
 | 표정·립싱크 | 이름 기반 키 매핑 / 6개 빠른 모습 / 감정·발음·눈 감기 / 105조합 / 기존 클립 / 음성 시간표 | 실제 모델의 Shape Keys를 구동하고 누락·중복 매핑 확인 |
-| 부품·소켓 | 머리·옷·좌우 귀걸이·기타 슬롯 / 부품 생성 화면 / 모델 연결 | 강체 소켓 또는 공통 골격에 스킨 부품 장착 |
+| 부품·소켓 | 머리·옷·좌우 귀걸이·기타 슬롯 / 부품 가져오기 안내 / 모델 연결 | 강체 소켓 또는 공통 골격에 스킨 부품 장착 |
 | 검증·등록 | 프로파일 조정 / 자동 검사 / 시각 검수 / 후보 적용·이전 모델 복원 / 프리팹 등록 | 현재 모델·설정에 대한 검사 통과와 사람의 승인 후 새 파일 등록 |
 
-이미 생성한 모델은 상단 **기존 모델 → 작업 시작**으로 연다. 작업 기록은
+이미 생성한 모델은 상단 **가져온 모델 → 작업 시작**으로 연다. 작업 기록은
 `Assets/Data/Tripo/`에 저장되며, 다시 열어도 모델·매핑·슬롯·검수 상태를 유지한다.
 기본 검증값은 `DefaultValidation.asset`에서 조정한다.
 
-### 이미지에서 초안 만들기
+### Pro와 공식 DCC Bridge 준비
+
+기본 경로는 **Studio Pro 웹 생성 → 자동 리깅 → DCC Bridge → 작업대**다.
+Studio 월간 크레딧과 개발자 API 크레딧은 서로 다르다. 이 경로는 API 키나 별도 API 충전을 요구하지 않는다.
+웹에서 생성·리깅할 때는 Studio가 표시하는 크레딧과 Pro 잔액을 확인한다.
+계정에 제공되는 API 보너스가 있더라도 Studio 월간 잔액을 공유하는 것은 아니다.
+
+저장소 루트에서 다음을 실행한 뒤 Unity의 패키지 가져오기가 끝날 때까지 기다린다.
+
+```powershell
+./infra/scripts/install-tripo-bridge.ps1
+```
+
+설치 스크립트는 공식 ZIP의 SHA-256과 패키지 ID·버전(1.0.14)을 확인한다.
+`Packages/com.tripo3d.unitybridge/`에 로컬 embedded package로 설치하고 기존 설치를 덮어쓰지 않는다.
+원본 ZIP·소스는 `Library/TripoTools/UnityBridge-1.0.14/`에 보존한다.
+공식 배포물의 `StartupCleanup`이 오래된 `Assets/ImportedModels` 폴더를 삭제하므로,
+설치 사본의 `[InitializeOnLoad]`만 제거해 자동 정리를 비활성화한다. 다른 원본 코드는 변경하지 않는다.
+패키지 원본은 저장소에 재배포하지 않는다. 다른 PC에서도 위 스크립트로 설치한다.
+다운로드 원본이 바뀌어 해시가 다르면 설치가 중단되며 새 배포물을 검토한 뒤 갱신한다.
+
+### 리틀 멍 첫 모델 만들기
+
+1. 이 분리된 Unity 프로젝트 하나만 실행하고 Play를 끈다. 작업대의 **공식 DCC Bridge 열기**를 누른다.
+   `Tools → Tripo Bridge`와 같은 창이다. 서버가 실행 중이고 Render Pipeline이 URP인지 확인한다.
+   전송이 끝날 때까지 Bridge 창을 열어 둔다.
+2. Chrome 또는 Edge에서 [Tripo Studio](https://studio.tripo3d.ai/)를 열고 Pro를 결제한 계정으로 로그인한다.
+   작업대의 **Tripo Studio 열기 · Pro 계정 사용** 버튼도 같은 페이지를 연다.
+3. 웹 상단 **3D 작업 공간**에서 **Smart Mesh / 깔끔한 토폴로지**의 이미지 입력을 연다.
+   Multi-view를 선택하고 정면·좌측·우측·후면을 각 슬롯 안내에 맞춰 넣는다.
+   같은 캐릭터·포즈·비율·조명을 유지하고 손발이 잘리지 않은 중립 표정, 팔과 몸이 떨어진 A/T 포즈를 쓴다.
+   편집 화면과 모델 종류에 따라 다중 이미지 지원·슬롯 이름이 다르므로 제공되는 슬롯을 확인한다.
+4. 모델 이름은 **LittleMungBase**를 사용한다. 면 수를 지정할 수 있으면 **15,000**부터 시작한다.
+   면 수는 표면 폴리곤 개수이며 생성 목표와 실제 결과는 다를 수 있다.
+   면이 많아도 눈·입 변형용 토폴로지, 피부 가중치, 표정 데이터가 자동으로 완성되지는 않는다.
+5. 웹의 예상 Studio 크레딧을 확인하고 **생성 / Generate**를 누른다.
+   생성 후 얼굴 인상·뒷면·손발·옷과 몸의 붙음 상태를 먼저 돌려 본다.
+6. 모델을 열어 **Rig / Auto Rig**를 실행한다. 걷기나 대기 애니메이션으로 어깨·팔꿈치·다리를 확인한다.
+   내보낼 때는 리깅 결과가 선택되어 있어야 한다. 필요한 경우 **Include rig**를 켠 FBX를 사용한다.
+7. 웹 상단 **DCC Bridge → Unity**를 켜 연결 상태가 녹색인지 확인한다.
+   리깅된 모델의 **Export → Send to Unity**를 누른 뒤 Unity로 돌아온다.
+   공식 Bridge는 첫 Unity 인스턴스에 연결하며 Play 중 전송하지 않는다.
+8. Project 창의 **Assets/TripoModels/<모델 이름>/**에서 FBX를 선택한다.
+   Inspector의 **Model → Read/Write Enabled**, **Blend Shapes**를 켜고 **Apply**한다.
+   본·가중치 검사용 읽기와 표정 가져오기를 위한 설정이며, 없는 표정을 새로 만드는 설정은 아니다.
+9. 작업대의 **가져온 모델**에 FBX를 넣고 **모델 카테고리 → Character → 작업 시작**을 선택한다.
+   **Blender 수정**에서 기준 골격·가중치·얼굴 Shape Keys를 수정한 뒤 수정본을 가져온다.
+   **표정·립싱크 → 부품·소켓 → 검증·등록** 순으로 검수한다.
+
+Bridge가 연결되지 않을 때는 웹에서 FBX와 텍스처를 함께 내려받아 프로젝트의 새 폴더로 가져온다.
+원본 FBX, 텍스처, `.fbm` 폴더를 함께 보관한다. Blender 왕복은 FBX를 입력으로 사용한다.
+Bridge는 전송 도구다. Unity 이미지 입력으로 Studio의 생성 버튼을 대신 호출하거나,
+자동 리깅만으로 29개 얼굴 변형·공통 골격·교체 부품 호환성을 완성하지 않는다.
+
+### 별도 API 생성 — 선택적 고급 기능
+
+**고급: API 생성 · 별도 API 크레딧**를 펼칠 때만 기존 API 입력 화면을 보여준다.
+기본 Pro+DCC Bridge 흐름에서는 사용하지 않는다. API 작업 재개도 이미 제출한 API 작업에만 해당한다.
+
+#### API 이미지에서 초안 만들기
 
 1. Character/Hair/Clothing/Accessory 카테고리를 선택한다. 캐릭터는 같은 포즈·비율의
    전신 정면·좌측면·우측면·후면을 준비한다. 좌우는 캐릭터 기준이며 손발이 잘리지 않아야 한다.
@@ -34,7 +93,7 @@ Unity 6000.3 LTS와 Animation Rigging 1.4.1을 사용하며 Editor 전용 도구
    높이는 임시 정규화 값이다. 프로젝트의 최종 기준 높이는 첫 모델 검수 후 정한다.
 4. API 키를 입력하거나 Unity 실행 환경에 `TRIPO_API_KEY`를 설정한다.
    키는 작업 JSON·프로젝트·Player에 저장하지 않는다.
-5. 생성 계획과 [Tripo 요금표](https://developers.tripo3d.ai/en/pricing)를 확인하고 생성한다.
+5. 생성 계획과 [Tripo API 요금표](https://developers.tripo3d.ai/en/pricing)를 확인하고 생성한다.
    실제 요금은 서버 응답과 공급자 정책을 따른다.
 6. 기본 흐름은 정적 생성 → FBX 변환 → Generic 초안이다. 자동 리깅을 선택하면
    리깅 가능 여부 검사 → 자동 리깅 → Humanoid 확인을 거친다.
@@ -187,3 +246,10 @@ Blender 스크립트는 저장소 루트에서 다음과 같이 실행한다.
 API 계약: [다중 뷰 생성](https://developers.tripo3d.ai/en/docs/generation-multiview-to-model/standard),
 [리깅](https://developers.tripo3d.ai/en/docs/animations-rig),
 [작업 조회](https://developers.tripo3d.ai/en/docs/task-query).
+
+## 공식 안내
+
+- [Studio와 API 과금 구분](https://www.tripo3d.ai/help/api-plugins/tripo-studiotripo-api)
+- [Unity DCC Bridge 설치·전송](https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity)
+- [다중 이미지 생성](https://www.tripo3d.ai/product-doc/model-generation/multi-view-to-3d)
+- [리깅·애니메이션](https://www.tripo3d.ai/product-doc/module-post-processing/rigging-animation)
