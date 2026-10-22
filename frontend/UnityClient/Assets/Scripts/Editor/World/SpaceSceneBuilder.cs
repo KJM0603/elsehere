@@ -1,5 +1,7 @@
 using System;
 using A305.EditorTools.Common;
+using A305.EditorTools.Npc;
+using A305.EditorTools.ObjectHover;
 using A305.EditorTools.Player;
 using A305.World;
 using UnityEditor;
@@ -54,6 +56,8 @@ namespace A305.EditorTools.World
                 PlayerSandboxBuilder.MenuPath
             );
             GameObject doorwayPrefab = BuildDoorwayPrefab();
+            // 공간 씬에 붙일 기능 프리팹을 먼저 준비한다.
+            SpaceSceneSetup.PrepareFeatureAssets();
 
             string[] scenePaths =
             {
@@ -85,6 +89,9 @@ namespace A305.EditorTools.World
 
             // 첫 번째 씬(방)에서 시작한다. 디자인하며 추가한 다른 공간 씬은 그 뒤에 그대로 둔다.
             BuilderTools.PutFirstInSceneList(scenePaths);
+            ObjectHoverBuilder.AddWordKeysToSpacePrefabs();
+            NpcBuilder.PlacePasserbysInTown();
+            NpcBuilder.PlaceStaffInCafe();
 
             AssetDatabase.SaveAssets();
             Debug.Log($"공간 씬을 준비했습니다: {string.Join(", ", scenePaths)}");
