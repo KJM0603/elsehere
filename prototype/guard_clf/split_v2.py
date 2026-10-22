@@ -4,7 +4,10 @@
     python prototype/guard_clf/split_v2.py assign --final eunji minsu     평가용(final) 사람을 정하고 잠금 — 라벨링 전에 (10/26)
     python prototype/guard_clf/split_v2.py queue dev                      개발용 라벨링 대기열 (게임 당시 LLM 판정은 숨김)
     $env:GUARD_QUEUE="eval/label_queue_v2_dev.json"; $env:GUARD_LABELS="eval/labels_v2_dev.json"; python prototype/guard_clf/label_server.py
-    python prototype/guard_clf/split_v2.py queue dev --second             '모르겠음'만 두 번째 사람용 대기열 (labels_v2_dev_second.json)
+    python prototype/guard_clf/split_v2.py queue dev --people me          본인 문장만 → make_shared_label.py로 여러 사람이 함께 다는 화면
+    python prototype/guard_clf/split_v2.py merge dev labels_dev_a.json labels_dev_b.json 나=labels_v2_dev_sunghyun_나.json
+                                                                          여러 사람 결과를 다수결로 → labels_v2_dev.json (일치도만 찍음)
+    python prototype/guard_clf/split_v2.py queue dev --second             '모르겠음'·판단이 갈린 것만 두 번째 대기열 (labels_v2_dev_second.json)
     python prototype/guard_clf/split_v2.py apply dev                      라벨 → eval/dev_v2.jsonl
     (final도 같은 순서. final은 apply 때 해시로 잠그고 verify로 확인)
 
@@ -17,6 +20,7 @@
 - 10/14 안내로 받은 zip(폴더 날짜 20261014)은 "평가에만 쓴다"는 약속 → eval_only. 개발 쪽이어도 학습(train)에는 안 쓰고 보정(calib)에만.
 - 개발 쪽은 대화 단위로 train 70% / calib 30% (임계값·보정은 학습에 쓰지 않은 calib에서).
 - 같은 문장(정규화 기준)은 한 번만. 개발 쪽·예전 셋(dev_v1_1, test_locked_v1_1)에 있는 문장은 final 대기열에서 뺀다.
+- 여러 사람 라벨은 과반(모르겠음도 한 표)인 쪽으로. 과반이 없으면(1:1, 모르겠음 다수) 정하지 않고 두 번째 대기열로.
 - 대기열에는 학습자 문장·앞 NPC 대사만. 게임 당시 판정(guard, guard_raw)은 at_play_v2_<쪽>.jsonl에 따로 둬 기준선으로만 쓴다.
 - 팀원 기록은 외부 LLM(Claude 포함)에 넣지 않는다 (수집 계약 5절): 이 스크립트는 문장을 화면에 찍지 않는다.
   만든 파일은 .gitignore로 Git에서 뺀다.
@@ -168,20 +172,92 @@ def cmd_assign(a):
 def cmd_queue(a):
     split = load_split()
     items = side_items(a.side, split)
-    if a.second:   # 첫 라벨에서 '모르겠음'만
+    if a.people:
+        items = [u for u in items if u["person"] in a.people]
+    if a.second:   # 첫 라벨(합친 것)에서 '모르겠음'·판단이 갈린 것만
         first = json.loads((EVAL / f"labels_v2_{a.side}.json").read_text(encoding="utf-8"))
         items = [u for u in items if u["id"] in first and first[u["id"]]["rude"] is None]
+    part = f"_{'-'.join(a.people)}" if a.people else ""
     tag = "dev" if a.side == "dev" else "test"   # label.html의 표시 이름
     queue = {"made_at": datetime.now().isoformat(timespec="seconds"), "side": a.side, "second": a.second,
              "items": [{"id": u["id"], "set": tag, "text": u["text"], "npc": u["npc"], "prev": u["prev"], "source": u["conv"]} for u in items]}
-    name = f"label_queue_v2_{a.side}{'_second' if a.second else ''}.json"
+    name = f"label_queue_v2_{a.side}{part}{'_second' if a.second else ''}.json"
     (EVAL / name).write_text(json.dumps(queue, ensure_ascii=False, indent=1), encoding="utf-8")
-    if not a.second:
+    if not a.second and not a.people:
         (EVAL / f"at_play_v2_{a.side}.jsonl").write_text("".join(json.dumps({"id": u["id"], **u["at_play"]}, ensure_ascii=False) + "\n" for u in items),
                                                           encoding="utf-8")
-    labels = f"labels_v2_{a.side}{'_second' if a.second else ''}.json"
+    labels = f"labels_v2_{a.side}{part}_<이름>.json" if a.people else f"labels_v2_{a.side}{'_second' if a.second else ''}.json"
     print(f"{name}: {len(items)}문장 (진상판 {sum(u['play_mode'] == 'troll' for u in items)})")
     print(f'라벨링 (PowerShell): $env:GUARD_QUEUE="eval/{name}"; $env:GUARD_LABELS="eval/{labels}"; python prototype/guard_clf/label_server.py')
+
+
+def read_votes(arg: str, side: str) -> tuple[str, dict]:
+    """함께 라벨링 화면에서 내보낸 파일(annotator가 들어 있음) 또는 이름=label_server 라벨 파일 → (이름, {id: rude})."""
+    name, _, path = arg.rpartition("=") if "=" in arg else ("", "", arg)
+    p = Path(path) if Path(path).exists() else EVAL / Path(path).name
+    d = json.loads(p.read_text(encoding="utf-8"))
+    if "annotator" in d:
+        if d.get("side") not in (None, side):
+            sys.exit(f"{p.name}은 {d['side']} 쪽 결과입니다")
+        name, d = name or d["annotator"], d["labels"]
+    if not name:
+        sys.exit(f"{p.name}: 누가 단 라벨인지 모릅니다 — 이름=파일 로 주세요")
+    return name, {i: v["rude"] for i, v in d.items()}
+
+
+def kappa(x: list, y: list) -> float | None:
+    n = len(x)
+    if not n:
+        return None
+    po = sum(a == b for a, b in zip(x, y)) / n
+    px, py = sum(x) / n, sum(y) / n
+    pe = px * py + (1 - px) * (1 - py)
+    return None if pe == 1 else (po - pe) / (1 - pe)
+
+
+def cmd_merge(a):
+    split = load_split()
+    ids = {u["id"] for u in side_items(a.side, split)}
+    votes: dict[str, dict] = {}
+    for arg in a.files:
+        name, labs = read_votes(arg, a.side)   # 같은 사람이 파일 여러 개(화면 결과 + 로컬 라벨)를 내도 됨, 같은 문장만 두 번 안 되게
+        twice = [i for i in labs if name in votes.get(i, {})]
+        if twice:
+            sys.exit(f"{name}이 같은 문장에 라벨을 두 번 냈습니다 ({len(twice)}문장)")
+        unknown = set(labs) - ids
+        if unknown:
+            print(f"※ {name}: 지금 대기열에 없는 문장 ID {len(unknown)}개는 뺍니다")
+        for i, r in labs.items():
+            if i in ids:
+                votes.setdefault(i, {})[name] = r
+        c = Counter(labs.values())
+        print(f"{name:12} 라벨 {len(labs):4}  무례 {c[1]:3}  아님 {c[0]:3}  모르겠음 {c[None]:3}")
+    out = EVAL / f"labels_v2_{a.side}.json"
+    if out.exists() and not a.force:
+        old = json.loads(out.read_text(encoding="utf-8"))
+        if any("votes" not in v for v in old.values()):
+            sys.exit(f"{out.name}에 직접 단 라벨이 있습니다 — 이름=파일로 옮겨 합치거나 --force")
+    merged = {}
+    for i, v in votes.items():
+        n, c = len(v), Counter(v.values())
+        rude = next((x for x in (1, 0) if c[x] > n / 2), None)
+        merged[i] = {"rude": rude, "votes": v}
+    out.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    multi = [v["votes"] for v in merged.values() if len(v["votes"]) > 1]
+    print(f"{out.name}: 문장 {len(merged)} (한 사람만 {len(merged) - len(multi)}, 여러 사람 {len(multi)}) → "
+          f"무례 {sum(v['rude'] == 1 for v in merged.values())}, 아님 {sum(v['rude'] == 0 for v in merged.values())}, "
+          f"정하지 못함 {sum(v['rude'] is None for v in merged.values())} (queue {a.side} --second로 다시 봄)")
+    if multi:
+        print(f"여러 사람이 본 문장 중 모두 같은 판단 {sum(len(set(v.values())) == 1 for v in multi) / len(multi):.0%}")
+    names = sorted({n for v in votes.values() for n in v})
+    for k, x in enumerate(names):   # 두 사람씩: 둘 다 무례/아님으로 고른 문장에서
+        for y in names[k + 1:]:
+            both = [(v[x], v[y]) for v in votes.values() if v.get(x) is not None and v.get(y) is not None]
+            if both:
+                kp = kappa([p for p, _ in both], [q for _, q in both])
+                print(f"  {x} ↔ {y}: 둘 다 고른 {len(both)}문장, 일치 {sum(p == q for p, q in both) / len(both):.0%}, "
+                      f"kappa {'-' if kp is None else f'{kp:.2f}'}")
 
 
 def cmd_apply(a):
@@ -211,7 +287,7 @@ def cmd_apply(a):
     n_r = sum(r["rude"] for r in rows)
     print(f"{out.name}: {len(rows)}문장 (무례 {n_r}, 아님 {len(rows) - n_r}), 두 번째 사람이 정한 것 {by_second}, "
           f"끝까지 모르겠음 {unsure}, 라벨 안 단 것 {todo}" + (f", train {sum(r.get('part') == 'train' for r in rows)} / calib {sum(r.get('part') == 'calib' for r in rows)}" if a.side == "dev" else ""))
-    print(f"1인 확정 비율 {(len(rows) - by_second) / max(len(rows), 1):.0%}")
+    print(f"첫 라벨(여러 사람이면 다수결)로 정한 비율 {(len(rows) - by_second) / max(len(rows), 1):.0%}")
 
 
 def cmd_verify(_):
@@ -232,10 +308,15 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("side", choices=["dev", "final"])
         if name == "queue":
-            p.add_argument("--second", action="store_true", help="'모르겠음'만 두 번째 사람용으로")
+            p.add_argument("--second", action="store_true", help="'모르겠음'·판단이 갈린 것만 두 번째 대기열로")
+            p.add_argument("--people", nargs="+", help="이 사람들의 문장만 (예: me — 함께 라벨링 화면용)")
+    p = sub.add_parser("merge")
+    p.add_argument("side", choices=["dev", "final"])
+    p.add_argument("files", nargs="+", help="함께 라벨링 화면에서 내보낸 파일, 또는 이름=label_server 라벨 파일")
+    p.add_argument("--force", action="store_true")
     sub.add_parser("verify")
     a = ap.parse_args()
-    {"people": cmd_people, "assign": cmd_assign, "queue": cmd_queue, "apply": cmd_apply, "verify": cmd_verify}[a.cmd](a)
+    {"people": cmd_people, "assign": cmd_assign, "queue": cmd_queue, "merge": cmd_merge, "apply": cmd_apply, "verify": cmd_verify}[a.cmd](a)
 
 
 if __name__ == "__main__":
