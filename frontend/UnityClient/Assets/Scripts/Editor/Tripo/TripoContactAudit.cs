@@ -97,7 +97,8 @@ namespace A305.EditorTools.Tripo
                 : root.transform.Find(path);
             if (target == null)
                 throw new InvalidOperationException("메시 경로 누락: " + path);
-            Mesh mesh = target.GetComponent<MeshFilter>()?.sharedMesh;
+            var filter = target.GetComponent<MeshFilter>();
+            Mesh mesh = filter == null ? null : filter.sharedMesh;
             Mesh baked = null;
             try
             {
