@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace A305.EditorTools.Tripo
 {
-    public sealed class TripoWindow : EditorWindow
+    public sealed partial class TripoWindow : EditorWindow
     {
         private const string StatePath = "UserSettings/Tripo/current-job.json";
         private static readonly string[] ViewNames = { "정면", "좌측면", "우측면", "후면" };
@@ -22,6 +22,7 @@ namespace A305.EditorTools.Tripo
             "Unity 가져오기",
             "프리팹 생성 완료",
             "원격 작업 실패",
+            "FBX 변환",
         };
 
         [SerializeField]
@@ -78,6 +79,8 @@ namespace A305.EditorTools.Tripo
         private void OnDisable()
         {
             Stop();
+            ResetPreview();
+            blenderCancellation?.Cancel();
             EditorApplication.update -= Tick;
             AssemblyReloadEvents.beforeAssemblyReload -= Stop;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
@@ -92,9 +95,8 @@ namespace A305.EditorTools.Tripo
                 Stop();
         }
 
-        private void OnGUI()
+        private void DrawGeneration()
         {
-            scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.LabelField("4뷰 이미지 → 캐릭터 프리팹", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "같은 캐릭터의 전신·동일 포즈·같은 비율과 조명을 사용하세요. 좌우는 캐릭터 기준입니다. 손발이 잘리지 않고 팔과 몸이 떨어진 자세가 좋습니다. PNG/JPEG, 각 20MB 이하.",
@@ -103,10 +105,17 @@ namespace A305.EditorTools.Tripo
             using (new EditorGUI.DisabledScope(running || inFlight))
             {
                 assetName = EditorGUILayout.TextField("에셋 이름", assetName);
+                generationKind = (TripoAssetKind)
+                    EditorGUILayout.EnumPopup("생성 카테고리", generationKind);
+                singleImage = EditorGUILayout.Toggle("단일 이미지 사용", singleImage);
+                if (generationKind == TripoAssetKind.Character)
+                    autoRig = EditorGUILayout.Toggle("Tripo 자동 리깅 추가", autoRig);
+                else
+                    autoRig = false;
                 faceLimit = EditorGUILayout.IntSlider("목표 면 수", faceLimit, 500, 50000);
                 heightMeters = EditorGUILayout.Slider("캐릭터 높이 (m)", heightMeters, 0.1f, 10f);
                 EditorGUILayout.BeginHorizontal();
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < (singleImage ? 1 : 4); i++)
                     DrawImage(i);
                 EditorGUILayout.EndHorizontal();
                 apiKey = EditorGUILayout.PasswordField("Tripo API 키", apiKey);
@@ -115,18 +124,19 @@ namespace A305.EditorTools.Tripo
                     EditorStyles.wordWrappedMiniLabel
                 );
                 EditorGUILayout.LabelField(
-                    "H v3.1 생성 + v3.0 Unity 리깅 · 예상 55 credits",
+                    "H v3.1 생성 → "
+                        + (autoRig ? "v3.0 Unity 자동 리깅" : "FBX 초안 변환")
+                        + " · 서버 요금표 기준 과금",
                     EditorStyles.wordWrappedLabel
                 );
                 if (GUILayout.Button("요금표 열기"))
                     Application.OpenURL("https://developers.tripo3d.ai/en/pricing");
-                if (GUILayout.Button("새 캐릭터 생성…"))
+                if (GUILayout.Button("새 에셋 생성…"))
                     StartNewJob();
             }
             DrawJob();
             if (!string.IsNullOrEmpty(message))
                 EditorGUILayout.HelpBox(message, MessageType.Info);
-            EditorGUILayout.EndScrollView();
         }
 
         private void DrawImage(int index)
@@ -191,11 +201,12 @@ namespace A305.EditorTools.Tripo
             );
             EditorGUILayout.LabelField(
                 "확인된 사용량",
-                (job.generationCredits + job.rigCredits) + " credits"
+                (job.generationCredits + job.rigCredits + job.conversionCredits) + " credits"
             );
             DrawTaskId("생성 작업", job.generationTaskId);
             DrawTaskId("검사 작업", job.rigCheckTaskId);
             DrawTaskId("리깅 작업", job.rigTaskId);
+            DrawTaskId("변환 작업", job.conversionTaskId);
             if (running)
             {
                 if (GUILayout.Button("일시정지"))
@@ -298,14 +309,30 @@ namespace A305.EditorTools.Tripo
                     throw new InvalidOperationException("Tripo API 키가 필요합니다.");
                 TripoJob created = TripoJob.Create(
                     assetName,
-                    new TripoImages(paths[0], paths[1], paths[2], paths[3]),
+                    singleImage
+                        ? new TripoImages(paths[0], paths[0], paths[0], paths[0])
+                        : new TripoImages(paths[0], paths[1], paths[2], paths[3]),
                     faceLimit,
                     heightMeters
                 );
+                created.autoRig = autoRig;
+                created.kind = generationKind;
+                if (singleImage)
+                {
+                    created.imagePaths = new[] { paths[0] };
+                    created.imageTokens = new string[1];
+                }
                 if (
                     !EditorUtility.DisplayDialog(
                         "Tripo 생성 시작",
-                        "이미지 4장을 Tripo로 업로드하고 3D 생성 → 리깅 검사 → 자동 리깅 → FBX 가져오기를 진행합니다.\n\n예상 55 credits (생성 30 + 리깅 25), 실제 요금은 Tripo 정책을 따릅니다.\n이전 원격 작업이 있다면 취소되지 않습니다.",
+                        (singleImage ? "이미지 1장" : "이미지 4장")
+                            + "을 Tripo로 업로드해 3D 모델을 생성합니다. "
+                            + (
+                                autoRig
+                                    ? "자동 리깅을 추가합니다."
+                                    : "리깅 없이 FBX 초안을 받습니다."
+                            )
+                            + "\n\n서버 정책에 따른 크레딧이 사용됩니다. 생성 전 요금표와 잔액을 확인하세요. 이전 원격 작업은 취소되지 않습니다.",
                         "생성 시작",
                         "돌아가기"
                     )
@@ -373,6 +400,13 @@ namespace A305.EditorTools.Tripo
                     {
                         GameObject prefab = TripoModelImporter.Import(job);
                         job.stage = TripoStage.Completed;
+                        record = TripoWorkbenchAssets.CreateRecord(
+                            AssetDatabase.LoadAssetAtPath<GameObject>(job.modelAssetPath),
+                            job.kind,
+                            job.kind == TripoAssetKind.Accessory
+                                ? TripoAttachmentKind.Rigid
+                                : TripoAttachmentKind.Skinned
+                        );
                         Selection.activeObject = prefab;
                         EditorGUIUtility.PingObject(prefab);
                         message =
