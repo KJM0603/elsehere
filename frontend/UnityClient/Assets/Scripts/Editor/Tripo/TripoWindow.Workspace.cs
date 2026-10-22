@@ -315,6 +315,61 @@ namespace A305.EditorTools.Tripo
             }
         }
 
+        private AnimationClip faceClip;
+        private bool useFaceClip;
+        private float faceClipTime;
+        private bool faceSweep;
+        private double faceSweepStarted;
+
+        private void DrawFaceSequenceControls()
+        {
+            if (record.faceBindings.Count == 0)
+                EditorGUILayout.HelpBox(
+                    "얼굴 매핑이 아직 없습니다. Blender에서 Shape Key를 만든 뒤 이름 연결을 실행하세요.",
+                    MessageType.Warning
+                );
+            if (GUILayout.Button(faceSweep ? "105조합 순회 중지" : "7감정 × 15발음 자동 순회"))
+            {
+                bool start = !faceSweep;
+                StopSpeech();
+                useFaceClip = false;
+                faceSweep = start;
+                faceSweepStarted = EditorApplication.timeSinceStartup;
+            }
+            faceClip = (AnimationClip)
+                EditorGUILayout.ObjectField(
+                    "기존 얼굴 애니메이션",
+                    faceClip,
+                    typeof(AnimationClip),
+                    false
+                );
+            using (new EditorGUI.DisabledScope(faceClip == null || speechPlaying || faceSweep))
+                useFaceClip = EditorGUILayout.Toggle("클립 곡선으로 미리보기", useFaceClip);
+            if (faceClip != null && useFaceClip)
+                faceClipTime = EditorGUILayout.Slider(
+                    "클립 시간",
+                    faceClipTime,
+                    0f,
+                    Mathf.Max(faceClip.length, 0.001f)
+                );
+            EditorGUILayout.LabelField(
+                "기존 클립은 호환되는 얼굴 곡선만 연결합니다. 자동 순회는 육안 검수를 돕는 재생이며 품질 합격 판정이 아닙니다.",
+                EditorStyles.wordWrappedMiniLabel
+            );
+        }
+
+        private System.Collections.Generic.Dictionary<string, float> PreviewFaceWeights()
+        {
+            if (useFaceClip && faceClip != null && !speechPlaying && !faceSweep)
+                return TripoFaceClip.Evaluate(faceClip, faceClipTime, record.faceBindings);
+            return TripoFacePreview.Mix(
+                TripoFacePreview.Emotions[emotionIndex],
+                TripoFacePreview.Visemes[visemeIndex],
+                articulation,
+                blink
+            );
+        }
+
         private void DrawFacePanel()
         {
             EditorGUILayout.HelpBox(
@@ -359,6 +414,7 @@ namespace A305.EditorTools.Tripo
                     : 0;
                 articulation = look >= 3 ? 1f : 0f;
             }
+            DrawFaceSequenceControls();
             DrawSpeechPanel();
             showBindings = EditorGUILayout.Foldout(
                 showBindings,
@@ -597,23 +653,10 @@ namespace A305.EditorTools.Tripo
                 TripoFaceBindings.Apply(
                     modelPreview.Model,
                     record.faceBindings,
-                    TripoFacePreview.Mix(
-                        TripoFacePreview.Emotions[emotionIndex],
-                        TripoFacePreview.Visemes[visemeIndex],
-                        articulation,
-                        blink
-                    )
+                    PreviewFaceWeights()
                 );
                 if (StageUtility.GetCurrentStage() is TripoPoseStage poseStage)
-                    poseStage.ApplyFace(
-                        record,
-                        TripoFacePreview.Mix(
-                            TripoFacePreview.Emotions[emotionIndex],
-                            TripoFacePreview.Visemes[visemeIndex],
-                            articulation,
-                            blink
-                        )
-                    );
+                    poseStage.ApplyFace(record, PreviewFaceWeights());
                 MeasureSpeechFrame();
                 modelPreview.Draw(
                     GUILayoutUtility.GetRect(300f, 320f, GUILayout.ExpandWidth(true))

@@ -67,6 +67,8 @@ namespace A305.EditorTools.Tripo
         private void StartSpeech(bool withAudio)
         {
             StopSpeech();
+            faceSweep = false;
+            useFaceClip = false;
             if (record == null)
                 throw new InvalidOperationException("모델 작업을 선택하세요.");
             if (withAudio)
@@ -115,6 +117,26 @@ namespace A305.EditorTools.Tripo
         {
             if (this == null)
                 return;
+            if (faceSweep)
+            {
+                int index = (int)((EditorApplication.timeSinceStartup - faceSweepStarted) / 0.8d);
+                if (index >= TripoFacePreview.Emotions.Length * TripoFacePreview.Visemes.Length)
+                {
+                    faceSweep = false;
+                    emotionIndex = 0;
+                    visemeIndex = 0;
+                    articulation = 0f;
+                    message = "105조합 순회를 마쳤습니다. 시각 품질의 자동 합격 판정은 아닙니다.";
+                }
+                else
+                {
+                    emotionIndex = index / TripoFacePreview.Visemes.Length;
+                    visemeIndex = index % TripoFacePreview.Visemes.Length;
+                    articulation = visemeIndex == 0 ? 0f : 1f;
+                }
+                Repaint();
+                return;
+            }
             if (!speechPlaying)
             {
                 if (releaseStarted < 0d)
@@ -167,7 +189,7 @@ namespace A305.EditorTools.Tripo
 
         private void MeasureSpeechFrame()
         {
-            if (!speechPlaying || modelPreview == null)
+            if (!speechPlaying || modelPreview == null || Event.current.type != EventType.Repaint)
                 return;
             float cursor = speechUsesAudio
                 ? audioPreview.Position
