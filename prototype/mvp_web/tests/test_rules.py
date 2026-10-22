@@ -694,5 +694,80 @@ class HedgeTest(unittest.TestCase):
         self.assertEqual(r.name, "s")
 
 
+
+class FakeStream:
+    """줄 단위로 읽히는 가짜 SSE 응답: 첫 줄 전에 delay초 쉰다. 닫혔는지 기록한다."""
+
+    def __init__(self, delay, pieces):
+        self.delay, self.closed = delay, False
+        self.lines = [("data: " + json.dumps({"choices": [{"delta": {"content": p}}]}) + "\n").encode() for p in pieces]
+        self.lines.append(b"data: [DONE]\n")
+
+    def __iter__(self):
+        import time as _t
+        _t.sleep(self.delay)
+        while self.lines and not self.closed:
+            yield self.lines.pop(0)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+    def close(self):
+        self.closed = True
+
+
+class StreamHedgeTest(unittest.TestCase):
+    """NPC 대답 스트림: 첫 글자가 늦으면 같은 요청 스트림을 하나 더 (GMS 스트리밍 꼬리 지연 대응). 진짜 요청 없음."""
+
+    def run_stream(self, plans):
+        """plans[i]: i번째 스트림 요청의 (첫 줄 지연, 대답 조각)."""
+        import time as _t
+        made = []
+
+        def fake_open_model(body, timeout, role=None):
+            fs = FakeStream(*plans[min(len(made), len(plans) - 1)])
+            made.append(fs)
+            return fs, body["model"]
+        with mock.patch.object(server, "STREAM_HEDGE_AFTER", 0.1), mock.patch.object(server, "open_model", fake_open_model):
+            t = _t.perf_counter()
+            r, used, got, hedged = server.open_stream_first({"model": "m", "stream": True})
+            spent = _t.perf_counter() - t
+            text = "".join(json.loads(raw.decode()[5:])["choices"][0]["delta"]["content"]
+                           for raw in [*got, *r] if raw.decode().startswith("data:") and "[DONE]" not in raw.decode())
+            _t.sleep(0.6)   # 늦은 쪽이 첫 글자까지 읽고 닫힐 때까지
+        return text, hedged, spent, made
+
+    def test_fast_stream_opens_once(self):
+        text, hedged, _, made = self.run_stream([(0.0, ["Hi ", "there."])])
+        self.assertEqual((text, hedged, len(made)), ("Hi there.", False, 1))
+
+    def test_slow_first_text_is_raced_by_second_stream(self):
+        text, hedged, spent, made = self.run_stream([(0.4, ["Slow."]), (0.0, ["Fast ", "one."])])
+        self.assertEqual((text, hedged, len(made)), ("Fast one.", True, 2))
+        self.assertLess(spent, 0.3)
+        self.assertTrue(made[0].closed)   # 진 쪽 스트림은 닫는다
+
+    def test_both_fail_raises(self):
+        def broken(body, timeout, role=None):
+            import time as _t
+            _t.sleep(0.2)
+            raise RuntimeError("down")
+        with mock.patch.object(server, "STREAM_HEDGE_AFTER", 0.1), mock.patch.object(server, "open_model", broken):
+            with self.assertRaises(RuntimeError):
+                server.open_stream_first({"model": "m", "stream": True})
+
+    def test_npc_stream_marks_hedged_usage(self):
+        with mock.patch.object(server, "STREAM_HEDGE_AFTER", 0.1), \
+                mock.patch.object(server, "open_model", lambda body, timeout, role=None: (FakeStream(0.0, ["Hello!"]), body["model"])), \
+                mock.patch.object(server, "open_stream_first", lambda body: (FakeStream(0.0, ["Hello!"]), body["model"], [], True)):
+            c = conv()
+            out = list(server.npc_stream(c, "hi", "", ""))
+        done = out[-1][1]
+        self.assertEqual(done["text"], "Hello!")
+        self.assertTrue(done["usage"].get("hedged"))
+
 if __name__ == "__main__":
     unittest.main()

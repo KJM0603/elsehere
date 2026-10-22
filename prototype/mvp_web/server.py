@@ -13,7 +13,7 @@
 
 실행: python server.py [--port 8010] [--daily-turns 40]
 """
-import argparse, json, os, re, secrets, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import argparse, itertools, json, os, re, secrets, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from datetime import date, datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -443,6 +443,52 @@ EXHAUSTED: dict[str, float] = {}   # 하루 토큰 한도(TPD)를 다 쓴 모델
 # (13시대 47턴은 0). 평소 응답은 의도·무례 160번 모두 4초 안, p99 2.5~3.9초 (ai/tools/llm_latency.py)
 HEDGE_AFTER = 3.0
 HEDGE_POOL = ThreadPoolExecutor(8)
+
+
+# NPC 대답 스트림: 첫 글자가 이만큼 안 오면 같은 요청 스트림을 하나 더 열어 먼저 글자를 낸 쪽을 쓴다 (0이면 끔).
+# 2026-10-22 gms-luna: 같은 요청의 첫 글자가 1.69s / 11.83s / 1.00s (가끔 멈춤), 평소 40번 p50 0.98s·최대 1.66s.
+# GMS는 첫 글자가 나올 때 응답 머리를 보내서 머리가 늦은 경우도 같이 잡힌다 (ai/tools/llm_latency.py --mode stream)
+STREAM_HEDGE_AFTER = 2.5
+
+
+def first_text_lines(body: dict):
+    """스트림을 열고 첫 글자 조각이 든 줄까지 읽는다. 반환: (응답, 실제로 쓴 모델, 그때까지 읽은 줄)."""
+    r, used = open_model(body, TURN_TIMEOUT, "npc")
+    got = []
+    try:
+        for raw in r:
+            got.append(raw)
+            line = raw.decode("utf-8").strip()
+            if line.startswith("data:") and line[5:].strip() != "[DONE]":
+                choices = json.loads(line[5:]).get("choices") or []
+                if choices and (choices[0].get("delta", {}).get("content") or ""):
+                    break
+    except BaseException:
+        r.close()
+        raise
+    return r, used, got
+
+
+def open_stream_first(body: dict):
+    """첫 글자가 STREAM_HEDGE_AFTER초 안에 안 오면 같은 요청 스트림을 하나 더. 반환: (응답, 모델, 읽은 줄, 더 보냈나).
+    둘 다 실패하면 마지막 오류를 던진다. 진 쪽은 첫 글자까지 읽힌 뒤 닫는다."""
+    first = HEDGE_POOL.submit(first_text_lines, body)
+    if not STREAM_HEDGE_AFTER or wait([first], timeout=STREAM_HEDGE_AFTER).done:
+        return (*first.result(), False)
+    print(f"({body['model']} 대답 첫 글자 {STREAM_HEDGE_AFTER:g}초 무응답 → 같은 요청 스트림을 하나 더)", flush=True)
+    futs = [first, HEDGE_POOL.submit(first_text_lines, body)]
+    last = None
+    for f in as_completed(futs):
+        try:
+            r, used, got = f.result()
+        except Exception as e:   # 이 스트림은 실패, 남은 쪽을 기다린다
+            last = e
+            continue
+        for other in futs:
+            if other is not f:
+                other.add_done_callback(lambda o: o.exception() is None and o.result()[0].close())
+        return r, used, got, True
+    raise last
 
 
 def urlopen_hedged(make_req, timeout: float):
@@ -933,9 +979,9 @@ def npc_stream(conv: dict, user_text: str, note: str, memory: str):
     body = {"model": MODELS["npc"], "temperature": 0.7, "max_tokens": LEVEL_MAX_TOKENS[level], "stream": True, "messages": msgs,
             "stream_options": {"include_usage": True}}
     t, first, full, last = time.perf_counter(), None, "", None
-    r, used = open_model(body, TURN_TIMEOUT, "npc")
+    r, used, got, hedged = open_stream_first(body)
     with r:
-        for raw in r:
+        for raw in itertools.chain(got, r):   # 첫 글자까지 이미 읽은 줄 + 나머지
             line = raw.decode("utf-8").strip()
             if not line.startswith("data:") or line[5:].strip() == "[DONE]":
                 continue
@@ -958,8 +1004,11 @@ def npc_stream(conv: dict, user_text: str, note: str, memory: str):
                 first = round(time.perf_counter() - t, 2)
             full += piece
             yield "delta", piece
+    usage = call_usage("npc", MODELS["npc"], used, last, msgs, full)
+    if hedged:
+        usage["hedged"] = True   # 먼저 글자를 낸 쪽 토큰만 기록 (늦은 쪽 토큰은 모름)
     yield "done", {"text": full.strip().strip('"') or "Sorry, could you say that again?", "first_token_s": first,
-                   "latency_s": round(time.perf_counter() - t, 2), "usage": call_usage("npc", MODELS["npc"], used, last, msgs, full)}
+                   "latency_s": round(time.perf_counter() - t, 2), "usage": usage}
 
 
 def new_conv(u: dict, uid: str, npc_id: str, level=None) -> dict:
