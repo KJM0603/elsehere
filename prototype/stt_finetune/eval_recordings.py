@@ -8,6 +8,7 @@
   local:<이름>    faster-whisper 로컬 (--local 이름=경로[+prompt], +prompt면 게임 STT_PROMPT를 initial_prompt로)
 지표 (분류별): WER(정답 후보 text+accept 중 최소, 단어 수 가중, eval_local.py와 같은 정규화) · 한글 유지(정답에 한글이 있을 때)
   · 그대로 받아씀(err 분류: 틀린 문법을 고치지 않고 정답과 똑같이 적은 비율) · 빈 결과
+  · 메뉴·수량·부정어 빠짐/생김, 번역 둔갑 후보 (stt_metrics.py)
 녹음은 사용자 본인 목소리라 Groq로 보내도 된다(게임이 평소 하는 일). AI Hub 음성과 섞지 않는다.
 결과: results/rec-<시각>.json (리포에 올리지 않음)
 """
@@ -17,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 from eval_local import load_audio, wer, words
+from stt_metrics import summarize_terms, term_errors, translation_flag
 
 HERE = Path(__file__).resolve().parent
 MVP = HERE.parent / "mvp_web"
@@ -38,7 +40,8 @@ def score(r, hyp):
     refs = [r["text"], *r.get("accept", [])]
     best = min(refs, key=lambda x: wer(x, hyp))
     return {"wer": wer(best, hyp), "ref_words": len(words(best)), "exact": words(best) == words(hyp),
-            "ko_ref": bool(HANGUL.search(r["text"])), "ko_kept": bool(HANGUL.search(hyp)), "empty": not hyp.strip()}
+            "ko_ref": bool(HANGUL.search(r["text"])), "ko_kept": bool(HANGUL.search(hyp)), "empty": not hyp.strip(),
+            "terms": term_errors(best, hyp), "translation": translation_flag(r["text"], hyp)}
 
 
 def summarize(rows):
@@ -46,7 +49,8 @@ def summarize(rows):
     ko = [x for x in rows if x["ko_ref"]]
     return {"n": len(rows), "wer": round(sum(x["wer"] * x["ref_words"] for x in rows) / max(n, 1), 3),
             "ko_kept": f"{sum(x['ko_kept'] for x in ko)}/{len(ko)}" if ko else "",
-            "exact": f"{sum(x['exact'] for x in rows)}/{len(rows)}", "empty": sum(x["empty"] for x in rows)}
+            "exact": f"{sum(x['exact'] for x in rows)}/{len(rows)}", "empty": sum(x["empty"] for x in rows),
+            **summarize_terms(rows)}
 
 
 def main():
