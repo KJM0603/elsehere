@@ -8,6 +8,27 @@ namespace A305.Tripo.Tests
     public class TripoAssetRecordTests
     {
         [Test]
+        public void GetFingerprint_AfterSocketAndFaceMappingChange_InvalidatesApproval()
+        {
+            var record = ScriptableObject.CreateInstance<TripoAssetRecord>();
+            try
+            {
+                string initial = record.GetFingerprint();
+                record.parts.Add(new TripoPartSlot { name = "LeftEar", position = Vector3.left });
+                Assert.That(record.GetFingerprint(), Is.Not.EqualTo(initial));
+                string socketHash = record.GetFingerprint();
+                record.faceBindings.Add(
+                    new TripoFaceBinding { control = "viseme_FF", shapeName = "MouthFV" }
+                );
+                Assert.That(record.GetFingerprint(), Is.Not.EqualTo(socketHash));
+            }
+            finally
+            {
+                Object.DestroyImmediate(record);
+            }
+        }
+
+        [Test]
         public void GetFingerprint_AfterThresholdChange_InvalidatesApprovedCandidate()
         {
             var profile = ScriptableObject.CreateInstance<TripoValidationProfile>();

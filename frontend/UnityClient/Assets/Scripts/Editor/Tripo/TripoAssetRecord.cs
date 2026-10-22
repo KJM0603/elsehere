@@ -6,6 +6,14 @@ namespace A305.EditorTools.Tripo
 {
     public sealed class TripoAssetRecord : ScriptableObject
     {
+        public System.Collections.Generic.List<TripoPartSlot> parts =
+            new System.Collections.Generic.List<TripoPartSlot>();
+        public System.Collections.Generic.List<TripoFaceBinding> faceBindings =
+            new System.Collections.Generic.List<TripoFaceBinding>();
+        public bool requireFace;
+        public bool requireHumanoid;
+        public GameObject commonBody;
+        public string registeredPrefabPath;
         public GameObject sourceModel;
         public TripoValidationProfile profile;
         public TripoAssetKind kind;
@@ -18,6 +26,38 @@ namespace A305.EditorTools.Tripo
             string.IsNullOrEmpty(revision.candidatePath)
                 ? revision.activePath
                 : revision.candidatePath;
+
+        [System.Serializable]
+        private sealed class AppearanceState
+        {
+            public System.Collections.Generic.List<TripoPartSlot> parts;
+            public System.Collections.Generic.List<TripoFaceBinding> faces;
+            public bool requireFace;
+            public bool requireHumanoid;
+        }
+
+        private string AppearanceFingerprint()
+        {
+            string settings = JsonUtility.ToJson(
+                new AppearanceState
+                {
+                    parts = parts,
+                    faces = faceBindings,
+                    requireFace = requireFace,
+                    requireHumanoid = requireHumanoid,
+                }
+            );
+            foreach (var part in parts)
+                if (part.model != null)
+                    settings += AssetDatabase
+                        .GetAssetDependencyHash(AssetDatabase.GetAssetPath(part.model))
+                        .ToString();
+            if (commonBody != null)
+                settings += AssetDatabase
+                    .GetAssetDependencyHash(AssetDatabase.GetAssetPath(commonBody))
+                    .ToString();
+            return settings;
+        }
 
         public string GetFingerprint()
         {
@@ -39,6 +79,7 @@ namespace A305.EditorTools.Tripo
                         + attachment
                         + "\n"
                         + uniformScale.ToString("R", CultureInfo.InvariantCulture)
+                        + AppearanceFingerprint()
                 )
                 .ToString();
         }
