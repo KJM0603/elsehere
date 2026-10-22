@@ -46,6 +46,57 @@ namespace A305.EditorTools.Tripo
                         report.Errors.AddRange(
                             TripoFaceBindings.Validate(model, record.faceBindings)
                         );
+                    if (!string.IsNullOrEmpty(record.revision.candidatePath))
+                    {
+                        var previous = AssetDatabase.LoadAssetAtPath<GameObject>(
+                            record.revision.activePath
+                        );
+                        if (previous == null)
+                            report.Errors.Add("비교할 이전 모델이 없습니다.");
+                        else
+                            Merge(
+                                report,
+                                TripoRoundTripAudit.Compare(
+                                    previous,
+                                    model,
+                                    record.parts,
+                                    record.profile
+                                )
+                            );
+                    }
+                    if (record.commonBody != null && record.kind == TripoAssetKind.Character)
+                        Merge(
+                            report,
+                            TripoRoundTripAudit.Compare(
+                                record.commonBody,
+                                model,
+                                record.parts,
+                                record.profile,
+                                true
+                            )
+                        );
+                    else if (
+                        record.commonBody != null
+                        && record.attachment == TripoAttachmentKind.Skinned
+                    )
+                    {
+                        var common = Object.Instantiate(record.commonBody);
+                        try
+                        {
+                            TripoParts.Attach(
+                                common,
+                                new TripoPartSlot
+                                {
+                                    model = model,
+                                    attachment = TripoAttachmentKind.Skinned,
+                                }
+                            );
+                        }
+                        finally
+                        {
+                            Object.DestroyImmediate(common);
+                        }
+                    }
                     var assembled = CreateAssembly(record);
                     try
                     {
@@ -73,6 +124,12 @@ namespace A305.EditorTools.Tripo
             EditorUtility.SetDirty(record);
             AssetDatabase.SaveAssets();
             return report;
+        }
+
+        private static void Merge(TripoAuditReport target, TripoAuditReport source)
+        {
+            target.Errors.AddRange(source.Errors);
+            target.ManualChecks.AddRange(source.ManualChecks);
         }
 
         public static float GetHeight(GameObject model)
