@@ -7,6 +7,29 @@ namespace A305.Tripo.Tests
     public class TripoAssetAuditTests
     {
         [Test]
+        public void Inspect_ClothingDeclaredSkinnedButWithoutSkin_RequiresWeightPreparation()
+        {
+            var model = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var profile = ScriptableObject.CreateInstance<TripoValidationProfile>();
+            try
+            {
+                var report = TripoAssetAudit.Inspect(
+                    model,
+                    TripoAssetKind.Clothing,
+                    TripoAttachmentKind.Skinned,
+                    profile
+                );
+                Assert.That(report.Passed, Is.False);
+                Assert.That(report.Errors, Has.Some.Contains("스킨"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
+        [Test]
         public void Inspect_SkinWithoutWeights_DoesNotTreatEmptyInfluencesAsPassed()
         {
             var model = GameObject.CreatePrimitive(PrimitiveType.Cube);

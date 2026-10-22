@@ -40,6 +40,14 @@ namespace A305.EditorTools.Tripo
                 hasMesh |= filter.sharedMesh != null && filter.sharedMesh.vertexCount > 0;
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 hasMesh |= skin.sharedMesh != null && skin.sharedMesh.vertexCount > 0;
+            if (
+                attachment == TripoAttachmentKind.Skinned
+                && kind != TripoAssetKind.Character
+                && model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length == 0
+            )
+                report.Errors.Add(
+                    "스킨 부품에는 본과 가중치를 갖춘 SkinnedMeshRenderer가 필요합니다."
+                );
             if (!hasMesh)
                 report.Errors.Add("표시할 메시가 없습니다.");
             report.ManualChecks.Add("대화 거리와 얼굴 확대에서 틈·관통·외형을 확인하세요.");
