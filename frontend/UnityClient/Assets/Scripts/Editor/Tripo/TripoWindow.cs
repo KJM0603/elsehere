@@ -61,7 +61,7 @@ namespace A305.EditorTools.Tripo
 
         private void OnEnable()
         {
-            minSize = new Vector2(580f, 620f);
+            minSize = new Vector2(320f, 360f);
             store = new TripoJobStore(StatePath);
             try
             {
@@ -111,26 +111,44 @@ namespace A305.EditorTools.Tripo
             );
             using (new EditorGUI.DisabledScope(running || inFlight))
             {
-                assetName = EditorGUILayout.TextField("에셋 이름", assetName);
+                assetName = EditorGUILayout.TextField(FieldLabel("에셋 이름"), assetName);
                 generationKind = (TripoAssetKind)
-                    EditorGUILayout.EnumPopup("생성 카테고리", generationKind);
-                singleImage = EditorGUILayout.Toggle("단일 이미지 사용", singleImage);
+                    EditorGUILayout.EnumPopup(FieldLabel("생성 카테고리"), generationKind);
+                singleImage = EditorGUILayout.Toggle(FieldLabel("단일 이미지 사용"), singleImage);
                 if (generationKind == TripoAssetKind.Character)
-                    autoRig = EditorGUILayout.Toggle("Tripo 자동 리깅 추가", autoRig);
+                    autoRig = EditorGUILayout.Toggle(FieldLabel("Tripo 자동 리깅 추가"), autoRig);
                 else
                     autoRig = false;
-                faceLimit = EditorGUILayout.IntSlider("목표 면 수", faceLimit, 500, 50000);
+                faceLimit = EditorGUILayout.IntSlider(
+                    FieldLabel("목표 면 수"),
+                    faceLimit,
+                    500,
+                    50000
+                );
                 heightMeters = EditorGUILayout.Slider(
-                    "초안 가져오기 높이 (m)",
+                    FieldLabel("초안 가져오기 높이 (m)"),
                     heightMeters,
                     0.1f,
                     10f
                 );
-                EditorGUILayout.BeginHorizontal();
-                for (int i = 0; i < (singleImage ? 1 : 4); i++)
-                    DrawImage(i);
-                EditorGUILayout.EndHorizontal();
-                apiKey = EditorGUILayout.PasswordField("Tripo API 키", apiKey);
+                int imageCount = singleImage ? 1 : 4;
+                int imageColumns =
+                    position.width >= 760f ? 4
+                    : position.width >= 440f ? 2
+                    : 1;
+                imageColumns = Mathf.Min(imageColumns, imageCount);
+                float imageWidth = (ContentWidth - 8f * imageColumns) / imageColumns;
+                for (int row = 0; row < imageCount; row += imageColumns)
+                {
+                    using (new EditorGUILayout.HorizontalScope())
+                        for (
+                            int column = 0;
+                            column < imageColumns && row + column < imageCount;
+                            column++
+                        )
+                            DrawImage(row + column, imageWidth);
+                }
+                apiKey = EditorGUILayout.PasswordField(FieldLabel("Tripo API 키"), apiKey);
                 EditorGUILayout.LabelField(
                     "키를 비워두면 TRIPO_API_KEY 환경변수를 사용합니다.",
                     EditorStyles.wordWrappedMiniLabel
@@ -151,18 +169,19 @@ namespace A305.EditorTools.Tripo
                 EditorGUILayout.HelpBox(message, MessageType.Info);
         }
 
-        private void DrawImage(int index)
+        private void DrawImage(int index, float width)
         {
-            EditorGUILayout.BeginVertical(GUILayout.MinWidth(110f));
-            EditorGUILayout.LabelField(ViewNames[index]);
-            Rect rect = GUILayoutUtility.GetRect(100f, 100f, GUILayout.ExpandWidth(true));
+            EditorGUILayout.BeginVertical(GUILayout.Width(width));
+            EditorGUILayout.LabelField(ViewNames[index], GUILayout.Width(width));
+            Rect rect = GUILayoutUtility.GetRect(width, 120f, GUILayout.ExpandWidth(false));
             if (previews[index] != null)
                 EditorGUI.DrawPreviewTexture(rect, previews[index], null, ScaleMode.ScaleToFit);
             else
                 GUI.Box(rect, "이미지 선택");
             EditorGUILayout.LabelField(
                 Path.GetFileName(paths[index] ?? ""),
-                EditorStyles.wordWrappedMiniLabel
+                EditorStyles.wordWrappedMiniLabel,
+                GUILayout.Width(width)
             );
             if (GUILayout.Button("선택"))
             {
@@ -249,7 +268,10 @@ namespace A305.EditorTools.Tripo
                         "제출 결과가 불명확해 자동 재제출을 막았습니다. Tripo 콘솔에서 이 캐릭터·현재 단계의 작업 ID를 확인해 연결하세요. 다른 모델의 ID를 넣지 마세요.",
                         MessageType.Warning
                     );
-                    recoveryTaskId = EditorGUILayout.TextField("확인한 작업 ID", recoveryTaskId);
+                    recoveryTaskId = EditorGUILayout.TextField(
+                        FieldLabel("확인한 작업 ID"),
+                        recoveryTaskId
+                    );
                     if (GUILayout.Button("기존 작업 ID 연결"))
                         Reconcile();
                 }

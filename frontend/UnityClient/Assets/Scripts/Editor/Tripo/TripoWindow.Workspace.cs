@@ -48,26 +48,77 @@ namespace A305.EditorTools.Tripo
         private string previewFingerprint;
         private bool showBindings;
 
+        private float ContentWidth => Mathf.Max(200f, position.width - 24f);
+        private bool CompactView => position.width < 540f;
+        private int NavigationColumns => Mathf.Clamp(Mathf.FloorToInt(ContentWidth / 150f), 1, 3);
+
+        private string FieldLabel(string label)
+        {
+            if (!CompactView)
+                return label;
+            EditorGUILayout.LabelField(label, EditorStyles.wordWrappedLabel);
+            return string.Empty;
+        }
+
+        private void BeginButtonRow()
+        {
+            if (CompactView)
+                EditorGUILayout.BeginVertical();
+            else
+                EditorGUILayout.BeginHorizontal();
+        }
+
+        private void EndButtonRow()
+        {
+            if (CompactView)
+                EditorGUILayout.EndVertical();
+            else
+                EditorGUILayout.EndHorizontal();
+        }
+
         private void OnGUI()
         {
+            float previousLabelWidth = EditorGUIUtility.labelWidth;
+            bool previousWideMode = EditorGUIUtility.wideMode;
+            EditorGUIUtility.labelWidth = CompactView ? 0f : 180f;
+            EditorGUIUtility.wideMode = !CompactView;
+            try
+            {
+                DrawWorkbench();
+            }
+            finally
+            {
+                EditorGUIUtility.labelWidth = previousLabelWidth;
+                EditorGUIUtility.wideMode = previousWideMode;
+            }
+        }
+
+        private void DrawWorkbench()
+        {
             scroll = EditorGUILayout.BeginScrollView(scroll);
+            EditorGUILayout.BeginVertical(GUILayout.Width(ContentWidth));
             EditorGUILayout.LabelField("Tripo Asset Workbench", EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
             record = (TripoAssetRecord)
-                EditorGUILayout.ObjectField("작업 기록", record, typeof(TripoAssetRecord), false);
+                EditorGUILayout.ObjectField(
+                    FieldLabel("작업 기록"),
+                    record,
+                    typeof(TripoAssetRecord),
+                    false
+                );
             if (EditorGUI.EndChangeCheck())
                 ResetPreview();
-            using (new EditorGUILayout.HorizontalScope())
+            BeginButtonRow();
             {
                 modelToOpen = (GameObject)
                     EditorGUILayout.ObjectField(
-                        "기존 모델",
+                        FieldLabel("기존 모델"),
                         modelToOpen,
                         typeof(GameObject),
                         false
                     );
                 using (new EditorGUI.DisabledScope(modelToOpen == null || blenderBusy))
-                    if (GUILayout.Button("작업 시작", GUILayout.Width(90f)))
+                    if (GUILayout.Button("작업 시작"))
                         RunEditorAction(() =>
                         {
                             record = TripoWorkbenchAssets.CreateRecord(
@@ -84,7 +135,8 @@ namespace A305.EditorTools.Tripo
                             selectedTab = 1;
                         });
             }
-            selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, 3);
+            EndButtonRow();
+            selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, NavigationColumns);
             EditorGUILayout.Space();
             using (new EditorGUI.DisabledScope(blenderBusy))
             {
@@ -130,6 +182,7 @@ namespace A305.EditorTools.Tripo
                 DrawModelPreview();
             if (!string.IsNullOrEmpty(message))
                 EditorGUILayout.HelpBox(message, MessageType.Info);
+            EditorGUILayout.EndVertical();
             EditorGUILayout.EndScrollView();
         }
 
@@ -146,22 +199,23 @@ namespace A305.EditorTools.Tripo
                 EditorStyles.wordWrappedLabel
             );
             EditorGUI.BeginChangeCheck();
-            record.kind = (TripoAssetKind)EditorGUILayout.EnumPopup("카테고리", record.kind);
+            record.kind = (TripoAssetKind)
+                EditorGUILayout.EnumPopup(FieldLabel("카테고리"), record.kind);
             record.attachment = (TripoAttachmentKind)
-                EditorGUILayout.EnumPopup("연결 방식", record.attachment);
+                EditorGUILayout.EnumPopup(FieldLabel("연결 방식"), record.attachment);
             record.commonBody = (GameObject)
                 EditorGUILayout.ObjectField(
-                    "공통 기준 모델",
+                    FieldLabel("공통 기준 모델"),
                     record.commonBody,
                     typeof(GameObject),
                     false
                 );
             record.referenceHeightMeters = EditorGUILayout.FloatField(
-                "기준 높이 (m, 0=원본)",
+                FieldLabel("기준 높이 (m, 0=원본)"),
                 record.referenceHeightMeters
             );
             record.uniformScale = EditorGUILayout.Slider(
-                "전체 확대·축소",
+                FieldLabel("전체 확대·축소"),
                 record.uniformScale,
                 record.profile == null || !record.profile.IsValid
                     ? 0.85f
@@ -238,7 +292,7 @@ namespace A305.EditorTools.Tripo
             EditorGUI.BeginChangeCheck();
             candidate = (GameObject)
                 EditorGUILayout.ObjectField(
-                    "직접 만든 수정 FBX",
+                    FieldLabel("직접 만든 수정 FBX"),
                     candidate,
                     typeof(GameObject),
                     false
@@ -341,16 +395,19 @@ namespace A305.EditorTools.Tripo
             }
             faceClip = (AnimationClip)
                 EditorGUILayout.ObjectField(
-                    "기존 얼굴 애니메이션",
+                    FieldLabel("기존 얼굴 애니메이션"),
                     faceClip,
                     typeof(AnimationClip),
                     false
                 );
             using (new EditorGUI.DisabledScope(faceClip == null || speechPlaying || faceSweep))
-                useFaceClip = EditorGUILayout.Toggle("클립 곡선으로 미리보기", useFaceClip);
+                useFaceClip = EditorGUILayout.Toggle(
+                    FieldLabel("클립 곡선으로 미리보기"),
+                    useFaceClip
+                );
             if (faceClip != null && useFaceClip)
                 faceClipTime = EditorGUILayout.Slider(
-                    "클립 시간",
+                    FieldLabel("클립 시간"),
                     faceClipTime,
                     0f,
                     Mathf.Max(faceClip.length, 0.001f)
@@ -397,14 +454,22 @@ namespace A305.EditorTools.Tripo
                     );
                     SaveRecord();
                 });
-            emotionIndex = EditorGUILayout.Popup("감정", emotionIndex, TripoFacePreview.Emotions);
-            visemeIndex = EditorGUILayout.Popup("발음", visemeIndex, TripoFacePreview.Visemes);
-            articulation = EditorGUILayout.Slider("발음 강도", articulation, 0f, 1f);
-            blink = EditorGUILayout.Slider("눈 감기", blink, 0f, 1f);
+            emotionIndex = EditorGUILayout.Popup(
+                FieldLabel("감정"),
+                emotionIndex,
+                TripoFacePreview.Emotions
+            );
+            visemeIndex = EditorGUILayout.Popup(
+                FieldLabel("발음"),
+                visemeIndex,
+                TripoFacePreview.Visemes
+            );
+            articulation = EditorGUILayout.Slider(FieldLabel("발음 강도"), articulation, 0f, 1f);
+            blink = EditorGUILayout.Slider(FieldLabel("눈 감기"), blink, 0f, 1f);
             int look = GUILayout.SelectionGrid(
                 -1,
                 new[] { "중립", "미소", "눈 감기", "입 벌리기", "F/V", "TH" },
-                3
+                NavigationColumns
             );
             if (look >= 0)
             {
@@ -438,7 +503,7 @@ namespace A305.EditorTools.Tripo
                 "소켓은 캐릭터 루트 기준 본 경로를 사용합니다. 왼쪽·오른쪽 귀걸이는 독립 슬롯입니다. 스킨 옷·헤어는 기준 모델과 같은 본 경로 및 바인드 포즈가 필요합니다.",
                 MessageType.Info
             );
-            using (new EditorGUILayout.HorizontalScope())
+            BeginButtonRow();
             {
                 if (GUILayout.Button("왼쪽 귀걸이"))
                     AddSlot("LeftEar", TripoAssetKind.Accessory);
@@ -451,6 +516,7 @@ namespace A305.EditorTools.Tripo
                 if (GUILayout.Button("악세서리"))
                     AddSlot("Accessory", TripoAssetKind.Accessory);
             }
+            EndButtonRow();
             DrawRecordProperty("parts");
             for (int i = 0; i < record.parts.Count; i++)
             {
@@ -498,17 +564,17 @@ namespace A305.EditorTools.Tripo
             EditorGUI.BeginChangeCheck();
             record.profile = (TripoValidationProfile)
                 EditorGUILayout.ObjectField(
-                    "검증 기준",
+                    FieldLabel("검증 기준"),
                     record.profile,
                     typeof(TripoValidationProfile),
                     false
                 );
             record.requireHumanoid = EditorGUILayout.Toggle(
-                "공통 Humanoid 필수",
+                FieldLabel("공통 Humanoid 필수"),
                 record.requireHumanoid
             );
             record.requireFace = EditorGUILayout.Toggle(
-                "대화용 29 얼굴 컨트롤 필수",
+                FieldLabel("대화용 29 얼굴 컨트롤 필수"),
                 record.requireFace
             );
             if (EditorGUI.EndChangeCheck())
@@ -598,7 +664,7 @@ namespace A305.EditorTools.Tripo
 
         private void DrawRevisionButtons()
         {
-            using (new EditorGUILayout.HorizontalScope())
+            BeginButtonRow();
             {
                 using (
                     new EditorGUI.DisabledScope(string.IsNullOrEmpty(record.revision.candidatePath))
@@ -620,6 +686,7 @@ namespace A305.EditorTools.Tripo
                             SaveRecord(false);
                         });
             }
+            EndButtonRow();
         }
 
         private void DrawRecordProperty(string name)
@@ -686,7 +753,11 @@ namespace A305.EditorTools.Tripo
                     poseStage.ApplyFace(record, PreviewFaceWeights());
                 MeasureSpeechFrame();
                 modelPreview.Draw(
-                    GUILayoutUtility.GetRect(300f, 320f, GUILayout.ExpandWidth(true))
+                    GUILayoutUtility.GetRect(
+                        ContentWidth,
+                        Mathf.Min(ContentWidth, 360f),
+                        GUILayout.ExpandWidth(false)
+                    )
                 );
             }
             catch (Exception exception)

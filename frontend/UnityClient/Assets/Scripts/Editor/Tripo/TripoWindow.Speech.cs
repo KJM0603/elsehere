@@ -31,15 +31,20 @@ namespace A305.EditorTools.Tripo
             using (new EditorGUI.DisabledScope(speechPlaying))
             {
                 speechClip = (AudioClip)
-                    EditorGUILayout.ObjectField("검수 음성", speechClip, typeof(AudioClip), false);
+                    EditorGUILayout.ObjectField(
+                        FieldLabel("검수 음성"),
+                        speechClip,
+                        typeof(AudioClip),
+                        false
+                    );
                 speechTimelineFile = (TextAsset)
                     EditorGUILayout.ObjectField(
-                        "발음 시간표 JSON",
+                        FieldLabel("발음 시간표 JSON"),
                         speechTimelineFile,
                         typeof(TextAsset),
                         false
                     );
-                using (new EditorGUILayout.HorizontalScope())
+                BeginButtonRow();
                 {
                     using (
                         new EditorGUI.DisabledScope(
@@ -53,6 +58,7 @@ namespace A305.EditorTools.Tripo
                     if (GUILayout.Button("15발음 무음 순서 검수"))
                         RunEditorAction(() => StartSpeech(false));
                 }
+                EndButtonRow();
             }
             if (speechPlaying && GUILayout.Button("발화 중단 · 입 모양 복원"))
                 StopSpeech();
