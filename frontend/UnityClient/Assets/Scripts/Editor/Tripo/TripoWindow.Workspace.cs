@@ -351,6 +351,7 @@ namespace A305.EditorTools.Tripo
                     : 0;
                 articulation = look >= 3 ? 1f : 0f;
             }
+            DrawSpeechPanel();
             showBindings = EditorGUILayout.Foldout(
                 showBindings,
                 "얼굴 메시 경로·Shape Key 연결",
@@ -600,6 +601,7 @@ namespace A305.EditorTools.Tripo
                             blink
                         )
                     );
+                MeasureSpeechFrame();
                 modelPreview.Draw(
                     GUILayoutUtility.GetRect(300f, 320f, GUILayout.ExpandWidth(true))
                 );

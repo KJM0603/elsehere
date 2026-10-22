@@ -72,6 +72,7 @@ namespace A305.EditorTools.Tripo
                 ShowError(exception);
             }
             EditorApplication.update += Tick;
+            EditorApplication.update += UpdateSpeech;
             AssemblyReloadEvents.beforeAssemblyReload += Stop;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }
@@ -81,6 +82,8 @@ namespace A305.EditorTools.Tripo
             Stop();
             ResetPreview();
             blenderCancellation?.Cancel();
+            StopSpeech();
+            EditorApplication.update -= UpdateSpeech;
             EditorApplication.update -= Tick;
             AssemblyReloadEvents.beforeAssemblyReload -= Stop;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
