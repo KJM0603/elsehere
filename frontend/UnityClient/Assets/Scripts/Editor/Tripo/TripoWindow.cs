@@ -211,6 +211,15 @@ namespace A305.EditorTools.Tripo
                 "확인된 사용량",
                 (job.generationCredits + job.rigCredits + job.conversionCredits) + " credits"
             );
+            if (
+                !running
+                && !inFlight
+                && job.stage == TripoStage.Failed
+                && !job.submissionUncertain
+                && !string.IsNullOrEmpty(job.generationTaskId)
+            )
+                if (GUILayout.Button("성공한 원본 생성에서 FBX 초안 복구"))
+                    RecoverRawDraft();
             DrawTaskId("생성 작업", job.generationTaskId);
             DrawTaskId("검사 작업", job.rigCheckTaskId);
             DrawTaskId("리깅 작업", job.rigTaskId);
@@ -453,6 +462,28 @@ namespace A305.EditorTools.Tripo
             {
                 inFlight = false;
                 nextPoll = EditorApplication.timeSinceStartup + 3;
+                if (this != null)
+                    Repaint();
+            }
+        }
+
+        private async void RecoverRawDraft()
+        {
+            inFlight = true;
+            try
+            {
+                var recovery = new TripoPipeline(new TripoHttpApi(GetApiKey()), store.Save);
+                await recovery.RecoverDraftAsync(job, CancellationToken.None);
+                message =
+                    "생성 원본을 재사용합니다. 재개하면 FBX 변환을 제출합니다. 새 3D 생성은 하지 않으며 변환 요금은 서버 정책을 따릅니다.";
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception);
+            }
+            finally
+            {
+                inFlight = false;
                 if (this != null)
                     Repaint();
             }

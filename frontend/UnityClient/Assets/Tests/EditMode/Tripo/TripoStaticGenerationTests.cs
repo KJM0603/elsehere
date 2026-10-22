@@ -9,6 +9,24 @@ namespace A305.Tripo.Tests
     public class TripoStaticGenerationTests
     {
         [Test]
+        public async Task RecoverDraft_AfterRigFailure_ReusesSuccessfulGenerationWithoutNewChargeRequest()
+        {
+            var api = new PartApi();
+            var job = new TripoJob
+            {
+                stage = TripoStage.Failed,
+                generationTaskId = "generation",
+                autoRig = true,
+            };
+            var pipeline = new TripoPipeline(api, saved => { });
+            await pipeline.RecoverDraftAsync(job, CancellationToken.None);
+            Assert.That(job.autoRig, Is.False);
+            Assert.That(job.stage, Is.EqualTo(TripoStage.Converting));
+            Assert.That(job.generationTaskId, Is.EqualTo("generation"));
+            Assert.That(api.Endpoints, Is.Empty);
+        }
+
+        [Test]
         public async Task SingleImagePart_ConvertsFbxWithoutRigging_AndResumesConversion()
         {
             var api = new PartApi();

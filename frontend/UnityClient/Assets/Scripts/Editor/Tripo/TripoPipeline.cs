@@ -16,6 +16,26 @@ namespace A305.EditorTools.Tripo
             this.save = save;
         }
 
+        public async Task RecoverDraftAsync(TripoJob job, CancellationToken cancellationToken)
+        {
+            if (
+                job.stage != TripoStage.Failed
+                || job.submissionUncertain
+                || string.IsNullOrEmpty(job.generationTaskId)
+            )
+                throw new InvalidOperationException(
+                    "제출 상태가 확인된 실패 작업만 원본 초안으로 복구할 수 있습니다."
+                );
+            var original = await api.QueryAsync(job.generationTaskId, cancellationToken);
+            if (original == null || original.status != "success")
+                throw new InvalidOperationException(
+                    "원본 생성이 성공한 작업만 복구할 수 있습니다."
+                );
+            job.autoRig = false;
+            job.stage = TripoStage.Converting;
+            save(job);
+        }
+
         public async Task AdvanceAsync(TripoJob job, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
