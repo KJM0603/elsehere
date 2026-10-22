@@ -140,9 +140,17 @@ namespace A305.EditorTools.Tripo
                 MessageType.None
             );
             EditorGUILayout.Space();
+            EditorGUILayout.HelpBox(
+                "두 방식을 함께 사용할 수 있습니다. 웹 생성은 Studio 크레딧, 아래 Unity 직접 생성은 API 크레딧을 사용합니다. 현재 공식 안내상 활성 Pro/Max 구독자는 같은 이메일의 API 계정으로 1회 1,000 API 크레딧을 신청할 수 있습니다. 월별 지급이 아니며 수령 여부는 계정에서 확인하세요.",
+                MessageType.Info
+            );
+            if (GUILayout.Button("Pro/Max API 보너스 신청 안내"))
+                Application.OpenURL("https://studio.tripo3d.ai/cli");
+            if (GUILayout.Button("API 콘솔 · 잔액 확인"))
+                Application.OpenURL("https://developers.tripo3d.ai/");
             showApiGeneration = EditorGUILayout.Foldout(
                 showApiGeneration,
-                "고급: API 생성 · 별도 API 크레딧",
+                "Unity에서 API로 생성 · API 크레딧",
                 true,
                 EditorStyles.foldout
             );
@@ -153,7 +161,7 @@ namespace A305.EditorTools.Tripo
         private void DrawApiGeneration()
         {
             EditorGUILayout.HelpBox(
-                "아래 기능은 Studio 월간 잔액과 별도인 API 크레딧을 사용합니다. Pro+DCC Bridge 작업에는 사용하지 않습니다.",
+                "Unity에 이미지를 넣고 직접 생성하는 경로입니다. Studio 월간 크레딧과 별도인 API 잔액을 사용하며, 지급받은 API 보너스도 사용할 수 있습니다. 생성 전에 API 잔액과 작업 비용을 확인하세요.",
                 MessageType.Warning
             );
             EditorGUILayout.LabelField("4뷰 이미지 → 캐릭터 프리팹", EditorStyles.boldLabel);
