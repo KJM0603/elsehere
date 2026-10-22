@@ -242,6 +242,19 @@ namespace A305.EditorTools.Tripo
                         + " · 서버 요금표 기준 과금",
                     EditorStyles.wordWrappedLabel
                 );
+                TripoCreditEstimate estimate = TripoCreditEstimate.ForNewAsset(
+                    GenerationModels[generationModelIndex],
+                    autoRig
+                );
+                EditorGUILayout.HelpBox(DescribeEstimate(estimate), MessageType.Info);
+                EditorGUILayout.LabelField(
+                    "표준 텍스처·삼각형 메시, 단일/4뷰 같은 요금입니다. "
+                        + TripoCreditEstimate.PricingDate
+                        + " 공식 요금표 기준 추정이며 실제 청구와 다를 수 있습니다. 재생성·복구 비용은 별도입니다. API 잔액을 조회한 값이 아닙니다.",
+                    EditorStyles.wordWrappedMiniLabel
+                );
+                if (GUILayout.Button("P2 모델·요금 안내"))
+                    Application.OpenURL("https://developers.tripo3d.ai/en/models/p2");
                 if (GUILayout.Button("API 요금표 · Pro 구독과 별도"))
                     Application.OpenURL("https://developers.tripo3d.ai/en/pricing");
                 if (GUILayout.Button("새 에셋 생성…"))
@@ -250,6 +263,15 @@ namespace A305.EditorTools.Tripo
             DrawJob();
             if (!string.IsNullOrEmpty(message))
                 EditorGUILayout.HelpBox(message, MessageType.Info);
+        }
+
+        private static string DescribeEstimate(TripoCreditEstimate estimate)
+        {
+            string processing =
+                estimate.Rigging > 0
+                    ? $"자동 리깅 {estimate.Rigging} (검사 무료·FBX 포함)"
+                    : $"FBX 변환 {estimate.Conversion} (PNG 텍스처)";
+            return $"새 생성 1회 예상: {estimate.Total} API 크레딧\n생성 {estimate.Generation} + {processing}";
         }
 
         private void DrawImage(int index, float width)
@@ -453,6 +475,10 @@ namespace A305.EditorTools.Tripo
                     created.imagePaths = new[] { paths[0] };
                     created.imageTokens = new string[1];
                 }
+                TripoCreditEstimate estimate = TripoCreditEstimate.ForNewAsset(
+                    created.model,
+                    created.autoRig
+                );
                 if (
                     !EditorUtility.DisplayDialog(
                         "Tripo 생성 시작",
@@ -463,6 +489,11 @@ namespace A305.EditorTools.Tripo
                                     ? "자동 리깅을 추가합니다."
                                     : "리깅 없이 FBX 초안을 받습니다."
                             )
+                            + "\n\n모델: "
+                            + created.model
+                            + "\n"
+                            + DescribeEstimate(estimate)
+                            + "\n예상액은 요금표 기준이며 API 잔액 조회값이 아닙니다."
                             + "\n\nStudio Pro 크레딧과 별도인 API 크레딧이 사용됩니다. 생성 전 API 요금표와 API 잔액을 확인하세요. 이전 원격 작업은 취소되지 않습니다.",
                         "생성 시작",
                         "돌아가기"

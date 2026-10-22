@@ -47,6 +47,7 @@ namespace A305.Tripo.Tests
             );
             StringAssert.Contains("\"input\":\"token\"", api.GenerationJson);
             StringAssert.Contains("\"format\":\"FBX\"", api.ConversionJson);
+            StringAssert.Contains("\"texture_format\":\"PNG\"", api.ConversionJson);
             Assert.That(api.Downloaded, Is.True);
             job.stage = TripoStage.Converting;
             await pipeline.AdvanceAsync(job, CancellationToken.None);
