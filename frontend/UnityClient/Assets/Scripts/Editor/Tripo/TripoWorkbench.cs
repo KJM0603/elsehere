@@ -64,6 +64,10 @@ namespace A305.EditorTools.Tripo
                                 )
                             );
                     }
+                    if (record.commonBody == null)
+                        report.ManualChecks.Add(
+                            "공통 기준 모델이 없어 체형·공통 골격 호환성은 검사하지 않았습니다."
+                        );
                     if (record.commonBody != null && record.kind == TripoAssetKind.Character)
                         Merge(
                             report,

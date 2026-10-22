@@ -73,7 +73,10 @@ namespace A305.EditorTools.Tripo
                             record = TripoWorkbenchAssets.CreateRecord(
                                 modelToOpen,
                                 generationKind,
-                                generationKind == TripoAssetKind.Accessory
+                                (
+                                    generationKind == TripoAssetKind.Accessory
+                                    || generationKind == TripoAssetKind.Hair
+                                )
                                     ? TripoAttachmentKind.Rigid
                                     : TripoAttachmentKind.Skinned
                             );
@@ -651,6 +654,12 @@ namespace A305.EditorTools.Tripo
 
         private void ResetPreview()
         {
+            StopSpeech();
+            faceSweep = false;
+            useFaceClip = false;
+            releaseStarted = -1d;
+            articulation = 0f;
+            speechReport = string.Empty;
             modelPreview?.Dispose();
             modelPreview = null;
             previewFingerprint = null;

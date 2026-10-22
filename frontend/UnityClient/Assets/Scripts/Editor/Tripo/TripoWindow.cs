@@ -95,7 +95,11 @@ namespace A305.EditorTools.Tripo
         private void OnPlayModeChanged(PlayModeStateChange state)
         {
             if (state == PlayModeStateChange.ExitingEditMode)
+            {
                 Stop();
+                ResetPreview();
+                blenderCancellation?.Cancel();
+            }
         }
 
         private void DrawGeneration()
@@ -417,10 +421,14 @@ namespace A305.EditorTools.Tripo
                     {
                         GameObject prefab = TripoModelImporter.Import(job);
                         job.stage = TripoStage.Completed;
+                        ResetPreview();
                         record = TripoWorkbenchAssets.CreateRecord(
                             AssetDatabase.LoadAssetAtPath<GameObject>(job.modelAssetPath),
                             job.kind,
-                            job.kind == TripoAssetKind.Accessory
+                            (
+                                job.kind == TripoAssetKind.Accessory
+                                || job.kind == TripoAssetKind.Hair
+                            )
                                 ? TripoAttachmentKind.Rigid
                                 : TripoAttachmentKind.Skinned
                         );

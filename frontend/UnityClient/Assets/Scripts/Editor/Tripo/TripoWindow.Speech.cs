@@ -220,7 +220,8 @@ namespace A305.EditorTools.Tripo
                 record == null ? null : record.profile
             );
             bool faceReady =
-                modelPreview != null
+                record != null
+                && modelPreview != null
                 && TripoFaceBindings.Validate(modelPreview.Model, record.faceBindings).Count == 0;
             bool complete =
                 faceReady
