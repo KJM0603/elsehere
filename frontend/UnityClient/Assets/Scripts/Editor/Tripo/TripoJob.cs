@@ -1,0 +1,91 @@
+using System;
+
+namespace A305.EditorTools.Tripo
+{
+    public enum TripoStage
+    {
+        Uploading,
+        Generating,
+        CheckingRig,
+        Rigging,
+        Downloading,
+        ReadyToImport,
+        Completed,
+        Failed,
+    }
+
+    [Serializable]
+    public sealed class TripoJob
+    {
+        public float heightMeters = 1.7f;
+        public string modelAssetPath;
+        public bool modelConfigured;
+
+        public static TripoJob Create(string name, TripoImages images, int faces, float height)
+        {
+            if (
+                string.IsNullOrWhiteSpace(name)
+                || !System.Text.RegularExpressions.Regex.IsMatch(
+                    name,
+                    "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+                )
+            )
+                throw new ArgumentException(
+                    "이름은 영문자로 시작하는 영문·숫자·밑줄 32자 이내로 입력하세요."
+                );
+            if (faces < 500 || faces > 50000)
+                throw new ArgumentException("면 수는 500~50000 범위로 입력하세요.");
+            if (float.IsNaN(height) || float.IsInfinity(height) || height < 0.1f || height > 10f)
+                throw new ArgumentException("높이는 0.1~10m 범위로 입력하세요.");
+            images.Validate();
+            string id = Guid.NewGuid().ToString("N");
+            string assetId = name + "_" + id.Substring(0, 8);
+            return new TripoJob
+            {
+                assetName = name,
+                imagePaths = images.GetOrderedPaths(),
+                faceLimit = faces,
+                heightMeters = height,
+                modelPath = "UserSettings/Tripo/Downloads/" + id + ".fbx",
+                modelAssetPath = "Assets/Art/Characters/Tripo/" + assetId + "/Source.fbx",
+                prefabPath = "Assets/Prefabs/Characters/Tripo/" + assetId + ".prefab",
+            };
+        }
+
+        public string assetName;
+        public string[] imagePaths;
+        public string[] imageTokens = new string[4];
+        public string model = "v3.1-20260211";
+        public int faceLimit = 15000;
+        public TripoStage stage;
+        public string generationTaskId;
+        public string rigCheckTaskId;
+        public string rigTaskId;
+        public bool submissionUncertain;
+        public string modelPath;
+        public string prefabPath;
+        public float generationCredits;
+        public float rigCredits;
+    }
+
+    [Serializable]
+    public sealed class TripoTask
+    {
+        public string task_id;
+        public string status;
+        public int progress;
+        public int error_code;
+        public string error_message;
+        public float credits_consumed;
+        public TripoOutput output;
+    }
+
+    [Serializable]
+    public sealed class TripoOutput
+    {
+        public string model_url;
+        public string rendered_image_url;
+        public bool riggable;
+        public string rig_type;
+    }
+}
