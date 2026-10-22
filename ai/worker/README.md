@@ -19,7 +19,7 @@ AI_WORKER_TOKEN=<Spring과 같은 값> .venv/Scripts/python -m uvicorn app.main:
 | 환경 변수 | 기본값 | 뜻 |
 |---|---|---|
 | `AI_WORKER_TOKEN` | (필수) | Spring과 공유하는 내부 토큰. 모든 요청의 `X-Internal-Token` |
-| `LLM_PROFILE` | `groq` | 모델 구성 이름 ([`llm_profiles.json`](llm_profiles.json): `groq`, `gms-high`(GPT-5.4), `gms-low`(GPT-4o-mini)). 역할별 모델·공급자 주소·키 이름·대체 모델이 한 번에 바뀜 |
+| `LLM_PROFILE` | `gms-luna` | 모델 구성 이름 ([`llm_profiles.json`](llm_profiles.json): `gms-luna`(GPT-6 Luna), `gms-sol`(GPT-6.1 SOL), `groq`). 기본값은 json의 `default_profile`. 역할별 모델·공급자 주소·키 이름·대체 모델이 한 번에 바뀜 |
 | `GROQ_API_KEY` / `GMS_KEY` | (구성에 따라 필수) | 공급자 키 (이름은 json의 `key_env`). 개발할 때는 저장소 루트 `.env`에서 읽음. GMS 구성도 음성 인식은 Groq라 둘 다 필요 |
 | `LLM_API_KEY`, `LLM_BASE_URL` | (구성 값) | 구성의 기본 공급자 키·주소를 덮어쓰기 (예전 방식 호환) |
 | `MODEL_NPC` `MODEL_INTENT` `MODEL_GUARD` `MODEL_TRANSLATE` `MODEL_HINT` `MODEL_FEEDBACK` `MODEL_MEMORY` `MODEL_STT` | (구성 값) | 역할 하나만 모델 바꾸기 (그 역할의 공급자 그대로) |
@@ -45,16 +45,17 @@ AI_WORKER_TOKEN=<Spring과 같은 값> .venv/Scripts/python -m uvicorn app.main:
 - 모든 응답(스트림은 마지막 `done`)에 `usage`: 단계·실제로 쓴 모델·입출력 토큰·시간·대체 여부. Spring은 이걸로 크레딧을 차감합니다.
   단가는 `llm_profiles.json`의 `prices_per_1m_tokens_usd` (프로토타입 `cost_report.py`가 같은 표로 턴·세션당 비용을 계산).
 
-### GMS로 바꾸기
+### 구성 바꾸기
 
 ```bash
-# .env에 GMS_KEY=... 를 넣고 (GMS 주소·모델 이름이 llm_profiles.json과 같은지 확인)
-LLM_PROFILE=gms-low AI_WORKER_TOKEN=<값> .venv/Scripts/python -m uvicorn app.main:app --port 8020
-curl -s localhost:8020/health        # "profile": "gms-low", "models": {...}
+# 기본은 gms-luna (.env에 GMS_KEY, 음성 인식용 GROQ_API_KEY). 다른 구성은 LLM_PROFILE로
+LLM_PROFILE=gms-sol AI_WORKER_TOKEN=<값> .venv/Scripts/python -m uvicorn app.main:app --port 8020
+curl -s localhost:8020/health        # "profile": "gms-sol", "models": {...}
 ```
 
-GPT-5 계열 요청 칸(`max_completion_tokens`, temperature 없음, `reasoning_effort`)은 json의 `model_params`로 정해져 코드 수정 없이 바뀝니다.
-어느 구성을 쓸지는 프로토타입 회귀 테스트(`python tests/replay.py --profile gms-low --npc`)로 통과율·지연·비용을 재고 정합니다.
+GMS 키는 팀 공용 크레딧입니다. json에 없는 모델(예전 `gms-high`의 GPT-5.4, `gms-low`의 GPT-4o-mini 등)은 쓰지 않고, `gms-sol`은 `gms-luna`보다 크레딧이 약 20배 드니 꼭 필요할 때만 씁니다.
+GPT-5·GPT-6 계열 요청 칸(`max_completion_tokens`, temperature 없음, `reasoning_effort`)은 json의 `model_params`로 정해져 코드 수정 없이 바뀝니다.
+어느 구성을 쓸지는 프로토타입 회귀 테스트(`python tests/replay.py --profile gms-luna --npc`)로 통과율·지연·비용을 재고 정합니다.
 - 오류는 `{"error": {"code", "message"}}`: `invalid_request` 400, `unauthorized` 401, `provider_limit` 429, `provider_unavailable` 503, `tts_unavailable` 503.
   판정·대화 종료는 일부가 실패해도 200으로 이어 갑니다 (의도 → `unclear`, 무례 → `false`, 기억 카드 → `null` + `errors`).
 - 추적: `X-Request-Id`(없으면 만들어 응답 헤더로 돌려줌), `X-User-Id`, `X-Conv-Id`를 요청마다 로그 한 줄(JSON)로 남깁니다.

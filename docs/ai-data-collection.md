@@ -127,7 +127,7 @@ Unity 녹음 ──(WAV + 메타)──▶ Spring ──▶ AI 워커 POST /v1/s
 - 녹음: `consent_voice`가 켜진 사용자만, `recordings/{yyyyMMdd}/{user}/{utt_id}.wav` 같은 경로에 저장하고 DB에는 경로만.
 - 기록: 3절의 네 종류(`start`/`stt`/`turn`/`end`)를 7절 필드가 다 나오게 저장합니다. 테이블 구조는 자유입니다. (예: 대화 테이블 + 턴 테이블 + 녹음 테이블. 또는 기록 종류·시각·JSON 칸 하나짜리 로그 테이블)
 - AI 워커 응답의 `usage`(단계·실제 쓴 모델·토큰·시간·대체 여부)는 **가공하지 말고 JSON 그대로** 저장합니다. 어떤 모델이 판정했는지 알아야 결과를 해석할 수 있습니다 (하루 한도로 대체 모델이 판정한 줄이 실제로 있었음).
-- AI 워커 `/health`의 `profile`(예: `groq`, `gms-low`)을 기록마다 `profile`로 남깁니다.
+- AI 워커 `/health`의 `profile`(예: `gms-luna`, `groq`)을 기록마다 `profile`로 남깁니다.
 
 **STT 인식 결과가 비어도 기록한다.** 무음 녹음, 프롬프트 되풀이로 거른 결과(`text: ""`), 오류(`provider_limit` 등)도 `stt` 기록으로 남깁니다. 빈 결과가 언제 나오는지가 평가 대상입니다.
 
