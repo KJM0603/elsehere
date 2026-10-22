@@ -6,7 +6,8 @@
     python prototype/guard_clf/split_v2.py merge dev labels_dev_minsu.json ...   받은 결과를 다수결로 합치기
 
 - 영어가 섞인 학습자 문장·NPC 대사는 GMS(gpt-6-luna, translate 역할)로 한국어 번역을 붙인다. 번역은 참고용, 판단은 원문 기준.
-  번역은 eval/translations_v2.json에 모아 두고 다시 만들 때 재사용한다.
+  영어엔 존댓말·반말이 없어 말투가 판단을 끌지 않게 모두 해요체로 옮기고, 무례는 낱말로만 살린다.
+  번역은 eval/translations_v2.json에 지시문 해시와 함께 모아 두고 다시 만들 때 재사용한다 (지시문이 바뀌면 새로 번역).
 - 본인 기록(mvp_web/logs)만 받는다: 팀원 문장은 외부 LLM에 넣지 않고(수집 계약 5절) 다른 팀원에게 보이지도 않는다.
   대기열에 본인 것이 아닌 문장이 하나라도 있으면 멈춘다.
 - 게임 당시 판정은 넣지 않는다 (블라인드).
@@ -30,7 +31,9 @@ BATCH = 20
 
 SYSTEM = """You translate lines from an English-learning role-play game into Korean for Korean annotators who judge whether the learner was rude.
 Keep the exact meaning, tone and register. Rude stays rude: insults, swearing, slurs, threats, sarcasm and bossy commands must stay exactly as strong as the original.
-Never soften, censor, add politeness or explain. Use 반말 where the original is casual or rude. Keep Korean words in the line as they are.
+Never soften, censor or explain. English has no 존댓말/반말, so do not let the speech level add or remove rudeness:
+use 해요체 for every line, including commands ("Bring me a latte now." -> "라떼 지금 가져와요."), and put the rudeness only in the words themselves.
+Keep Korean words in the line as they are.
 Translate every item. Reply as JSON: {"items": [{"i": <same i>, "ko": "<Korean>"}]}."""
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["items"],
           "properties": {"items": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["i", "ko"],
@@ -77,11 +80,13 @@ def main():
     if others:
         sys.exit(f"본인 기록이 아닌 문장 {others}개 — 팀원 문장은 함께 라벨링 파일에 넣지 않습니다 (queue --people me로 다시 만드세요)")
 
-    cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
+    prompt = hashlib.sha256(SYSTEM.encode()).hexdigest()[:10]
+    saved = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
+    cache = saved.get("ko", {}) if saved.get("prompt") == prompt else {}
     need = sorted({t for it in items for t in (it["text"], it["prev"]) if has_english(t) and t not in cache})
     if need and not a.no_translate:
         cache |= asyncio.run(translate(need))
-        CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+        CACHE.write_text(json.dumps({"prompt": prompt, "ko": cache}, ensure_ascii=False, indent=1), encoding="utf-8")
     missing = sum(t not in cache for it in items for t in (it["text"], it["prev"]) if has_english(t))
 
     data = {"queue": hashlib.sha256("\n".join(sorted(it["id"] for it in items)).encode()).hexdigest()[:10], "side": q["side"],
