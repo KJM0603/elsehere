@@ -161,6 +161,8 @@ namespace A305.EditorTools.Tripo
             );
             if (EditorGUI.EndChangeCheck())
                 SaveRecord();
+            if (GUILayout.Button("Scene에서 자동 자세 핸들 조작"))
+                RunEditorAction(() => TripoPoseStage.Open(record));
             if (GUILayout.Button("FBX Inspector에서 본 매핑 설정"))
                 Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(record.ModelPath);
             EditorGUILayout.HelpBox(
@@ -588,6 +590,16 @@ namespace A305.EditorTools.Tripo
                         blink
                     )
                 );
+                if (StageUtility.GetCurrentStage() is TripoPoseStage poseStage)
+                    poseStage.ApplyFace(
+                        record,
+                        TripoFacePreview.Mix(
+                            TripoFacePreview.Emotions[emotionIndex],
+                            TripoFacePreview.Visemes[visemeIndex],
+                            articulation,
+                            blink
+                        )
+                    );
                 modelPreview.Draw(
                     GUILayoutUtility.GetRect(300f, 320f, GUILayout.ExpandWidth(true))
                 );

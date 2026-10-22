@@ -8,6 +8,50 @@ namespace A305.Tripo.Tests
     public class TripoRigControlsTests
     {
         [Test]
+        public void PoseSession_MovingHandleMovesTip_AndDisposeRestoresRestPose()
+        {
+            var owner = new GameObject("Character");
+            var upper = new GameObject("Upper").transform;
+            upper.SetParent(owner.transform, false);
+            var lower = new GameObject("Lower").transform;
+            lower.SetParent(upper, false);
+            lower.localPosition = Vector3.right;
+            var hand = new GameObject("Hand").transform;
+            hand.SetParent(lower, false);
+            hand.localPosition = Vector3.right;
+            var animator = owner.AddComponent<Animator>();
+            Avatar avatar = AvatarBuilder.BuildGenericAvatar(owner, "");
+            animator.avatar = avatar;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            var rig = new GameObject("Controls");
+            rig.transform.SetParent(owner.transform, false);
+            var builder = owner.AddComponent<RigBuilder>();
+            builder.layers.Add(new RigLayer(rig.AddComponent<Rig>()));
+            var control = TripoRigControls
+                .AddLimb(rig, "Hand", upper, lower, hand)
+                .GetComponent<TwoBoneIKConstraint>();
+            Vector3 rest = hand.position;
+            try
+            {
+                using (var session = new TripoPoseSession(builder))
+                {
+                    control.data.target.position = new Vector3(1f, 1f, 0f);
+                    session.Evaluate();
+                    Assert.That(
+                        Vector3.Distance(hand.position, control.data.target.position),
+                        Is.LessThan(0.02f)
+                    );
+                }
+                Assert.That(Vector3.Distance(hand.position, rest), Is.LessThan(0.0001f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(owner);
+                Object.DestroyImmediate(avatar);
+            }
+        }
+
+        [Test]
         public void AddLimb_CreatesReadyHandlesWithoutMovingBones_AndPreservesEditedTarget()
         {
             var owner = new GameObject("Character");
