@@ -6,6 +6,60 @@ namespace A305.Tripo.Tests
 {
     public class TripoAssetAuditTests
     {
+        [TestCase(PrimitiveType.Quad, true)]
+        [TestCase(PrimitiveType.Cube, false)]
+        public void Inspect_OpenBoundaryIsManualReviewAndCoincidentUvSeamsAreNotHoles(
+            PrimitiveType primitive,
+            bool hasBoundary
+        )
+        {
+            var model = GameObject.CreatePrimitive(primitive);
+            var profile = ScriptableObject.CreateInstance<TripoValidationProfile>();
+            try
+            {
+                var report = TripoAssetAudit.Inspect(
+                    model,
+                    TripoAssetKind.Accessory,
+                    TripoAttachmentKind.Rigid,
+                    profile
+                );
+                Assert.That(report.Passed, Is.True);
+                Assert.That(
+                    report.ManualChecks.Exists(item => item.Contains("열린 경계")),
+                    Is.EqualTo(hasBoundary)
+                );
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
+        [Test]
+        public void Inspect_MissingMaterial_BlocksApproval()
+        {
+            var model = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var profile = ScriptableObject.CreateInstance<TripoValidationProfile>();
+            try
+            {
+                model.GetComponent<MeshRenderer>().sharedMaterial = null;
+                var report = TripoAssetAudit.Inspect(
+                    model,
+                    TripoAssetKind.Accessory,
+                    TripoAttachmentKind.Rigid,
+                    profile
+                );
+                Assert.That(report.Passed, Is.False);
+                Assert.That(report.Errors, Has.Some.Contains("재질"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
         [Test]
         public void Inspect_ClothingDeclaredSkinnedButWithoutSkin_RequiresWeightPreparation()
         {
