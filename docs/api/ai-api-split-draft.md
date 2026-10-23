@@ -5,6 +5,7 @@ AI 워커의 API를 **음성 인식(STT)·무례 판정**과 **대화 AI**로 �
 
 - 표시: **[현행]** 지금 코드와 같음 · **[변경]** 지금 있는 것을 바꿈 · **[신설]** 새로 만듦 · **[조정]** 팀원과 정해야 함
 - 바뀌지 않는 원칙: 워커는 상태를 저장하지 않고, AI가 돌려주는 의도·판정은 제안이며, Unity는 워커를 직접 부르지 않습니다(모든 호출은 Spring을 거침).
+- 맞춰 본 문서: [MVP API 명세](mvp-api.md)(오류 코드 1.5절, CONV-02·03), [ERD](../erd.dbml)(`turns`·`ai_requests`·`user_consents`), [`ai/feedback` 계약 0.3.0](../../ai/feedback/schemas/feedback.input.schema.json), [AI API 명세](ai-worker.md). 백엔드의 대화·AI 호출 코드와 Unity의 녹음 코드는 아직 없어 코드와는 대조하지 못했습니다. 어긋난 곳은 6절에 모았습니다.
 
 ## 0. 담당 구분
 
@@ -29,7 +30,7 @@ AI 워커의 API를 **음성 인식(STT)·무례 판정**과 **대화 AI**로 �
 | ① 인식 결과 | STT `text` → Spring(전사 확인) → 판정·대답의 `text` | STT `text`에는 **한글이 섞일 수 있습니다**(1.2절). B는 한글이 섞인 입력을 받는다고 가정합니다 |
 | ② 행동 묘사 지우기 | 판정·무례 판정 모두 `*...*`를 지운 말을 씀 | 같은 함수(`prompts.strip_actions`)를 씁니다. 바꿀 때는 양쪽 합의 |
 | ③ 번역 카드 | 무례 판정 결과 → 번역 카드를 보여 줄지 | `show = english 있음 && guard.abusive === false`. 계산 위치는 2.2절 [조정] |
-| ④ 무례 기록 | 무례 판정 결과 → `history[].rude` → `/v1/memory`, 피드백 | `abusive: true`인 줄만 `rude: true` (`null`은 `false`) [현행] |
+| ④ 무례 기록 | 무례 판정 결과 → `history[].rude` → `/v1/memory` | `abusive: true`인 줄만 `rude: true` (`null`은 `false`) [현행]. 다음 요청에서 `history`를 다시 만들려면 Spring이 턴마다 판정 결과를 저장해야 합니다(6절 ①). 피드백(`ai/feedback` 0.3.0)에는 무례 칸이 없고 발화 상태 `text_status`(`final`·`blocked` 등)만 있습니다(6절 ④) |
 
 ## 0.1 한 턴의 흐름 (구분 뒤)
 
@@ -54,13 +55,18 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 |---|---|---|
 | CONV-02 음성 인식 (`purpose: TURN`) | `POST /v1/stt` | `sttRawText` ← `text`, `durationMs` ← `audio_s`×1000. `text: ""`이면 `STT_NO_SPEECH`(422) |
 | CONV-02 음성 인식 (`purpose: TUTORIAL`) | `POST /v1/stt` | 같음. `scene_words`에 대본 대사의 단어를 넣으면 철자가 맞춰집니다 [조정] |
-| CONV-02 녹음 형식·최대 길이 (백엔드 `[미정]`) | `/v1/stt`의 `file` | 3MB 이하, `webm`·`ogg`·`mp4`·`wav`·`mpeg`. 녹음 규칙은 1.1절 |
-| CONV-03 발화 전송 — 무례 | `POST /v1/guard` [신설] | 백엔드 명세에 무례 칸이 없습니다. 무례 누적·제재 규칙과 저장 칸을 정해야 합니다 [조정] |
-| 1.5 오류 응답 | 워커 오류 코드 | `provider_limit` → `AI_RATE_LIMITED`, `provider_unavailable` → `AI_TEMPORARILY_UNAVAILABLE` [현행] |
+| CONV-02 녹음 형식·최대 길이 (백엔드 `[미정]`) | `/v1/stt`의 `file` | 3MB 이하, `webm`·`ogg`·`mp4`·`wav`·`mpeg`. Unity는 16kHz 모노 WAV를 제안합니다(1.1절) |
+| 1.5 `AUDIO_TOO_LARGE`(413) | `/v1/stt` 413 `audio_too_large` [변경] | 지금 워커는 400 `invalid_request` |
+| 1.5 `AUDIO_FORMAT_UNSUPPORTED`(415) | `/v1/stt` 415 `audio_format_unsupported` [변경] | 지금 워커는 모르는 형식을 막지 않고 webm으로 보고 보냄 |
+| 1.5 `STT_NO_SPEECH`(422) | `/v1/stt` 200 `text: ""` | [현행] |
+| CONV-03 발화 전송 — 무례 | `POST /v1/guard` [신설] | 백엔드 명세에 무례 칸이 없습니다. 무례 누적·제재 규칙과 저장 칸을 정해야 합니다(6절 ①) [조정] |
+| 1.5 `AI_RESTRICTED`(403, 운영·안전상 AI 제한) | (Spring 규칙) | 무례 누적으로 제재할 때 이 코드를 쓰자고 제안합니다 [조정] |
+| 1.5 그 밖의 오류 | 워커 오류 코드 | `provider_limit` → `AI_RATE_LIMITED`, `provider_unavailable` → `AI_TEMPORARILY_UNAVAILABLE` [현행]. 무례 판정 실패는 오류가 아니라 200 안의 `abusive: null`이므로 턴을 실패시키지 않습니다 |
+| `ai_requests` 기록 (ERD) | `usage[]` | STT는 `kind: STT`, 무례 판정은 `kind`를 정해야 합니다(6절 ②). STT 사용량은 토큰이 아니라 `audio_s`입니다(6절 ③) |
 
 ## 1. A 영역 — 음성 인식
 
-### 1.1 `POST /v1/stt` (multipart) [현행]
+### 1.1 `POST /v1/stt` (multipart) [현행, 오류 코드 두 개만 변경]
 
 | 칸 | 내용 |
 |---|---|
@@ -78,14 +84,19 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 |---|---|---|
 | 정상 | 200, `text`에 인식 결과 | 전사 확인 화면에 보여 줌 |
 | 무음 (모델이 프롬프트를 되풀이) | 200, `text: ""` | `STT_NO_SPEECH`, "다시 녹음" 안내 |
-| 녹음이 비었거나 3MB 초과, `scene_words` 형식 오류 | 400 `invalid_request` | 호출 코드 오류 |
-| 공급자 한도·장애 | 429 `provider_limit` / 503 `provider_unavailable` | 재시도 안내. **대체 모델이 없어 바로 실패합니다** |
+| 녹음이 3MB 초과 | 413 `audio_too_large` [변경] (지금 400 `invalid_request`) | `AUDIO_TOO_LARGE` |
+| 녹음 형식이 위 목록에 없음 | 415 `audio_format_unsupported` [변경] (지금은 막지 않음) | `AUDIO_FORMAT_UNSUPPORTED` |
+| 녹음이 비었거나 `scene_words` 형식 오류 | 400 `invalid_request` | 호출 코드 오류 (`VALIDATION_FAILED`) |
+| 공급자 한도·장애 | 429 `provider_limit` / 503 `provider_unavailable` | `AI_RATE_LIMITED` / `AI_TEMPORARILY_UNAVAILABLE`. **대체 모델이 없어 바로 실패합니다** |
 
-**녹음 규칙 (Unity 쪽)** [조정] — 웹 프로토타입에서 쓰던 규칙입니다. 자동 발화 끝 감지는 하지 않습니다.
+Spring이 크기·형식을 먼저 걸러도 되지만, 워커도 같은 코드를 돌려줘 두 곳의 기준이 어긋나지 않게 합니다.
+
+**녹음 규칙 (Unity 쪽)** [조정] — 웹 프로토타입에서 쓰던 규칙입니다. Unity에는 아직 녹음 코드가 없습니다. 자동 발화 끝 감지는 하지 않습니다.
 
 - 시작·끝은 사용자가 버튼으로 정합니다. 최대 15초, 무음이 3초 넘게 이어지면 자동으로 끝냅니다.
 - 보내기 전에 앞뒤 무음을 자르고, 말이 없는 녹음은 STT를 부르지 않습니다.
 - NPC 말이 끝난 뒤에만 듣습니다(말 끊기는 MVP 이후).
+- 형식은 **16kHz 모노 16비트 WAV**를 제안합니다. 15초에 약 0.5MB입니다. 흔한 장치 표본율(44.1kHz)에 스테레오로 저장하면 15초에 약 2.6MB라 3MB 상한에 거의 닿습니다. Whisper는 어차피 16kHz로 바꿔 씁니다.
 
 ### 1.2 인식 결과의 성질 (B 영역과 Spring이 알아야 할 것)
 
@@ -98,7 +109,7 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 지금은 외부 API(Groq `whisper-large-v3-turbo`)입니다. 직접 학습한 모델이 미리 정한 관문(영어 WER·메뉴·수량·부정어 오류·번역 둔갑 건수·지연 p95가 모두 API 이하)을 넘으면 바꿉니다.
 
 - **요청·응답 형식은 바뀌지 않습니다.** 바뀌는 것은 `usage[].model`과 `/health`의 `models.stt`뿐입니다. Spring 코드는 고칠 것이 없습니다.
-- 로컬 모델이면 음성이 외부로 나가지 않습니다. 동의 화면 문구(외부 음성 인식 서비스로 전송)는 그때 바꿉니다.
+- 로컬 모델이면 음성이 외부로 나가지 않습니다. 동의 화면 문구(외부 음성 인식 서비스로 전송, ERD `user_consents`의 `VOICE`)는 그때 바꿉니다.
 - 채택 여부는 **배포 서버 사양**에 달려 있습니다. CPU만이면 4코어 이상에서 발화당 약 3초(지금 API 약 0.4초), GPU가 있으면 0.2초 안팎입니다(학습 서버 H200 기준이라 배포 GPU에서 다시 잼). 인프라 담당에게 EC2의 CPU 코어 수·GPU 유무를 확인해야 합니다.
 - CPU가 부족하면 후보로 **대화가 끝난 뒤 피드백용 재인식**이 있습니다(실시간은 API, 직접 학습한 모델은 종료 후). 이 경우 `/v1/stt`에 `purpose`(`realtime`·`review`)를 두거나 별도 주소를 둡니다. 녹음을 대화 끝까지 보관해야 하므로 음성 보관 동의(백엔드 `[미정]`)와 함께 정합니다.
 
@@ -184,7 +195,7 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 - 판정은 **말 자체**만 봅니다(라벨 가이드 v1.1). 누가 먼저 잘못했는지는 보지 않습니다.
 - 이진 판정이라 위협·성희롱 같은 **세부 유형은 구분하지 않습니다.**
 - **정당방위:** NPC가 먼저 학습자에게 피해를 준 장면(커피를 쏟고 돈으로 넘어가려 함 등)의 맞대응은 무례로 판정될 수 있습니다. 장면 상태는 Spring이 정확히 알므로, 그런 장면에서는 Spring 규칙이 무례를 세지 않고 NPC가 사과하게 합니다 [조정: 기획·Spring].
-- 몇 번에 어떻게 제재할지(경고·대화 종료 등)는 Spring 규칙입니다. 백엔드 명세에 아직 없습니다 [조정].
+- 몇 번에 어떻게 제재할지(경고·대화 종료 등)는 Spring 규칙입니다. 백엔드 명세에 아직 없습니다. AI 사용을 막는 제재라면 이미 있는 `AI_RESTRICTED`(403)를 쓰자고 제안합니다 [조정].
 - 영어 입력도 판정합니다(LLM). 로컬 판정기는 한글이 든 입력만 맡습니다.
 
 ## 3. B 영역 — 대화 AI (바뀌는 것만)
@@ -194,7 +205,8 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 | 엔드포인트 | 바뀌는 것 |
 |---|---|
 | `POST /v1/judge` | 의도·번역만 (2.2절의 전환 단계). 요청 형식은 그대로 |
-| `/v1/memory`, `/v1/feedback` | 없음. `history[].rude`는 `/v1/guard` 결과로 채움 (0절 ④) |
+| `/v1/memory` | 없음. `history[].rude`는 `/v1/guard` 결과로 채움 (0절 ④) |
+| `/v1/feedback` | 계약 변경 없음. 무례한 줄을 `text_status: blocked`로 보내 평가에서 뺄지 정해야 함 (6절 ④) |
 | 나머지 | 없음 |
 
 ## 4. 공통 (함께 관리)
@@ -211,9 +223,24 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 | 1 | 판정을 엔드포인트로 나눌지 (`/v1/guard` 신설 vs `/v1/judge` 안에 유지) | B 담당·Spring | 나눔. 담당 경계가 코드·MR·장애 원인까지 갈라짐 |
 | 2 | 전환 방법 (2.2절) | Spring | Spring MR과 워커 2단계 MR을 같이 병합 (판정 LLM 두 번 부르기 방지) |
 | 3 | `translation.show` 계산 위치 | B 담당·Spring | Spring (무례 판정과 번역이 다른 엔드포인트가 되므로) |
-| 4 | 무례 누적·제재 규칙과 저장 칸 (`turns`에 `abusive`·`guard_error_code`·`guard_source`·`guard_score`) | Spring·기획 | 백엔드 명세에 추가. `null`은 누적에서 뺌 |
+| 4 | 무례 누적·제재 규칙과 저장 칸 | Spring·기획 | 6절 ①. `null`은 누적에서 빼고, 제재는 `AI_RESTRICTED` |
 | 5 | 정당방위 장면 표시 | 기획·Spring | 장면 데이터에 "NPC 잘못" 표시 → 그 장면은 무례 누적 안 함 |
 | 6 | 튜토리얼 STT의 `scene_words` | Unity·Spring | 대본 대사의 단어를 넘김 |
 | 7 | 배포 서버 CPU 코어 수·GPU 유무 | 인프라 | 로컬 STT 채택 여부가 이것으로 정해짐 (1.3절) |
 | 8 | 피드백용 재인식과 음성 보관 | Spring·`ai/feedback` | 실시간 로컬 STT가 어려울 때만. 음성 보관 동의와 함께 |
 | 9 | 코드 파일 분리 (`app/stt.py`·`app/guard.py`, 테스트 분리) | B 담당 | 1번이 정해지면 워커 MR 하나로 |
+| 10 | 한 턴의 AI 호출 기록 (`ai_requests`) | Spring | 6절 ② |
+| 11 | STT 사용량 단위 | Spring | 6절 ③ |
+| 12 | 무례한 줄의 피드백 처리 | `ai/feedback` 담당 | 6절 ④ |
+| 13 | 녹음 오류 코드·형식 | Unity·Spring | 1.1절. 워커가 413·415를 돌려주고, Unity는 16kHz 모노 WAV |
+
+## 6. 백엔드 명세·ERD·피드백 계약과 어긋난 곳
+
+| # | 어디 | 어긋남 | 제안 |
+|---|---|---|---|
+| ① | ERD `turns` | 무례 판정 결과도 번역(`english`)도 저장할 칸이 없습니다. 다음 요청의 `history[].rude`·`english`를 DB에서 다시 만들 수 없습니다 | `turns`에 `abusive`(null 허용)·`guard_error_code`·`guard_source`·`guard_score` 추가 (번역 칸은 B 영역과 함께). 무례 누적 수는 `conversations`에 둘지 Spring이 정함 |
+| ② | ERD `ai_requests` | `(request_id, kind)`가 유니크이고 `kind`는 `STT`·`LLM`·`TTS`·`FEEDBACK`뿐입니다. 한 턴에 판정(`LLM`)과 NPC 대답(`LLM`)을 같은 `request_id`로 넣으면 지금도 겹치고, 무례 판정을 따로 부르면 하나 더 겹칩니다 | `kind`를 엔드포인트 단위로 나누거나(`GUARD`·`JUDGE`·`NPC` 등), 한 턴의 LLM 호출을 한 행으로 합쳐 `usage[]`를 더해 넣음. 무례 판정은 로컬이 판정하면 토큰이 0이므로 행을 만들지 않아도 됨 |
+| ③ | ERD `ai_requests` | 토큰 칸만 있습니다. STT는 토큰이 아니라 음성 길이(`usage[].audio_s`)로 사용량을 알려 줍니다 | `audio_ms` 칸 추가, 또는 STT 차감 규칙(초당 토큰 환산)을 정함. 튜토리얼 STT 포함 여부(백엔드 `[미정]`)와 함께 |
+| ④ | `ai/feedback` 0.3.0 | 입력에 무례 칸이 없고, 발화 상태 `text_status`에 `blocked`가 있습니다 | 무례한 줄(`abusive: true`)을 `blocked`로 보내 평가·인용에서 뺄지, `final`로 보내 표현 교정을 받게 할지 피드백 담당과 정함. 판정 못 한 줄(`null`)은 `final` |
+| ⑤ | 백엔드 1.5 오류 코드 | `AUDIO_TOO_LARGE`(413)·`AUDIO_FORMAT_UNSUPPORTED`(415)가 있는데 워커는 400을 주거나 막지 않습니다 | 1.1절대로 워커가 413·415를 돌려줌 [변경] |
+| ⑥ | 백엔드 CONV-02 `[미정]` 녹음 형식·최대 길이 | Unity 녹음 코드가 아직 없어 형식이 정해지지 않았습니다 | 1.1절: 16kHz 모노 WAV, 최대 15초, 3MB 상한 |
