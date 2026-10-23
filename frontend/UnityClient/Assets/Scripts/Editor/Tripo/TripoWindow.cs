@@ -124,7 +124,7 @@ namespace A305.EditorTools.Tripo
                 MessageType.Info
             );
             EditorGUILayout.LabelField(
-                "1. 웹에서 같은 캐릭터의 정면·좌우·후면 이미지를 넣고 생성합니다. 리틀 멍 이름은 LittleMungBase를 권장합니다.",
+                "1. 웹에서 같은 캐릭터의 정면·좌우·후면 이미지를 넣고 생성합니다. LittleMung_Barista_01처럼 외형·역할을 구분해 이름을 붙이세요.",
                 EditorStyles.wordWrappedLabel
             );
             if (GUILayout.Button("Tripo Studio 열기 · Pro 계정 사용"))
@@ -142,7 +142,7 @@ namespace A305.EditorTools.Tripo
             if (GUILayout.Button("공식 Bridge 연결 안내"))
                 Application.OpenURL("https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity");
             EditorGUILayout.LabelField(
-                "3. Project의 Assets/TripoModels에서 받은 FBX를 상단 ‘가져온 모델’에 넣고 카테고리를 선택한 뒤 ‘작업 시작’을 누르세요. Blender 수정·표정·소켓·검증을 이어갑니다.",
+                "3. Project의 Assets/TripoModels에서 받은 FBX를 상단 ‘가져온 모델’에 넣고 카테고리를 선택한 뒤 ‘작업 시작’을 누르세요. 구조 검사 후 필요한 Blender 수정과 외형 검수를 진행합니다.",
                 EditorStyles.wordWrappedLabel
             );
             EditorGUILayout.HelpBox(
@@ -175,7 +175,7 @@ namespace A305.EditorTools.Tripo
             {
                 case TripoAssetKind.Character:
                     guide =
-                        "LittleMungBase 기준: 리틀 멍 얼굴·대두 비율, 중립 표정, 머리카락·장신구 없는 머리, 몸에 붙는 단색 기본복, 동일한 A/T 포즈를 준비하세요. 나체일 필요는 없습니다. 이 모델의 얼굴·골격을 공통으로 쓰고 헤어·복장만 교체합니다.";
+                        "MVP 권장: 리틀 멍 얼굴·대두 비율을 유지한 머리·복장 포함 완성형 캐릭터를 준비하세요. 모든 뷰의 외형과 중립 표정·A/T 포즈를 맞추고 팔과 몸을 떨어뜨립니다. 공통 몸체·교체 부품을 선택할 때만 머리카락 없는 단색 기본복의 LittleMungBase를 준비합니다. 완성형 생성도 얼굴·의상 결함 검수를 생략할 수 없습니다.";
                     break;
                 case TripoAssetKind.Hair:
                     guide =

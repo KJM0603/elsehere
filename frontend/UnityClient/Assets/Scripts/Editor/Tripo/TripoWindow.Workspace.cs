@@ -19,6 +19,14 @@ namespace A305.EditorTools.Tripo
             "부품·소켓",
             "검증·등록",
         };
+        private static readonly int[] BasicTabIndices = { 0, 1, 2, 5 };
+        private static readonly string[] BasicTabs =
+        {
+            "생성·가져오기",
+            "모델·골격",
+            "Blender 수정",
+            "검증·등록",
+        };
         private const string BlenderPreference = "A305.Tripo.BlenderExecutable";
 
         [SerializeField]
@@ -26,6 +34,9 @@ namespace A305.EditorTools.Tripo
 
         [SerializeField]
         private int selectedTab;
+
+        [SerializeField]
+        private bool showAdvancedTools;
 
         [SerializeField]
         private TripoAssetKind generationKind;
@@ -36,7 +47,6 @@ namespace A305.EditorTools.Tripo
         [SerializeField]
         private bool singleImage;
         private GameObject modelToOpen;
-        private TripoAuditReport auditReport;
         private bool blenderBusy;
         private CancellationTokenSource blenderCancellation;
         private string blenderExecutable;
@@ -138,7 +148,23 @@ namespace A305.EditorTools.Tripo
                         });
             }
             EndButtonRow();
-            selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, NavigationColumns);
+            showAdvancedTools = EditorGUILayout.ToggleLeft(
+                "고급 작업 표시 · 표정·립싱크 / 부품·소켓",
+                showAdvancedTools
+            );
+            if (showAdvancedTools)
+                selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, NavigationColumns);
+            else
+            {
+                int basicTab = Array.IndexOf(BasicTabIndices, selectedTab);
+                selectedTab = BasicTabIndices[
+                    GUILayout.SelectionGrid(Mathf.Max(0, basicTab), BasicTabs, NavigationColumns)
+                ];
+                EditorGUILayout.HelpBox(
+                    "MVP: 완성형 캐릭터를 가져와 구조 검사 → 필요한 Blender 수정 → 외형 검수 → 새 프리팹 등록을 진행하세요. 고급 화면을 숨겨도 기존 부품·표정 설정과 검사 조건은 유지됩니다.",
+                    MessageType.Info
+                );
+            }
             EditorGUILayout.Space();
             using (new EditorGUI.DisabledScope(blenderBusy))
             {
@@ -576,7 +602,7 @@ namespace A305.EditorTools.Tripo
                     false
                 );
             record.requireHumanoid = EditorGUILayout.Toggle(
-                FieldLabel("공통 Humanoid 필수"),
+                FieldLabel("Humanoid 준비 검사 필수"),
                 record.requireHumanoid
             );
             record.requireFace = EditorGUILayout.Toggle(
@@ -585,35 +611,38 @@ namespace A305.EditorTools.Tripo
             );
             if (EditorGUI.EndChangeCheck())
                 SaveRecord();
-            DrawRecordProperty("contacts");
-            if (
-                record.contacts.Count > 0
-                && GUILayout.Button("접합 샘플 경로·정점 번호 재확인 완료")
-            )
-                RunEditorAction(() =>
-                {
-                    var assembled = TripoWorkbench.CreateAssembly(record);
-                    try
+            if (showAdvancedTools || record.contacts.Count > 0)
+            {
+                DrawRecordProperty("contacts");
+                if (
+                    record.contacts.Count > 0
+                    && GUILayout.Button("접합 샘플 경로·정점 번호 재확인 완료")
+                )
+                    RunEditorAction(() =>
                     {
-                        record.contactTopologyFingerprint =
-                            TripoContactAudit.GetTopologyFingerprint(assembled);
-                    }
-                    finally
-                    {
-                        DestroyImmediate(assembled);
-                    }
-                    SaveRecord();
-                });
-            EditorGUILayout.HelpBox(
-                "고급 접합 샘플: 현재 Unity 모델의 메시 경로와 정점 번호를 지정합니다. Seam은 닫혀야 하는 정점 쌍, Penetration은 관통하면 안 되는 지점입니다. 의도한 숨은 겹침은 금지 관통 샘플에 넣지 말고 수동 검수 기록에 남기세요. 토폴로지 변경 후에는 샘플을 다시 지정하세요.",
-                MessageType.Info
-            );
+                        var assembled = TripoWorkbench.CreateAssembly(record);
+                        try
+                        {
+                            record.contactTopologyFingerprint =
+                                TripoContactAudit.GetTopologyFingerprint(assembled);
+                        }
+                        finally
+                        {
+                            DestroyImmediate(assembled);
+                        }
+                        SaveRecord();
+                    });
+                EditorGUILayout.HelpBox(
+                    "고급 접합 샘플: 현재 Unity 모델의 메시 경로와 정점 번호를 지정합니다. Seam은 닫혀야 하는 정점 쌍, Penetration은 관통하면 안 되는 지점입니다. 의도한 숨은 겹침은 금지 관통 샘플에 넣지 말고 수동 검수 기록에 남기세요. 토폴로지 변경 후에는 샘플을 다시 지정하세요.",
+                    MessageType.Info
+                );
+            }
             if (GUILayout.Button("검증값 Inspector에서 조정"))
                 Selection.activeObject = record.profile;
             if (GUILayout.Button("현재 모델·설정 검증"))
                 RunEditorAction(() =>
                 {
-                    auditReport = TripoWorkbench.Validate(record);
+                    TripoWorkbench.Validate(record);
                 });
             bool current = record.revision.validatedFingerprint == record.GetFingerprint();
             EditorGUILayout.HelpBox(
@@ -622,20 +651,30 @@ namespace A305.EditorTools.Tripo
                     : "자동 검사 오류 수정 필요",
                 current && record.revision.validationPassed ? MessageType.Info : MessageType.Warning
             );
-            if (auditReport != null)
+            if (record.validationErrors.Count > 0 || record.manualChecks.Count > 0)
             {
-                foreach (string error in auditReport.Errors)
+                if (!current)
+                    EditorGUILayout.LabelField(
+                        "이전 검사 결과 · 현재 모델은 재검사 필요",
+                        EditorStyles.boldLabel
+                    );
+                foreach (string error in record.validationErrors)
                     EditorGUILayout.HelpBox(error, MessageType.Error);
-                foreach (string manual in auditReport.ManualChecks)
+                foreach (string manual in record.manualChecks)
                     EditorGUILayout.LabelField(
                         "수동 검수: " + manual,
                         EditorStyles.wordWrappedLabel
                     );
             }
             EditorGUILayout.HelpBox(
-                "틈·관통과 귀여운 인상, 눈/입 닫힘은 아직 자동 합격 대상이 아닙니다. 기준 크기 0.85/1/1.15와 대표 포즈, 7감정×15발음 조합을 확인하세요. 소리와 입의 실제 오차는 승인된 음성 타임라인으로 측정해야 합니다.",
+                "자동 구조 검사만으로 외형 품질을 보증하지 않습니다. 정면·측면·후면과 얼굴 확대에서 눈썹·입술 테두리, 텍스처 빈 곳, 옷 관통을 확인하세요. 프로파일의 최소·기준·최대 크기에서 자세 핸들 또는 확보한 모션으로 검수하세요. 미확보 모션의 동작 검수는 미완료입니다.",
                 MessageType.Warning
             );
+            if (record.requireFace || record.faceBindings.Count > 0 || showAdvancedTools)
+                EditorGUILayout.HelpBox(
+                    "표정이 준비된 캐릭터는 눈·입 닫힘과 7감정×15발음 조합을 추가 검수하세요. 소리와 입의 실제 오차는 승인된 음성 타임라인으로 측정해야 합니다. 개별 캐릭터마다 얼굴 변형의 제작·검수가 필요할 수 있습니다.",
+                    MessageType.Info
+                );
             using (new EditorGUI.DisabledScope(!current || !record.revision.validationPassed))
             {
                 bool approved = EditorGUILayout.ToggleLeft(
@@ -736,7 +775,6 @@ namespace A305.EditorTools.Tripo
             modelPreview?.Dispose();
             modelPreview = null;
             previewFingerprint = null;
-            auditReport = null;
         }
 
         private void DrawModelPreview()
