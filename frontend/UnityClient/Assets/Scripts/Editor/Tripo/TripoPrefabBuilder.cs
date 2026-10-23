@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using A305.Characters;
 using A305.EditorTools.Common;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -29,6 +30,20 @@ namespace A305.EditorTools.Tripo
                     ? (GameObject)PrefabUtility.InstantiatePrefab(model, visual.transform)
                     : Object.Instantiate(model, visual.transform);
                 instance.name = "Model";
+                string modelPath = AssetDatabase.GetAssetPath(model);
+                if (!string.IsNullOrEmpty(modelPath))
+                {
+                    var correctiveProfile = AssetDatabase.LoadAssetAtPath<PoseCorrectiveProfile>(
+                        Path.ChangeExtension(modelPath, ".correctives.asset")
+                    );
+                    if (correctiveProfile != null)
+                    {
+                        var driver = instance.GetComponent<PoseCorrectiveDriver>();
+                        if (driver == null)
+                            driver = instance.AddComponent<PoseCorrectiveDriver>();
+                        driver.Configure(correctiveProfile);
+                    }
+                }
                 Bounds bounds = GetBounds(root);
                 if (
                     bounds.size.y <= 0f

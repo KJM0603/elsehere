@@ -1,4 +1,5 @@
 using System;
+using A305.Characters;
 using A305.EditorTools.Tripo;
 using NUnit.Framework;
 using UnityEditor;
@@ -8,6 +9,33 @@ namespace A305.Tripo.Tests
 {
     public class TripoPrefabBuilderTests
     {
+        [Test]
+        public void Build_AttachesCompanionCorrectiveProfileToImportedModelInstance()
+        {
+            string folder = "Assets/Tests/TripoGenerated_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/Tests", System.IO.Path.GetFileName(folder));
+            var source = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                string modelPath = folder + "/Model.prefab";
+                GameObject model = PrefabUtility.SaveAsPrefabAsset(source, modelPath);
+                var profile = ScriptableObject.CreateInstance<PoseCorrectiveProfile>();
+                AssetDatabase.CreateAsset(profile, folder + "/Model.correctives.asset");
+                GameObject prefab = TripoPrefabBuilder.Build(
+                    model,
+                    folder + "/Character.prefab",
+                    1f
+                );
+                Assert.That(prefab.GetComponentInChildren<PoseCorrectiveDriver>(), Is.Not.Null);
+                Assert.That(model.GetComponent<PoseCorrectiveDriver>(), Is.Null);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(source);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
         [Test]
         public void Build_CreatesGroundedPrefabWithSharedVisualScale_WithoutChangingSource()
         {
