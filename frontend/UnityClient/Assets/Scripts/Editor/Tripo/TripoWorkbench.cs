@@ -137,6 +137,10 @@ namespace A305.EditorTools.Tripo
             }
             record.revision.validatedFingerprint = record.GetFingerprint();
             record.revision.validationPassed = report.Passed;
+            record.validationErrors.Clear();
+            record.validationErrors.AddRange(report.Errors);
+            record.manualChecks.Clear();
+            record.manualChecks.AddRange(report.ManualChecks);
             EditorUtility.SetDirty(record);
             AssetDatabase.SaveAssets();
             return report;

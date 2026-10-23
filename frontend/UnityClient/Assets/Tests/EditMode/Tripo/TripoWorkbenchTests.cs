@@ -10,6 +10,49 @@ namespace A305.Tripo.Tests
     public class TripoWorkbenchTests
     {
         [Test]
+        public void Validate_PersistsLatestReportAcrossSerializationWithoutInvalidatingReview()
+        {
+            const string folder = "Assets/Tests/TripoReportFixture";
+            System.IO.Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+            var source = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var restored = ScriptableObject.CreateInstance<TripoAssetRecord>();
+            try
+            {
+                var model = PrefabUtility.SaveAsPrefabAsset(source, folder + "/Source.prefab");
+                var record = TripoWorkbenchAssets.CreateRecord(
+                    model,
+                    TripoAssetKind.Accessory,
+                    TripoAttachmentKind.Rigid,
+                    folder
+                );
+                record.uniformScale = 9f;
+                var failed = TripoWorkbench.Validate(record);
+                Assert.That(failed.Passed, Is.False);
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(record), restored);
+                Assert.That(restored.validationErrors, Is.EqualTo(failed.Errors));
+
+                record.uniformScale = 1f;
+                var passed = TripoWorkbench.Validate(record);
+                Assert.That(passed.Passed, Is.True);
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(record), restored);
+                Assert.That(restored.validationErrors, Is.Empty);
+                Assert.That(restored.manualChecks, Is.EqualTo(passed.ManualChecks));
+                Assert.That(restored.manualChecks, Has.Some.Contains("열린 경계"));
+                Assert.That(
+                    record.revision.validatedFingerprint,
+                    Is.EqualTo(record.GetFingerprint())
+                );
+            }
+            finally
+            {
+                Object.DestroyImmediate(source);
+                Object.DestroyImmediate(restored);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
         public void CreateAssembly_NormalizesReferenceHeightAndScalesPartsTogether()
         {
             const string folder = "Assets/Tests/TripoScaleFixture";

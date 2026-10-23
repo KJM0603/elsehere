@@ -25,6 +25,10 @@ namespace A305.EditorTools.Tripo
         public float uniformScale = 1f;
         public string blenderSourcePath;
         public TripoRevision revision = new TripoRevision();
+        public System.Collections.Generic.List<string> validationErrors =
+            new System.Collections.Generic.List<string>();
+        public System.Collections.Generic.List<string> manualChecks =
+            new System.Collections.Generic.List<string>();
 
         public string ModelPath =>
             string.IsNullOrEmpty(revision.candidatePath)
