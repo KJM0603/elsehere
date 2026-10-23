@@ -63,7 +63,7 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다.
 | CONV-03 발화 전송 — 무례 | `POST /v1/guard` [신설] | Spring 처리는 [무례 처리 합의안](rudeness-handling.md). 응답 `userTurn.rude`·`conversation.rudeCount`·`rudeLimit`, 종료 `ENDED_BY_NPC`·`endReason: RUDE` (6절 ①) |
 | 1.5 `AI_RESTRICTED`(403) | (쓰지 않음) | 무례 누적은 대화 종료로 처리합니다 |
 | 1.5 그 밖의 오류 | 워커 오류 코드 | `provider_limit` → `AI_RATE_LIMITED`, `provider_unavailable` → `AI_TEMPORARILY_UNAVAILABLE` [현행]. 무례 판정 실패는 오류가 아니라 200 안의 `abusive: null`이라 턴을 실패시키지 않습니다 |
-| `ai_requests` 기록 (ERD) | `usage[]` | `kind`는 기능별, 한 행 = 워커 호출 한 번, STT는 `audio_ms` (6절 ②·③) |
+| `ai_requests` 기록 (ERD) | `usage[]` | `kind`는 기능별, 한 행 = 워커 호출 한 번(`usage[]` 토큰을 더함), STT는 `audio_ms` (6절 ②·③) |
 
 ## 1. A 영역 — 음성 인식
 
@@ -107,15 +107,17 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다.
 - 말 반복·더듬기("I, I want...")를 지우지 않는 것을 목표로 합니다. 피드백이 원문 그대로를 볼 수 있게 하기 위해서입니다.
 - 장면 단어는 철자를 맞추는 힌트일 뿐, 결과가 그 단어로 제한되지는 않습니다.
 
-### 1.3 인식 모델 교체 [조정]
+### 1.3 직접 학습한 STT 모델의 쓰임 — 대화 종료 뒤 피드백용 재인식
 
-지금은 외부 API(Groq `whisper-large-v3-turbo`)입니다. 직접 학습한 모델이 미리 정한 관문을 넘으면 바꿉니다.
+**실시간 인식은 외부 API(Groq `whisper-large-v3-turbo`)를 그대로 씁니다.** 배포 서버는 CPU 4코어·GPU 없음이고 Spring·DB와 함께 쓰는데, CPU에서 도는 직접 학습 모델(small 미세조정)은 4스레드에서 발화당 약 2.6초(p95 약 2.8~3.3초, 학습 서버 CPU에서 잰 값)라 API(약 0.4초)보다 2초 넘게 느리기 때문입니다.
 
-- 관문: 영어 발화 WER, 메뉴·수량·부정어 오류, 번역 둔갑 건수, 지연 p95가 모두 API 이하. 직접 학습의 품질 목표는 학습자의 영어 발화이고, 혼용 발화는 한글이 남는지와 번역 둔갑이 API보다 늘지 않는지를 봅니다.
-- **요청·응답 형식은 바뀌지 않습니다.** 바뀌는 것은 `usage[].model`과 `/health`의 `models.stt`뿐입니다.
-- 로컬 모델이면 음성이 외부로 나가지 않습니다. 동의 화면 문구(외부 음성 인식 서비스로 전송, ERD `user_consents`의 `VOICE`)는 그때 바꿉니다.
-- 배포 서버는 **CPU 4코어, GPU 없음**이고 Spring·DB와 함께 씁니다. 그래서 실시간 후보는 CPU에서 도는 small 미세조정 모델뿐이고, 4스레드에서 발화당 약 2.6초(p95 약 2.8~3.3초, 학습 서버 CPU에서 잰 값)입니다. 지금 API(약 0.4초)보다 2초 넘게 느립니다.
-- CPU가 부족하면 후보로 **대화가 끝난 뒤 피드백용 재인식**이 있습니다(실시간은 API, 직접 학습한 모델은 종료 후). 이 경우 `/v1/stt`에 `purpose`(`realtime`·`review`)를 두거나 별도 주소를 둡니다. 녹음을 대화 끝까지 보관해야 하므로 음성 보관 동의(백엔드 `[미정]`)와 함께 정합니다.
+**직접 학습한 모델은 대화가 끝난 뒤 피드백용으로 녹음을 다시 받아 적는 데 씁니다** [신설]. 실시간 API보다 학습자의 즉흥 영어와 말 반복·더듬기를 잘 남기는 것이 목적입니다.
+
+- 워커: `/v1/stt`에 `purpose`(`realtime` 기본·`review`)를 두고, `review`면 로컬 모델로 받아 적습니다. 요청·응답 형식은 같고 `usage[].model`만 다릅니다. 외부로 음성을 보내지 않습니다.
+- 시간: 발화당 약 2.6초라 10발화 대화면 약 30초입니다. 종료 화면을 기다리게 하지 않도록 백그라운드에서 돌리고, 피드백 생성(`FEEDBACK_TIMEOUT_S` 60초)과 순서를 맞춰야 합니다 [조정: 백엔드].
+- 녹음 보관: 대화 끝까지 음성 턴의 녹음을 임시로 보관했다가 재인식 뒤 지웁니다. 지금 백엔드 명세는 "받은 음성은 전사 후 보관하지 않음", ERD `turns.audio_path`는 "MVP에서는 저장하지 않음"이고 `VOICE` 동의의 보관 여부는 `[미정]`이라 함께 정해야 합니다 [조정: 백엔드]. 동의하지 않은 사용자는 실시간 인식 결과로 피드백을 만듭니다.
+- 피드백 입력: 재인식 결과를 `ai/feedback` 입력의 어느 칸에 넣을지(학습자가 보낸 확정 문장 `final_text`와 다를 수 있음) 정해야 합니다 [조정: 임다빈].
+- 교체 관문은 그대로입니다: 영어 발화 WER, 메뉴·수량·부정어 오류, 번역 둔갑 건수가 API 이하일 때만 재인식에 씁니다(지연 관문은 실시간이 아니라 적용하지 않음). 넘지 못하면 실시간 인식 결과를 그대로 씁니다.
 
 ## 2. A 영역 — 무례 판정
 
@@ -213,27 +215,27 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다.
 | 2 | `/v1/judge`에서 무례 판정을 빼는 방법 | AI·백엔드 | **결정:** 단계를 두지 않고 바로 뺌. Spring은 처음부터 `/v1/judge`와 `/v1/guard`를 동시에 부름 |
 | 3 | 번역 카드 표시를 누가 계산할지 | AI | **결정:** Spring (0절 ③) |
 | 4 | 무례 누적 규칙 | AI·기획 | **결정:** [무례 처리 합의안](rudeness-handling.md) 3절 (3회째 퇴장, `endReason: RUDE`) |
-| 4-1 | 무례 결과의 응답·DB 칸 | 백엔드 | **합의:** 6절 ①. `rude_counted`는 정당방위 규칙이 생길 때, `guard_source`·`guard_score`는 로컬 판정기를 켤 때 추가 |
+| 4-1 | 무례 결과의 응답·DB 칸 | 백엔드 | **결정:** 6절 ①. `rude_counted`는 정당방위 규칙이 생길 때, `guard_source`·`guard_score`는 로컬 판정기를 켤 때 추가 |
 | 5 | 정당방위 장면 | 기획·백엔드 | **결정:** MVP 제외 (합의안 4절). 사건 장면을 넣을 때 정함 |
 | 6 | 튜토리얼 STT의 `scene_words` | Unity·백엔드 | **결정:** 대본 대사의 단어를 넘김 |
-| 7 | 실시간 STT를 직접 학습 모델로 바꿀지 | AI | 배포 서버 CPU 4코어·GPU 없음 기준으로 정함: 실시간 교체(발화당 약 2.6초) 또는 실시간은 API 유지 + 대화 종료 뒤 피드백용 재인식(1.3절) |
-| 8 | 피드백용 재인식과 음성 보관 | 백엔드·임다빈 | 7번 결정에 따라 (재인식을 쓰면 필요) |
+| 7 | 직접 학습한 STT 모델의 쓰임 | AI | **결정:** 실시간은 API 유지, 직접 학습 모델은 대화 종료 뒤 피드백용 재인식(1.3절) |
+| 8 | 재인식을 위한 녹음 임시 보관·실행 시점, 피드백 입력 칸 | 백엔드·임다빈 | 합의 필요 (1.3절) |
 | 9 | A 영역 코드·테스트 파일 분리 | AI | **결정:** `app/stt.py`·`app/guard.py`, `tests/test_stt.py`·`tests/test_guard.py` |
-| 10 | 한 턴의 AI 호출 기록 (`ai_requests`) | 백엔드 | **합의:** 6절 ②. `MEMORY`·`SUGGEST` kind와 한 호출에 `usage`가 여러 개일 때의 기록은 확인 중 |
-| 11 | STT 사용량 단위 | 백엔드 | **합의:** 6절 ③. 튜토리얼 STT를 한도에서 뺄지는 T-28과 함께 확인 중 |
+| 10 | 한 턴의 AI 호출 기록 (`ai_requests`) | 백엔드 | **결정:** 6절 ② |
+| 11 | STT 사용량 단위 | 백엔드 | **결정:** 6절 ③. 튜토리얼 STT도 한도에 포함 |
 | 12 | 무례한 줄의 피드백 처리 | 임다빈·기획 | **결정:** `text_status: blocked`로 평가에서 뺌. 기능 명세 F-30(한 문장마다 평가)에 예외로 한 줄 추가 필요 |
 | 13 | 녹음 형식·최대 길이 | Unity·기획 | 제안: 1.1절 녹음 규칙. 백엔드는 크기·형식만 검사하고 15초는 Unity가 맡기로 함. CONV-02·F-24의 `[미정]`을 함께 확정 |
 | 14 | B 영역 "그 밖의 대화 보조"(`/v1/judge`·`/v1/hint`·`/v1/suggest`·`/v1/meaning`·`/v1/tts`) 담당 | 팀 | 미정 (0절) |
-| 15 | 녹음 길이 상한(`AUDIO_TOO_LARGE`의 길이 초과) | 백엔드·Unity | **합의:** 서버는 크기(3MB)만, 길이(15초)는 Unity 녹음 규칙. `AUDIO_TOO_LARGE` 설명을 "크기 초과"로 맞출지 확인 |
-| 16 | 학습자 말 번역의 전달 | 백엔드·Unity | **합의:** `turns.translation_en`, CONV-03 `userTurn.translation.english`(표시 조건이 안 맞으면 `null`). 표시 위치는 Unity와 정함 |
+| 15 | 녹음 길이 상한(`AUDIO_TOO_LARGE`의 길이 초과) | 백엔드·Unity | **결정:** 서버는 크기(3MB)만, 길이(15초)는 Unity 녹음 규칙. MVP API 명세의 `AUDIO_TOO_LARGE` 설명은 "녹음 크기 초과" |
+| 16 | 학습자 말 번역의 전달 | 백엔드·Unity | **결정:** `turns.translation_en`, CONV-03 `userTurn.translation.english`(표시 조건이 안 맞으면 `null`). 표시 위치는 Unity와 정함 |
 
 ## 6. 백엔드 명세·ERD·피드백 계약과 어긋난 곳
 
 | # | 어디 | 어긋남 | 제안 |
 |---|---|---|---|
-| ① | ERD `turns`·`conversations`, CONV-03 응답 | 무례 판정 결과와 무례 횟수를 담을 칸이 없습니다 | **합의:** `turns.guard_abusive`(null 허용)·`guard_error_code`, `conversations.rude_count`, `end_reason`에 `RUDE`(`status: ENDED_BY_NPC`), CONV-03 `userTurn.rude`·`conversation.rudeCount`·`rudeLimit`. 정당방위가 없는 MVP에서는 `rude`가 `guard_abusive === true`와 같습니다. `rude_counted`(정당방위)·`guard_source`·`guard_score`(로컬 판정기)는 그 기능을 켤 때 추가 |
-| ② | ERD `ai_requests` | `(request_id, kind)`가 유니크이고 `kind`가 `LLM` 하나라 한 턴의 의도·번역, 무례 판정, NPC 대답이 겹칩니다 | **합의:** `kind`를 기능별로 나눔(`STT`·`GUARD`·`JUDGE`·`NPC`·`TTS`·`HINT`·`MEANING`·`FEEDBACK`), 한 행 = 워커 호출 한 번, 한도 예약은 턴 단위로 한 번. 무례 판정을 로컬이 했으면 `usage`가 비어 토큰 0. **확인 중:** `/v1/memory`·`/v1/suggest`의 kind, 한 호출의 `usage`에 항목이 여러 개일 때(`/v1/judge`는 `intent`+`translate`, `/v1/npc/reply`는 `npc`+`suggest`)의 `model`·토큰 기록 |
-| ③ | ERD `ai_requests`, MVP API 명세 1.4 | STT는 토큰이 아니라 음성 길이(`usage[].audio_s`)로 사용량을 알려 줍니다(REQ-20 "토큰/오디오 단위 계측") | **합의:** `ai_requests.audio_ms` 추가, 한도는 초당 토큰 환산(서버 설정값)으로 차감. 튜토리얼 STT를 한도에서 빼는 안은 T-28(잔여 0이면 STT 외부 호출 0건)과 함께 확인 |
+| ① | ERD `turns`·`conversations`, CONV-03 응답 | 무례 판정 결과와 무례 횟수를 담을 칸이 없습니다 | **결정:** `turns.guard_abusive`(null 허용)·`guard_error_code`, `conversations.rude_count`, `end_reason`에 `RUDE`(`status: ENDED_BY_NPC`), CONV-03 `userTurn.rude`·`conversation.rudeCount`·`rudeLimit`. 정당방위가 없는 MVP에서는 `rude`가 `guard_abusive === true`와 같습니다. `rude_counted`(정당방위)·`guard_source`·`guard_score`(로컬 판정기)는 그 기능을 켤 때 추가 |
+| ② | ERD `ai_requests` | `(request_id, kind)`가 유니크이고 `kind`가 `LLM` 하나라 한 턴의 의도·번역, 무례 판정, NPC 대답이 겹칩니다 | **결정:** `kind`를 기능별로 나눔(`STT`·`GUARD`·`JUDGE`·`NPC`·`TTS`·`HINT`·`MEANING`·`FEEDBACK`·`MEMORY`·`SUGGEST`), 한 행 = 워커 호출 한 번, 한도 예약은 턴 단위로 한 번. 무례 판정을 로컬이 했으면 `usage`가 비어 토큰 0. `/v1/memory`는 `MEMORY`, `/v1/suggest`는 `SUGGEST`. 한 호출의 `usage`에 항목이 여러 개면(`/v1/judge`는 `intent`+`translate`, `/v1/npc/reply`는 `npc`+`suggest`) 토큰을 더해 한 행에 넣고, `model`은 주 단계(`intent`·`npc`)의 모델 |
+| ③ | ERD `ai_requests`, MVP API 명세 1.4 | STT는 토큰이 아니라 음성 길이(`usage[].audio_s`)로 사용량을 알려 줍니다(REQ-20 "토큰/오디오 단위 계측") | **결정:** `ai_requests.audio_ms` 추가, 한도는 초당 토큰 환산(서버 설정값)으로 차감. 튜토리얼 STT도 한도에 포함(T-28: 잔여 0이면 STT 외부 호출 0건) |
 | ④ | `ai/feedback` 0.3.0, 기능 명세 F-29·F-30 | 입력에 무례 칸이 없고, 발화 상태 `text_status`에 `blocked`가 있습니다. F-30은 "한 문장마다" 평가합니다 | 무례한 줄(`abusive: true`)은 `blocked`로 보내 평가·인용에서 뺌. 판정 못 한 줄(`null`)은 `final`. F-30에 예외 한 줄 추가 |
-| ⑤ | MVP API 명세 1.5 `AUDIO_TOO_LARGE` | "녹음 길이·크기 초과"인데 길이는 STT 뒤에야 알 수 있습니다 | **합의:** 서버는 크기·형식만 먼저 검사, 길이(15초)는 Unity 녹음 규칙 |
-| ⑥ | MVP API 명세 CONV-03 응답 | 학습자 말의 번역(`translation.english`)을 Unity에 전달할 칸이 없습니다 | **합의:** `turns.translation_en`, CONV-03 `userTurn.translation.english`(표시 조건이 안 맞으면 `null`) |
+| ⑤ | MVP API 명세 1.5 `AUDIO_TOO_LARGE` | "녹음 길이·크기 초과"인데 길이는 STT 뒤에야 알 수 있습니다 | **결정:** 서버는 크기·형식만 먼저 검사, 길이(15초)는 Unity 녹음 규칙. 설명을 "녹음 크기 초과"로 고침 |
+| ⑥ | MVP API 명세 CONV-03 응답 | 학습자 말의 번역(`translation.english`)을 Unity에 전달할 칸이 없습니다 | **결정:** `turns.translation_en`, CONV-03 `userTurn.translation.english`(표시 조건이 안 맞으면 `null`) |
