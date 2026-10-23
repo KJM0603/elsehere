@@ -88,9 +88,11 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다.
 | 녹음이 3MB 초과 | 413 `audio_too_large` | `AUDIO_TOO_LARGE` |
 | 형식이 위 목록에 없음, `Content-Type` 없음(`application/octet-stream` 포함) | 415 `audio_format_unsupported`. STT 공급자를 부르지 않음 | `AUDIO_FORMAT_UNSUPPORTED` |
 | 녹음이 비었거나 `scene_words` 형식 오류 | 400 `invalid_request` | 호출 코드 오류 (`VALIDATION_FAILED`) |
-| 공급자 한도·장애 | 429 `provider_limit` / 503 `provider_unavailable` | `AI_RATE_LIMITED` / `AI_TEMPORARILY_UNAVAILABLE`. **대체 모델이 없어 바로 실패합니다** |
+| 공급자 한도·장애 | 429 `provider_limit` / 503 `provider_unavailable` | `AI_RATE_LIMITED` / `AI_TEMPORARILY_UNAVAILABLE`. Groq가 실패하면 GMS `whisper-1`로 한 번 더 인식한 뒤에도 실패한 경우입니다 |
 
 - Spring은 녹음을 넘길 때 파일 부분에 받은 `Content-Type`(예: `audio/wav`)을 그대로 붙입니다.
+- **음성 인식 대체** (S15P31A305-254, !57): Groq가 한도(429)·서버 오류·키 오류·응답 없음이면 GMS `whisper-1`로 한 번 더 인식합니다. 이때 `usage`의 `model`은 `whisper-1`, `fallback: true`입니다. 녹음 자체를 공급자가 받지 않은 경우(400·413·415·422)는 넘기지 않습니다. Groq는 `STT_FIRST_TIMEOUT_S`(8초) 안에 답이 없으면 넘기므로, 최악이면 8초 + GMS 30초가 걸립니다. Spring의 STT 시간 상한은 이보다 길게 잡아 주세요.
+- 음성은 Groq로, 대체 시 SSAFY GMS를 거쳐 OpenAI로도 전송됩니다. 사용자 동의 화면 문구에 둘 다 알려야 합니다.
 
 **녹음 규칙 제안 (Unity)** [조정: Unity·백엔드] — 웹 프로토타입에서 쓰던 규칙입니다. 백엔드 CONV-02와 기능 명세 F-24의 녹음 형식·최대 길이(`[미정]`)를 정할 때 기준으로 씁니다.
 
@@ -109,7 +111,7 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다.
 
 ### 1.3 직접 학습한 STT 모델
 
-**MVP의 음성 인식은 외부 API(Groq `whisper-large-v3-turbo`)를 그대로 씁니다.** 직접 학습한 STT 모델은 서비스에 넣지 않고 평가 결과로만 둡니다.
+**MVP의 음성 인식은 외부 API(Groq `whisper-large-v3-turbo`, 실패하면 GMS `whisper-1`, 1.1절)를 그대로 씁니다.** 직접 학습한 STT 모델은 서비스에 넣지 않고 평가 결과로만 둡니다.
 
 - 실시간: 배포 서버는 CPU 4코어·GPU 없음이고 Spring·DB와 함께 씁니다. CPU에서 도는 직접 학습 모델(small 미세조정)은 4스레드에서 발화당 약 2.6초(학습 서버 CPU에서 잰 값)라 API(약 0.4초)보다 2초 넘게 느립니다.
 - 대화 종료 뒤 다시 받아 적기: 녹음을 대화 끝까지 보관해야 해서 기능 명세 F-24("받은 음성은 전사한 뒤 보관하지 않는다")와 요구사항 04의 음성 저장 원칙에 맞지 않아 MVP에서 하지 않습니다.
