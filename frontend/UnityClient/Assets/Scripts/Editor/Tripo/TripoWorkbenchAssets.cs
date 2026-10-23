@@ -29,6 +29,7 @@ namespace A305.EditorTools.Tripo
             record.sourceModel = model;
             record.kind = kind;
             record.attachment = attachment;
+            record.requireHumanoid = kind == TripoAssetKind.Character;
             record.revision.activePath = modelPath;
             record.profile = EnsureProfile(folder);
             AssetDatabase.CreateAsset(record, recordPath);

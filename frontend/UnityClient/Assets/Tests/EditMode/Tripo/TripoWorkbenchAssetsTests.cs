@@ -7,6 +7,44 @@ namespace A305.Tripo.Tests
 {
     public class TripoWorkbenchAssetsTests
     {
+        [TestCase(TripoAssetKind.Character, true)]
+        [TestCase(TripoAssetKind.Accessory, false)]
+        public void CreateRecord_NewCharacterRequiresHumanoidReviewByDefault(
+            TripoAssetKind kind,
+            bool requireHumanoid
+        )
+        {
+            const string folder = "Assets/Tests/TripoNewRecordFixture";
+            System.IO.Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+            var source = new GameObject("Source");
+            try
+            {
+                var model = PrefabUtility.SaveAsPrefabAsset(source, folder + "/Source.prefab");
+                var record = TripoWorkbenchAssets.CreateRecord(
+                    model,
+                    kind,
+                    TripoAttachmentKind.Rigid,
+                    folder
+                );
+                Assert.That(record.requireHumanoid, Is.EqualTo(requireHumanoid));
+                Assert.That(record.requireFace, Is.False);
+                record.requireHumanoid = !requireHumanoid;
+                var reopened = TripoWorkbenchAssets.CreateRecord(
+                    model,
+                    kind,
+                    TripoAttachmentKind.Rigid,
+                    folder
+                );
+                Assert.That(reopened.requireHumanoid, Is.EqualTo(!requireHumanoid));
+            }
+            finally
+            {
+                Object.DestroyImmediate(source);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
         [Test]
         public void CreateRecord_RepeatedSelection_PreservesArtistSettings()
         {
