@@ -11,10 +11,10 @@ AI 워커의 API를 **음성 인식(STT)·무례 판정**과 **대화 AI**로 �
 
 | 영역 | 엔드포인트 | 담당 | 코드 |
 |---|---|---|---|
-| **A. 음성 인식** | `POST /v1/stt` | AI — 음성·판정 담당 | `services.stt`, `llm.transcribe` → `app/stt.py`로 분리 [조정] |
-| **A. 무례 판정** | `POST /v1/guard` [신설] | AI — 음성·판정 담당 | `services.judge` 안의 `guard()`, `guard_local.py` → `app/guard.py`로 분리 [조정] |
-| B. 대화 AI | `/v1/judge`(의도·번역), `/v1/npc/reply`, `/v1/audio/{id}`, `/v1/tts`, `/v1/hint`, `/v1/suggest`, `/v1/meaning`, `/v1/memory` | [조정] | `services.py`, `npc.py`, `tts.py`, `prompts.py` |
-| B. 피드백 | `/v1/feedback` | `ai/feedback` 담당 | `feedback_bridge.py`, `ai/feedback` |
+| **A. 음성 인식** | `POST /v1/stt` | 이정훈 | `services.stt`, `llm.transcribe` → `app/stt.py`로 분리 |
+| **A. 무례 판정** | `POST /v1/guard` [신설] | 이정훈 | `services.judge` 안의 `guard()`, `guard_local.py` → `app/guard.py`로 분리 |
+| B. 대화 AI | `/v1/judge`(의도·번역), `/v1/npc/reply`, `/v1/audio/{id}`, `/v1/tts`, `/v1/hint`, `/v1/suggest`, `/v1/meaning`, `/v1/memory` | 임다빈 | `services.py`, `npc.py`, `tts.py`, `prompts.py` |
+| B. 피드백 | `/v1/feedback` | 임다빈 | `feedback_bridge.py`, `ai/feedback` |
 | 공통 | 인증·추적 헤더·오류 형식·`usage`·`/health` | 함께 (바꿀 때 양쪽 합의) | `main.py`, `llm.py`, `config.py`, `llm_profiles.json` |
 
 **경계 규칙**
@@ -29,8 +29,8 @@ AI 워커의 API를 **음성 인식(STT)·무례 판정**과 **대화 AI**로 �
 |---|---|---|
 | ① 인식 결과 | STT `text` → Spring(전사 확인) → 판정·대답의 `text` | STT `text`에는 **한글이 섞일 수 있습니다**(1.2절). B는 한글이 섞인 입력을 받는다고 가정합니다 |
 | ② 행동 묘사 지우기 | 판정·무례 판정 모두 `*...*`를 지운 말을 씀 | 같은 함수(`prompts.strip_actions`)를 씁니다. 바꿀 때는 양쪽 합의 |
-| ③ 번역 카드 | 무례 판정 결과 → 번역 카드를 보여 줄지 | `show = english 있음 && guard.abusive === false`. 계산 위치는 2.2절 [조정] |
-| ④ 무례 기록 | 무례 판정 결과 → `history[].rude` → `/v1/memory` | `abusive: true`인 줄만 `rude: true` (`null`은 `false`) [현행]. 다음 요청에서 `history`를 다시 만들려면 Spring이 턴마다 판정 결과를 저장해야 합니다(6절 ①). 피드백(`ai/feedback` 0.3.0)에는 무례 칸이 없고 발화 상태 `text_status`(`final`·`blocked` 등)만 있습니다(6절 ④) |
+| ③ 번역 카드 | 무례 판정 결과 → 번역 카드를 보여 줄지 | `show = english 있음 && guard.abusive === false`. 전환이 끝나면 Spring이 계산합니다(2.2절) |
+| ④ 무례 기록 | 무례 판정 결과 → `history[].rude` → `/v1/memory`, 피드백의 `text_status` | `abusive: true`인 줄만 `rude: true` (`null`은 `false`) [현행]. 다음 요청에서 `history`를 다시 만들려면 Spring이 턴마다 판정 결과를 저장해야 합니다(6절 ①). 피드백(`ai/feedback` 0.3.0)에는 무례 칸이 없으므로, 무례한 줄은 `text_status: blocked`로 보내 평가에서 뺍니다(6절 ④) |
 
 ## 0.1 한 턴의 흐름 (구분 뒤)
 
@@ -54,13 +54,14 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 | 백엔드 API | AI API | 대응 |
 |---|---|---|
 | CONV-02 음성 인식 (`purpose: TURN`) | `POST /v1/stt` | `sttRawText` ← `text`, `durationMs` ← `audio_s`×1000. `text: ""`이면 `STT_NO_SPEECH`(422) |
-| CONV-02 음성 인식 (`purpose: TUTORIAL`) | `POST /v1/stt` | 같음. `scene_words`에 대본 대사의 단어를 넣으면 철자가 맞춰집니다 [조정] |
+| CONV-02 음성 인식 (`purpose: TUTORIAL`) | `POST /v1/stt` | 같음. `scene_words`에 대본 대사의 단어를 넣어 철자를 맞춥니다 |
 | CONV-02 녹음 형식·최대 길이 (백엔드 `[미정]`) | `/v1/stt`의 `file` | 3MB 이하, `webm`·`ogg`·`mp4`·`wav`·`mpeg`. Unity는 16kHz 모노 WAV를 제안합니다(1.1절) |
 | 1.5 `AUDIO_TOO_LARGE`(413) | `/v1/stt` 413 `audio_too_large` [변경] | 지금 워커는 400 `invalid_request` |
 | 1.5 `AUDIO_FORMAT_UNSUPPORTED`(415) | `/v1/stt` 415 `audio_format_unsupported` [변경] | 지금 워커는 모르는 형식을 막지 않고 webm으로 보고 보냄 |
 | 1.5 `STT_NO_SPEECH`(422) | `/v1/stt` 200 `text: ""` | [현행] |
-| CONV-03 발화 전송 — 무례 | `POST /v1/guard` [신설] | 백엔드 명세에 무례 칸이 없습니다. 무례 누적·제재 규칙과 저장 칸을 정해야 합니다(6절 ①) [조정] |
-| 1.5 `AI_RESTRICTED`(403, 운영·안전상 AI 제한) | (Spring 규칙) | 무례 누적으로 제재할 때 이 코드를 쓰자고 제안합니다 [조정] |
+| CONV-03 발화 전송 — 무례 | `POST /v1/guard` [신설] | 백엔드 명세에 무례 칸이 없습니다. 누적 규칙은 2.4절로 정했고, 저장 칸은 백엔드와 정합니다(6절 ①) [조정] |
+| CONV-03 응답 `conversation` | (Spring 규칙) | 무례 3번째 턴은 오류가 아니라 정상 응답이고, NPC 대답과 함께 `conversation.status`가 끝남으로 바뀝니다(2.4절). `endReason`에 무례 종료를 구분할 값을 둘지 정해야 합니다(6절 ①) [조정] |
+| 1.5 `AI_RESTRICTED`(403) | (쓰지 않음) | 무례 누적은 대화 종료로 처리하므로 이 코드를 쓰지 않습니다 |
 | 1.5 그 밖의 오류 | 워커 오류 코드 | `provider_limit` → `AI_RATE_LIMITED`, `provider_unavailable` → `AI_TEMPORARILY_UNAVAILABLE` [현행]. 무례 판정 실패는 오류가 아니라 200 안의 `abusive: null`이므로 턴을 실패시키지 않습니다 |
 | `ai_requests` 기록 (ERD) | `usage[]` | STT는 `kind: STT`, 무례 판정은 `kind`를 정해야 합니다(6절 ②). STT 사용량은 토큰이 아니라 `audio_s`입니다(6절 ③) |
 
@@ -91,7 +92,7 @@ B 영역 대응은 [AI API 명세](ai-worker.md) 0절과 같습니다. A 영역�
 
 Spring이 크기·형식을 먼저 걸러도 되지만, 워커도 같은 코드를 돌려줘 두 곳의 기준이 어긋나지 않게 합니다.
 
-**녹음 규칙 (Unity 쪽)** [조정] — 웹 프로토타입에서 쓰던 규칙입니다. Unity에는 아직 녹음 코드가 없습니다. 자동 발화 끝 감지는 하지 않습니다.
+**녹음 규칙 (Unity 쪽)** — 웹 프로토타입에서 쓰던 규칙을 그대로 씁니다. Unity에는 아직 녹음 코드가 없어 구현할 때 이 규칙을 따릅니다. 자동 발화 끝 감지는 하지 않습니다.
 
 - 시작·끝은 사용자가 버튼으로 정합니다. 최대 15초, 무음이 3초 넘게 이어지면 자동으로 끝냅니다.
 - 보내기 전에 앞뒤 무음을 자르고, 말이 없는 녹음은 STT를 부르지 않습니다.
@@ -171,7 +172,7 @@ Spring이 크기·형식을 먼저 걸러도 되지만, 워커도 같은 코드�
 
 기록에는 `source`와 `score`를 함께 남겨 주세요(LLM 호출 감소와 자동 구간 품질을 이것으로 셉니다). 서비스에서 켜는 것은 학습에 쓰지 않은 보정 데이터로 기준값을 고르고 미리 정한 관문(품질은 LLM 단독과 비슷하면서 판정용 LLM 호출 25% 이상 감소)을 넘은 뒤입니다.
 
-### 2.2 `/v1/judge`의 `guard` 칸 — 전환 [변경] [조정]
+### 2.2 `/v1/judge`의 `guard` 칸 — 전환 [변경]
 
 `/v1/guard`가 생기면 `/v1/judge`는 **의도와 번역만** 맡습니다. Spring이 옮기는 동안 깨지지 않게 두 단계로 바꿉니다.
 
@@ -180,8 +181,8 @@ Spring이 크기·형식을 먼저 걸러도 되지만, 워커도 같은 코드�
 | 1. 전환 기간 | 지금처럼 `guard` 칸을 채움 (내부에서 2.1절과 같은 함수를 부름) | 지금처럼 워커가 계산 | `/v1/guard`로 옮겨 감. 옮긴 뒤에는 `judge.guard`를 읽지 않음 |
 | 2. 정리 | `guard` 칸을 뺌. 판정용 LLM을 부르지 않음 | 칸을 빼거나 늘 `null` | `show = english 있음 && guard.abusive === false`를 Spring이 계산 |
 
-- 2단계 전까지 Spring이 `/v1/guard`와 `/v1/judge`를 둘 다 부르면 **판정용 LLM이 두 번 불립니다**(크레딧 두 배). 그래서 Spring이 `/v1/guard`로 옮기는 MR과 워커의 2단계 MR을 같이 병합하는 것을 제안합니다.
-- 다른 방법: `/v1/judge`가 계속 `guard`를 채우고 `/v1/guard`는 따로 쓸 일(튜토리얼·텍스트 입력 검사)에만 씁니다. 엔드포인트 경계는 덜 깔끔하지만 Spring 변경이 없습니다.
+- 2단계 전까지 Spring이 `/v1/guard`와 `/v1/judge`를 둘 다 부르면 **판정용 LLM이 두 번 불립니다**(크레딧 두 배). 그래서 Spring이 `/v1/guard`로 옮기는 MR과 워커의 2단계 MR을 같이 병합합니다 [조정: Spring].
+- Spring이 아직 `/v1/judge`를 부르는 코드가 없다면 1단계를 건너뛰고 처음부터 2단계로 붙입니다.
 
 ### 2.3 시간 상한 [변경]
 
@@ -194,9 +195,26 @@ Spring이 크기·형식을 먼저 걸러도 되지만, 워커도 같은 코드�
 
 - 판정은 **말 자체**만 봅니다(라벨 가이드 v1.1). 누가 먼저 잘못했는지는 보지 않습니다.
 - 이진 판정이라 위협·성희롱 같은 **세부 유형은 구분하지 않습니다.**
-- **정당방위:** NPC가 먼저 학습자에게 피해를 준 장면(커피를 쏟고 돈으로 넘어가려 함 등)의 맞대응은 무례로 판정될 수 있습니다. 장면 상태는 Spring이 정확히 알므로, 그런 장면에서는 Spring 규칙이 무례를 세지 않고 NPC가 사과하게 합니다 [조정: 기획·Spring].
-- 몇 번에 어떻게 제재할지(경고·대화 종료 등)는 Spring 규칙입니다. 백엔드 명세에 아직 없습니다. AI 사용을 막는 제재라면 이미 있는 `AI_RESTRICTED`(403)를 쓰자고 제안합니다 [조정].
 - 영어 입력도 판정합니다(LLM). 로컬 판정기는 한글이 든 입력만 맡습니다.
+
+**무례 누적 규칙 (Spring)** — 웹 프로토타입 규칙(`RUDE_LIMIT = 3`)을 그대로 옮깁니다.
+
+| `guard.abusive` | 이번 턴 | NPC 대답 (`/v1/npc/reply`의 `instruction`) | 대화 |
+|---|---|---|---|
+| `true`, 대화 안에서 1·2번째 | 무례 수 +1. **의도(`intent.ids`)를 적용하지 않고** 상태·미션·금액을 그대로 둠 | 무례하다고 차분하지만 분명하게 지적 (1~2문장) | 계속 |
+| `true`, 3번째 | 무례 수 +1, 의도 적용 안 함 | 더는 이야기하지 않겠다며 떠나 달라고 말함 (1~2문장) | **끝남** (정상 응답, 오류 아님) |
+| `false` | 의도를 검증해 적용 [현행] | 평소대로 | 계속 |
+| `null` (판정 못 함) | 무례로 세지 않음. 의도는 평소대로 적용 | 평소대로 | 계속 |
+
+- 무례 수는 **대화 하나** 안에서 셉니다. 새 대화는 0부터 시작합니다.
+- 대화가 끝난 이유를 따로 셀 수 있게 `endReason`에 무례 종료 값을 둘지 백엔드와 정합니다(6절 ①).
+- NPC 대답 지시문은 프로토타입 문구를 쓰고, 문구는 B 영역이 관리합니다.
+
+**정당방위 (예외 규칙)** [조정: 기획·Spring] — 판정기는 말 자체만 보므로, NPC가 먼저 학습자에게 피해를 준 장면(예: NPC가 커피를 쏟고 20달러로 넘어가려 함)에서 학습자가 화를 내면 무례로 판정될 수 있습니다. 이건 판정기가 틀린 것이 아니라 게임 규칙으로 봐줄 상황입니다.
+
+- 장면 정의(장소 데이터)에서 "NPC가 잘못한 상태"를 표시해 둡니다. 예: 커피 쏟기 사건 장면의 `npc_at_fault: true`인 상태.
+- Spring은 그 상태에서 받은 `abusive: true`를 **무례 수에 넣지 않고**, NPC가 꾸짖는 대신 사과·수습하게 `instruction`을 줍니다.
+- 지금 장면 중에 이런 사건 장면이 없으면 표시할 곳도 없으므로, 사건 장면을 만들 때 함께 넣습니다.
 
 ## 3. B 영역 — 대화 AI (바뀌는 것만)
 
@@ -206,7 +224,8 @@ Spring이 크기·형식을 먼저 걸러도 되지만, 워커도 같은 코드�
 |---|---|
 | `POST /v1/judge` | 의도·번역만 (2.2절의 전환 단계). 요청 형식은 그대로 |
 | `/v1/memory` | 없음. `history[].rude`는 `/v1/guard` 결과로 채움 (0절 ④) |
-| `/v1/feedback` | 계약 변경 없음. 무례한 줄을 `text_status: blocked`로 보내 평가에서 뺄지 정해야 함 (6절 ④) |
+| `/v1/feedback` | 계약 변경 없음. 무례한 줄(`abusive: true`)은 `text_status: blocked`로 보내 평가에서 뺌 (6절 ④) |
+| NPC 대답 지시문 | 무례 1·2번째 지적, 3번째 대화 끝내기, 정당방위 사과 문구 (2.4절) |
 | 나머지 | 없음 |
 
 ## 4. 공통 (함께 관리)
@@ -214,33 +233,36 @@ Spring이 크기·형식을 먼저 걸러도 되지만, 워커도 같은 코드�
 - 인증(`X-Internal-Token`)·추적 헤더·HTTP 오류 형식·`usage` 형식은 [현행]입니다.
 - `usage[].step`의 담당: `stt`·`guard`는 A, `intent`·`translate`·`npc`·`hint`·`suggest`·`meaning`·`memory`는 B, `feedback`은 `ai/feedback`.
 - `/health` [현행]: `models.stt`·`models.guard`·`guard_local`은 A가, 나머지는 B가 책임집니다.
-- 자동 테스트: 실제 STT·LLM 호출 없이 가짜 공급자로 돕니다. A 영역 테스트는 `tests/test_stt.py`·`tests/test_guard.py`로 나눕니다 [조정].
+- 자동 테스트: 실제 STT·LLM 호출 없이 가짜 공급자로 돕니다. A 영역 테스트는 `tests/test_stt.py`·`tests/test_guard.py`로 나눕니다.
 
 ## 5. 정할 것
 
-| # | 무엇을 | 누구와 | 제안 |
+결정된 것은 이 초안의 본문에 이미 반영했습니다. 남은 것은 해당 담당과 MR 댓글로 정합니다.
+
+| # | 무엇을 | 누구와 | 상태 |
 |---|---|---|---|
-| 1 | 판정을 엔드포인트로 나눌지 (`/v1/guard` 신설 vs `/v1/judge` 안에 유지) | B 담당·Spring | 나눔. 담당 경계가 코드·MR·장애 원인까지 갈라짐 |
-| 2 | 전환 방법 (2.2절) | Spring | Spring MR과 워커 2단계 MR을 같이 병합 (판정 LLM 두 번 부르기 방지) |
-| 3 | `translation.show` 계산 위치 | B 담당·Spring | Spring (무례 판정과 번역이 다른 엔드포인트가 되므로) |
-| 4 | 무례 누적·제재 규칙과 저장 칸 | Spring·기획 | 6절 ①. `null`은 누적에서 빼고, 제재는 `AI_RESTRICTED` |
-| 5 | 정당방위 장면 표시 | 기획·Spring | 장면 데이터에 "NPC 잘못" 표시 → 그 장면은 무례 누적 안 함 |
-| 6 | 튜토리얼 STT의 `scene_words` | Unity·Spring | 대본 대사의 단어를 넘김 |
-| 7 | 배포 서버 CPU 코어 수·GPU 유무 | 인프라 | 로컬 STT 채택 여부가 이것으로 정해짐 (1.3절) |
-| 8 | 피드백용 재인식과 음성 보관 | Spring·`ai/feedback` | 실시간 로컬 STT가 어려울 때만. 음성 보관 동의와 함께 |
-| 9 | 코드 파일 분리 (`app/stt.py`·`app/guard.py`, 테스트 분리) | B 담당 | 1번이 정해지면 워커 MR 하나로 |
-| 10 | 한 턴의 AI 호출 기록 (`ai_requests`) | Spring | 6절 ② |
-| 11 | STT 사용량 단위 | Spring | 6절 ③ |
-| 12 | 무례한 줄의 피드백 처리 | `ai/feedback` 담당 | 6절 ④ |
-| 13 | 녹음 오류 코드·형식 | Unity·Spring | 1.1절. 워커가 413·415를 돌려주고, Unity는 16kHz 모노 WAV |
+| 1 | 판정을 엔드포인트로 나눌지 | AI | **결정:** `/v1/guard`로 나눔 |
+| 2 | 전환 방법 (2.2절) | Spring | 제안: Spring MR과 워커 2단계 MR을 같이 병합. Spring 코드가 아직 없으면 처음부터 2단계 |
+| 3 | `translation.show` 계산 위치 | AI | **결정:** 전환 뒤 Spring이 계산 |
+| 4 | 무례 누적 규칙 | AI·기획 | **결정:** 한 대화에서 3번째에 NPC가 대화를 끝냄, 1·2번째는 지적만 (2.4절). `AI_RESTRICTED`는 쓰지 않음 |
+| 4-1 | 무례 결과 저장 칸·대화 종료 이유 값 | Spring | 제안: 6절 ① |
+| 5 | 정당방위 장면 표시 | 기획·Spring | 제안: 장소 데이터의 상태에 "NPC 잘못" 표시 (2.4절). 사건 장면을 만들 때 |
+| 6 | 튜토리얼 STT의 `scene_words` | Unity·Spring | **결정:** 대본 대사의 단어를 넘김 |
+| 7 | 배포 서버 CPU 코어 수·GPU 유무 | 인프라 | 확인 필요 (1.3절) |
+| 8 | 피드백용 재인식과 음성 보관 | Spring·임다빈 | 7번 답을 보고 필요할 때만 |
+| 9 | 코드 파일 분리 (`app/stt.py`·`app/guard.py`, 테스트 분리) | AI | **결정:** `/v1/guard` 워커 MR에서 함께 |
+| 10 | 한 턴의 AI 호출 기록 (`ai_requests`) | Spring | 제안: 6절 ② |
+| 11 | STT 사용량 단위 | Spring | 제안: 6절 ③ |
+| 12 | 무례한 줄의 피드백 처리 | 임다빈 | **결정:** `text_status: blocked`로 보내 평가에서 뺌 |
+| 13 | 녹음 오류 코드·형식 | Unity·Spring | **결정:** 워커가 413·415를 돌려주고, Unity는 16kHz 모노 WAV·최대 15초·무음 3초 자동 종료 |
 
 ## 6. 백엔드 명세·ERD·피드백 계약과 어긋난 곳
 
 | # | 어디 | 어긋남 | 제안 |
 |---|---|---|---|
-| ① | ERD `turns` | 무례 판정 결과도 번역(`english`)도 저장할 칸이 없습니다. 다음 요청의 `history[].rude`·`english`를 DB에서 다시 만들 수 없습니다 | `turns`에 `abusive`(null 허용)·`guard_error_code`·`guard_source`·`guard_score` 추가 (번역 칸은 B 영역과 함께). 무례 누적 수는 `conversations`에 둘지 Spring이 정함 |
+| ① | ERD `turns` | 무례 판정 결과도 번역(`english`)도 저장할 칸이 없습니다. 다음 요청의 `history[].rude`·`english`를 DB에서 다시 만들 수 없습니다 | `turns`에 `abusive`(null 허용)·`guard_error_code`·`guard_source`·`guard_score` 추가 (번역 칸은 B 영역과 함께). 무례 수는 `conversations`에 두거나 `turns`에서 셈. 무례 3번째로 끝난 대화를 구분하려면 `end_reason`에 값 추가(예: `NPC_ENDED_RUDE`) |
 | ② | ERD `ai_requests` | `(request_id, kind)`가 유니크이고 `kind`는 `STT`·`LLM`·`TTS`·`FEEDBACK`뿐입니다. 한 턴에 판정(`LLM`)과 NPC 대답(`LLM`)을 같은 `request_id`로 넣으면 지금도 겹치고, 무례 판정을 따로 부르면 하나 더 겹칩니다 | `kind`를 엔드포인트 단위로 나누거나(`GUARD`·`JUDGE`·`NPC` 등), 한 턴의 LLM 호출을 한 행으로 합쳐 `usage[]`를 더해 넣음. 무례 판정은 로컬이 판정하면 토큰이 0이므로 행을 만들지 않아도 됨 |
 | ③ | ERD `ai_requests` | 토큰 칸만 있습니다. STT는 토큰이 아니라 음성 길이(`usage[].audio_s`)로 사용량을 알려 줍니다 | `audio_ms` 칸 추가, 또는 STT 차감 규칙(초당 토큰 환산)을 정함. 튜토리얼 STT 포함 여부(백엔드 `[미정]`)와 함께 |
-| ④ | `ai/feedback` 0.3.0 | 입력에 무례 칸이 없고, 발화 상태 `text_status`에 `blocked`가 있습니다 | 무례한 줄(`abusive: true`)을 `blocked`로 보내 평가·인용에서 뺄지, `final`로 보내 표현 교정을 받게 할지 피드백 담당과 정함. 판정 못 한 줄(`null`)은 `final` |
+| ④ | `ai/feedback` 0.3.0 | 입력에 무례 칸이 없고, 발화 상태 `text_status`에 `blocked`가 있습니다 | **결정:** 무례한 줄(`abusive: true`)은 `blocked`로 보내 평가·인용에서 뺌. 판정 못 한 줄(`null`)은 `final` |
 | ⑤ | 백엔드 1.5 오류 코드 | `AUDIO_TOO_LARGE`(413)·`AUDIO_FORMAT_UNSUPPORTED`(415)가 있는데 워커는 400을 주거나 막지 않습니다 | 1.1절대로 워커가 413·415를 돌려줌 [변경] |
 | ⑥ | 백엔드 CONV-02 `[미정]` 녹음 형식·최대 길이 | Unity 녹음 코드가 아직 없어 형식이 정해지지 않았습니다 | 1.1절: 16kHz 모노 WAV, 최대 15초, 3MB 상한 |
