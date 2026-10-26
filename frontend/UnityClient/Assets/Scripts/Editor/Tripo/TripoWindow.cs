@@ -56,6 +56,9 @@ namespace A305.EditorTools.Tripo
         private CancellationTokenSource cancellation;
         private bool running;
         private bool inFlight;
+        private bool testingUploads;
+        private int testedImageCount;
+        private int testImageTotal;
         private double nextPoll;
         private double startedAt;
         private string message = "";
@@ -290,6 +293,12 @@ namespace A305.EditorTools.Tripo
                     "키를 비우면 TRIPO_API_KEY 환경변수를 사용합니다.",
                     EditorStyles.wordWrappedMiniLabel
                 );
+                if (GUILayout.Button("이미지 업로드만 테스트 · 생성 안 함", GUILayout.Height(30f)))
+                    TestImageUploads();
+                EditorGUILayout.LabelField(
+                    "선택한 이미지만 업로드하고 종료합니다. 생성·리깅 요청이나 기존 작업 재개는 하지 않습니다.",
+                    EditorStyles.wordWrappedMiniLabel
+                );
                 if (GUILayout.Button("API 콘솔 · 잔액 확인"))
                     Application.OpenURL("https://developers.tripo3d.ai/");
                 TripoCreditEstimate estimate = TripoCreditEstimate.ForNewAsset(
@@ -497,7 +506,21 @@ namespace A305.EditorTools.Tripo
 
         private void DrawActivity()
         {
-            if (job != null)
+            if (testingUploads)
+            {
+                EditorGUILayout.LabelField(
+                    "이미지 업로드만 테스트 중 · 생성 차단",
+                    EditorStyles.boldLabel
+                );
+                EditorGUI.ProgressBar(
+                    EditorGUILayout.GetControlRect(false, 20),
+                    testedImageCount / (float)Math.Max(1, testImageTotal),
+                    $"{testedImageCount}/{testImageTotal}장 업로드 완료"
+                );
+                if (GUILayout.Button("업로드 테스트 중지"))
+                    cancellation?.Cancel();
+            }
+            else if (job != null)
             {
                 string state =
                     running ? "진행 중"
@@ -632,6 +655,63 @@ namespace A305.EditorTools.Tripo
                 if (mesh.GetTopology(i) == MeshTopology.Triangles)
                     count += (long)mesh.GetIndexCount(i) / 3;
             return count;
+        }
+
+        private async void TestImageUploads()
+        {
+            if (running || inFlight)
+                return;
+            testedImageCount = 0;
+            testImageTotal = singleImage ? 1 : 4;
+            try
+            {
+                BuilderTools.ThrowIfPlaying();
+                var images = new TripoImages(
+                    paths[0],
+                    singleImage ? paths[0] : paths[1],
+                    singleImage ? paths[0] : paths[2],
+                    singleImage ? paths[0] : paths[3]
+                );
+                images.Validate();
+                string[] selectedPaths = singleImage
+                    ? new[] { paths[0] }
+                    : images.GetOrderedPaths();
+                var api = new TripoHttpApi(GetApiKey());
+                cancellation = new CancellationTokenSource();
+                message = "";
+                messageIsError = false;
+                testingUploads = true;
+                inFlight = true;
+                // 생성 파이프라인 및 저장된 job에 연결하지 않는다.
+                await TripoUploadProbe.RunAsync(
+                    selectedPaths,
+                    api.UploadAsync,
+                    count => testedImageCount = count,
+                    cancellation.Token
+                );
+                message =
+                    $"업로드 테스트 성공: {testedImageCount}/{testImageTotal}장. 생성·리깅 요청 없이 종료했습니다. 기존 작업 기록은 변경하지 않았습니다.";
+            }
+            catch (OperationCanceledException)
+            {
+                messageIsError = false;
+                message = "업로드 테스트를 중지했습니다. 생성·리깅 요청은 하지 않았습니다.";
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception);
+                message =
+                    $"이미지 업로드 테스트 실패 ({testedImageCount}/{testImageTotal}장 완료)\n"
+                    + message;
+            }
+            finally
+            {
+                Stop();
+                testingUploads = false;
+                inFlight = false;
+                if (this != null)
+                    Repaint();
+            }
         }
 
         private void StartNewJob()
