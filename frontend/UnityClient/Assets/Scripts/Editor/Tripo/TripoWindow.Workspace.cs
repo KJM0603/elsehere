@@ -110,6 +110,7 @@ namespace A305.EditorTools.Tripo
 
         private void DrawWorkbench()
         {
+            DrawActivity();
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.BeginVertical(GUILayout.Width(ContentWidth));
             EditorGUILayout.LabelField("Tripo Asset Workbench", EditorStyles.boldLabel);
@@ -119,6 +120,8 @@ namespace A305.EditorTools.Tripo
                         + (record.sourceModel == null ? record.name : record.sourceModel.name),
                     EditorStyles.wordWrappedLabel
                 );
+            if (record == null || job == null || job.stage != TripoStage.Completed)
+                DrawJob();
             showRecordPicker = EditorGUILayout.Foldout(
                 showRecordPicker,
                 "기존 작업 불러오기",
@@ -184,7 +187,8 @@ namespace A305.EditorTools.Tripo
                     }
                 }
             }
-            DrawJob();
+            if (record != null && job != null && job.stage == TripoStage.Completed)
+                DrawJob();
             if (blenderBusy)
             {
                 EditorGUILayout.HelpBox(
@@ -194,10 +198,8 @@ namespace A305.EditorTools.Tripo
                 if (GUILayout.Button("처리 중지"))
                     blenderCancellation?.Cancel();
             }
-            if (record != null && selectedTab != 0)
+            if (record != null && selectedTab != 0 && selectedTab != 5)
                 DrawModelPreview();
-            if (!string.IsNullOrEmpty(message))
-                EditorGUILayout.HelpBox(message, MessageType.Info);
             EditorGUILayout.EndVertical();
             EditorGUILayout.EndScrollView();
         }
@@ -660,6 +662,18 @@ namespace A305.EditorTools.Tripo
 
         private void DrawValidationPanel()
         {
+            EditorGUILayout.LabelField(
+                "결과 확인 · 마우스로 드래그하여 회전 / 휠로 확대",
+                EditorStyles.wordWrappedLabel
+            );
+            DrawModelPreview();
+            DrawSavedPath("현재 검사 모델", record.ModelPath);
+            if (File.Exists(record.ModelPath) && GUILayout.Button("현재 모델 저장 폴더 열기"))
+                EditorUtility.RevealInFinder(Path.GetFullPath(record.ModelPath));
+            DrawSavedPath("작업 기록", AssetDatabase.GetAssetPath(record));
+            if (!string.IsNullOrEmpty(record.registeredPrefabPath))
+                DrawSavedPath("등록한 검수 프리팹", record.registeredPrefabPath);
+
             EditorGUILayout.LabelField(
                 $"검사 기준: {(record.profile == null ? "미지정" : record.profile.name)} · Humanoid {(record.requireHumanoid ? "필수" : "선택")} · 얼굴 {(record.requireFace ? "필수" : "선택")}",
                 EditorStyles.wordWrappedMiniLabel

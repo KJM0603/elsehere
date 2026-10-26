@@ -59,6 +59,8 @@ namespace A305.EditorTools.Tripo
         private double nextPoll;
         private double startedAt;
         private string message = "";
+        private bool messageIsError;
+        private double nextStatusRepaint;
         private string recoveryTaskId = "";
         private Vector2 scroll;
 
@@ -412,6 +414,11 @@ namespace A305.EditorTools.Tripo
                 DrawTaskId("검사 작업", job.rigCheckTaskId);
                 DrawTaskId("리깅 작업", job.rigTaskId);
                 DrawTaskId("변환 작업", job.conversionTaskId);
+                if (job.stage != TripoStage.Completed)
+                {
+                    DrawSavedPath("Unity 모델 저장 예정 위치", job.modelAssetPath);
+                    DrawSavedPath("프리팹 저장 예정 위치", job.prefabPath);
+                }
             }
             if (running)
             {
@@ -444,8 +451,29 @@ namespace A305.EditorTools.Tripo
                 else if (GUILayout.Button("저장된 작업 재개"))
                     Resume();
             }
-            if (showJobDetails)
+            if (job.stage == TripoStage.Completed)
             {
+                EditorGUILayout.HelpBox(
+                    "생성 완료 · 외형과 동작 검수는 별도입니다.",
+                    MessageType.Info
+                );
+                DrawSavedPath("원본 다운로드", job.modelPath);
+                DrawSavedPath("Unity 모델", job.modelAssetPath);
+                DrawSavedPath("생성 프리팹", job.prefabPath);
+                if (GUILayout.Button("생성 결과 검수하기"))
+                    RunEditorAction(() =>
+                    {
+                        var model = AssetDatabase.LoadAssetAtPath<GameObject>(job.modelAssetPath);
+                        record = TripoLocalWorkflow.StartReview(
+                            model,
+                            job.kind,
+                            job.kind == TripoAssetKind.Accessory || job.kind == TripoAssetKind.Hair
+                                ? TripoAttachmentKind.Rigid
+                                : TripoAttachmentKind.Skinned
+                        );
+                        ResetPreview();
+                        selectedTab = 5;
+                    });
                 if (!string.IsNullOrEmpty(job.modelAssetPath) && File.Exists(job.modelAssetPath))
                 {
                     if (GUILayout.Button("생성 결과 FBX 선택"))
@@ -465,6 +493,98 @@ namespace A305.EditorTools.Tripo
                     DrawReview();
                 }
             }
+        }
+
+        private void DrawActivity()
+        {
+            if (job != null)
+            {
+                string state =
+                    running ? "진행 중"
+                    : inFlight ? "처리 중"
+                    : job.stage == TripoStage.Completed ? "생성 완료"
+                    : job.stage == TripoStage.Failed || messageIsError ? "오류로 중단"
+                    : "중지됨 · 저장된 작업 재개 가능";
+                EditorGUILayout.LabelField(
+                    job.assetName + " · " + state,
+                    EditorStyles.wordWrappedLabel
+                );
+                string stage = StageNames[(int)job.stage];
+                if (job.stage == TripoStage.Uploading)
+                {
+                    int completed = Array
+                        .FindAll(job.imageTokens, token => !string.IsNullOrEmpty(token))
+                        .Length;
+                    EditorGUI.ProgressBar(
+                        EditorGUILayout.GetControlRect(false, 20),
+                        completed / (float)Math.Max(1, job.imageTokens.Length),
+                        $"{stage} · {completed}/{job.imageTokens.Length}장 완료"
+                    );
+                }
+                else if (job.TryGetRemoteProgress(out int progress))
+                    EditorGUI.ProgressBar(
+                        EditorGUILayout.GetControlRect(false, 20),
+                        progress / 100f,
+                        $"{stage} · 마지막 서버 응답 {progress}%"
+                    );
+                else
+                    EditorGUILayout.LabelField(
+                        stage
+                            + (
+                                running
+                                && job.progressStage == job.stage
+                                && job.remoteStatus == "queued"
+                                    ? " · 서버 대기열"
+                                    : ""
+                            )
+                    );
+                if (running || inFlight)
+                {
+                    string dots = new string(
+                        '.',
+                        (int)(EditorApplication.timeSinceStartup * 2) % 4
+                    );
+                    string elapsed = running
+                        ? TimeSpan
+                            .FromSeconds(EditorApplication.timeSinceStartup - startedAt)
+                            .ToString(@"mm\:ss")
+                        : "";
+                    EditorGUILayout.LabelField(
+                        "처리 중"
+                            + dots
+                            + "  이번 실행 "
+                            + elapsed
+                            + " · 전체 완료율/남은 시간은 미제공",
+                        EditorStyles.wordWrappedMiniLabel
+                    );
+                }
+            }
+            if (blenderBusy)
+                EditorGUILayout.LabelField(
+                    "Blender 처리 중 · 원본은 유지됩니다.",
+                    EditorStyles.wordWrappedLabel
+                );
+            if (!string.IsNullOrEmpty(message))
+            {
+                EditorGUILayout.HelpBox(
+                    message,
+                    messageIsError ? MessageType.Error : MessageType.Info
+                );
+                if (messageIsError && GUILayout.Button("오류 내용 복사"))
+                    EditorGUIUtility.systemCopyBuffer = message;
+            }
+        }
+
+        private static void DrawSavedPath(string label, string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return;
+            EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
+            EditorGUILayout.SelectableLabel(
+                Path.GetFullPath(path),
+                EditorStyles.wordWrappedLabel,
+                GUILayout.Height(42)
+            );
         }
 
         private static void DrawTaskId(string label, string id)
@@ -596,6 +716,7 @@ namespace A305.EditorTools.Tripo
                 nextPoll = 0;
                 running = true;
                 message = "";
+                messageIsError = false;
             }
             catch (Exception exception)
             {
@@ -605,6 +726,14 @@ namespace A305.EditorTools.Tripo
 
         private async void Tick()
         {
+            if (
+                (running || inFlight || blenderBusy)
+                && EditorApplication.timeSinceStartup >= nextStatusRepaint
+            )
+            {
+                nextStatusRepaint = EditorApplication.timeSinceStartup + 0.25;
+                Repaint();
+            }
             if (!running || inFlight || EditorApplication.timeSinceStartup < nextPoll)
                 return;
             if (EditorApplication.timeSinceStartup - startedAt > 1800)
@@ -744,6 +873,7 @@ namespace A305.EditorTools.Tripo
 
         private void ShowError(Exception exception)
         {
+            messageIsError = true;
             string key = GetApiKey();
             message = string.IsNullOrEmpty(key)
                 ? exception.Message
