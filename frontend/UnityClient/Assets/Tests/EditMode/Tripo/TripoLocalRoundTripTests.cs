@@ -17,6 +17,9 @@ namespace A305.Tripo.Tests
         {
             public string source;
             public string[] initialErrors;
+            public string[] initialUvChecks;
+            public int uvVerticesBefore;
+            public int uvVerticesAfter;
             public string[] roundTripErrors;
             public string[] manualChecks;
             public int bonesBefore;
@@ -246,6 +249,10 @@ namespace A305.Tripo.Tests
                 {
                     source = source,
                     initialErrors = record.validationErrors.ToArray(),
+                    initialUvChecks = record
+                        .manualChecks.Where(item => item.Contains("UV0"))
+                        .ToArray(),
+                    uvVerticesBefore = beforeSkins.Sum(skin => skin.sharedMesh.uv.Length),
                     bonesBefore = beforeSkins.Sum(skin => skin.bones.Length),
                     shapesBefore = beforeSkins.Sum(skin => skin.sharedMesh.blendShapeCount),
                 };
@@ -302,6 +309,7 @@ namespace A305.Tripo.Tests
                 result.roundTripErrors = report.Errors.ToArray();
                 result.manualChecks = report.ManualChecks.ToArray();
                 result.bonesAfter = afterSkins.Sum(skin => skin.bones.Length);
+                result.uvVerticesAfter = afterSkins.Sum(skin => skin.sharedMesh.uv.Length);
                 result.shapesAfter = afterSkins.Sum(skin => skin.sharedMesh.blendShapeCount);
                 result.sourceUnchanged = original.SequenceEqual(File.ReadAllBytes(source));
                 result.activeUnchanged = activeBytes.SequenceEqual(File.ReadAllBytes(active));
