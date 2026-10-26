@@ -61,7 +61,12 @@ namespace A305.EditorTools.Tripo
         private string message = "";
         private string recoveryTaskId = "";
         private Vector2 scroll;
-        private bool showApiGeneration;
+
+        [SerializeField]
+        private int creationSource;
+        private bool showGenerationHelp;
+        private bool showGenerationOptions;
+        private bool showJobDetails;
 
         [MenuItem("Tools/A305/Assets/Tripo Workbench")]
         public static void Open()
@@ -114,58 +119,70 @@ namespace A305.EditorTools.Tripo
 
         private void DrawGeneration()
         {
-            DrawAssetPreparationGuide();
-            EditorGUILayout.LabelField(
-                "Pro 구독으로 생성 · DCC Bridge로 가져오기",
-                EditorStyles.wordWrappedLabel
+            creationSource = GUILayout.SelectionGrid(
+                creationSource,
+                new[] { "API 생성", "웹·파일 가져오기" },
+                CompactView ? 1 : 2
             );
+            EditorGUILayout.Space();
+            if (creationSource == 0)
+                DrawApiGeneration();
+            else
+                DrawWebImport();
+            DrawGenerationHelp();
+        }
+
+        private void DrawWebImport()
+        {
+            EditorGUILayout.LabelField("웹에서 생성한 모델 가져오기", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "이 흐름은 Studio Pro 크레딧을 사용합니다. API 키와 별도 API 충전은 필요하지 않습니다. 이미지 업로드·생성·자동 리깅은 Tripo 웹에서 진행하고, 완성된 모델을 Unity로 보냅니다.",
+                "Studio에서 생성·리깅한 모델을 Bridge로 보내거나 FBX 파일로 가져오세요. 이 가져오기에는 API 키가 필요 없습니다.",
                 MessageType.Info
             );
-            EditorGUILayout.LabelField(
-                "1. 웹에서 같은 캐릭터의 정면·좌우·후면 이미지를 넣고 생성합니다. LittleMung_Barista_01처럼 외형·역할을 구분해 이름을 붙이세요.",
-                EditorStyles.wordWrappedLabel
-            );
-            if (GUILayout.Button("Tripo Studio 열기 · Pro 계정 사용"))
+            if (GUILayout.Button("Tripo Studio 열기"))
                 Application.OpenURL("https://studio.tripo3d.ai/");
-            EditorGUILayout.LabelField(
-                "2. 웹에서 자동 리깅한 결과를 선택합니다. Bridge 창을 열어 둔 상태에서 웹의 DCC Bridge → Unity를 켜고 Export → Send to Unity로 보냅니다.",
-                EditorStyles.wordWrappedLabel
-            );
             if (GUILayout.Button("공식 DCC Bridge 열기"))
             {
                 if (!EditorApplication.ExecuteMenuItem("Tools/Tripo Bridge"))
-                    message =
-                        "공식 Bridge가 아직 준비되지 않았습니다. 저장소의 infra/scripts/install-tripo-bridge.ps1을 실행한 뒤 Unity의 패키지 가져오기가 끝날 때까지 기다리세요.";
+                    message = "Bridge가 설치되지 않았습니다. 도움말의 설치 안내를 확인하세요.";
             }
-            if (GUILayout.Button("공식 Bridge 연결 안내"))
-                Application.OpenURL("https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity");
             EditorGUILayout.LabelField(
-                "3. Project의 Assets/TripoModels에서 받은 FBX를 상단 ‘가져온 모델’에 넣고 카테고리를 선택한 뒤 ‘작업 시작’을 누르세요. 구조 검사 후 필요한 Blender 수정과 외형 검수를 진행합니다.",
+                "웹: DCC Bridge → Unity 연결 후 Export → Send to Unity. 받은 모델은 아래에서 선택하세요.",
+                EditorStyles.wordWrappedMiniLabel
+            );
+            DrawModelImport();
+        }
+
+        private void DrawGenerationHelp()
+        {
+            EditorGUILayout.Space();
+            showGenerationHelp = EditorGUILayout.Foldout(
+                showGenerationHelp,
+                "도움말 · 이미지 준비 / 계정 / 연결",
+                true
+            );
+            if (!showGenerationHelp)
+                return;
+            DrawAssetPreparationGuide();
+            EditorGUILayout.LabelField(
+                "Studio 구독 크레딧과 API 크레딧은 별도입니다. Pro/Max 보너스의 자격·지급 여부는 공식 안내와 계정에서 확인하세요.",
                 EditorStyles.wordWrappedLabel
             );
-            EditorGUILayout.HelpBox(
-                "Chrome/Edge에서 연결하세요. Unity는 이 프로젝트 하나만 열고 Play를 끄세요. Bridge 없이 FBX와 텍스처를 내려받아 Assets에 가져오는 방법도 가능합니다. 캐릭터는 FBX의 Rig·스킨 가중치·재질을 확인하세요. 자동 리깅은 얼굴 표정을 만들어 주지 않습니다.",
-                MessageType.None
-            );
-            EditorGUILayout.Space();
-            EditorGUILayout.HelpBox(
-                "두 방식을 함께 사용할 수 있습니다. 웹 생성은 Studio 크레딧, 아래 Unity 직접 생성은 API 크레딧을 사용합니다. 현재 공식 안내상 활성 Pro/Max 구독자는 같은 이메일의 API 계정으로 1회 1,000 API 크레딧을 신청할 수 있습니다. 월별 지급이 아니며 수령 여부는 계정에서 확인하세요.",
-                MessageType.Info
-            );
-            if (GUILayout.Button("Pro/Max API 보너스 신청 안내"))
+            if (GUILayout.Button("Pro/Max API 보너스 안내"))
                 Application.OpenURL("https://studio.tripo3d.ai/cli");
-            if (GUILayout.Button("API 콘솔 · 잔액 확인"))
-                Application.OpenURL("https://developers.tripo3d.ai/");
-            showApiGeneration = EditorGUILayout.Foldout(
-                showApiGeneration,
-                "Unity에서 API로 생성 · API 크레딧",
-                true,
-                EditorStyles.foldout
-            );
-            if (showApiGeneration)
-                DrawApiGeneration();
+            if (GUILayout.Button("API 요금표"))
+                Application.OpenURL("https://developers.tripo3d.ai/en/pricing");
+            if (GUILayout.Button("P2 모델 안내"))
+                Application.OpenURL("https://developers.tripo3d.ai/en/models/p2");
+            if (creationSource == 1)
+            {
+                EditorGUILayout.LabelField(
+                    "Bridge 설치: Unity를 닫고 저장소의 infra/scripts/install-tripo-bridge.ps1을 실행하세요. Chrome/Edge에서 연결하고 Unity Play는 꺼 두세요.",
+                    EditorStyles.wordWrappedLabel
+                );
+                if (GUILayout.Button("공식 Bridge 연결 안내"))
+                    Application.OpenURL("https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity");
+            }
         }
 
         private void DrawAssetPreparationGuide()
@@ -195,49 +212,15 @@ namespace A305.EditorTools.Tripo
 
         private void DrawApiGeneration()
         {
-            EditorGUILayout.HelpBox(
-                "Unity에 이미지를 넣고 직접 생성하는 경로입니다. Studio 월간 크레딧과 별도인 API 잔액을 사용하며, 지급받은 API 보너스도 사용할 수 있습니다. 생성 전에 API 잔액과 작업 비용을 확인하세요.",
-                MessageType.Warning
-            );
-            EditorGUILayout.LabelField("4뷰 이미지 → 캐릭터 프리팹", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                "같은 캐릭터의 전신·동일 포즈·같은 비율과 조명을 사용하세요. 좌우는 캐릭터 기준입니다. 손발이 잘리지 않고 팔과 몸이 떨어진 자세가 좋습니다. PNG/JPEG, 각 20MB 이하.",
-                MessageType.Info
-            );
             using (new EditorGUI.DisabledScope(running || inFlight))
             {
-                assetName = EditorGUILayout.TextField(FieldLabel("에셋 이름"), assetName);
-                generationKind = (TripoAssetKind)
-                    EditorGUILayout.EnumPopup(FieldLabel("생성 카테고리"), generationKind);
-                generationModelIndex = EditorGUILayout.Popup(
-                    FieldLabel("생성 모델"),
-                    generationModelIndex,
-                    GenerationModelNames
-                );
-                EditorGUILayout.LabelField(
-                    "표준 텍스처·PBR·삼각형 메시로 생성합니다. P2는 Preview이며 얼굴 표정과 공통 골격은 Blender에서 준비·검수해야 합니다.",
-                    EditorStyles.wordWrappedMiniLabel
-                );
+                EditorGUILayout.LabelField("1. 이미지", EditorStyles.boldLabel);
                 singleImage = EditorGUILayout.Toggle(FieldLabel("단일 이미지 사용"), singleImage);
-                if (generationKind == TripoAssetKind.Character)
-                    autoRig = EditorGUILayout.Toggle(FieldLabel("Tripo 자동 리깅 추가"), autoRig);
-                else
-                    autoRig = false;
-                faceLimit = EditorGUILayout.IntSlider(
-                    FieldLabel("목표 면 수"),
-                    faceLimit,
-                    500,
-                    50000
-                );
                 EditorGUILayout.LabelField(
-                    "목표 면 수는 모델 표면을 구성하는 폴리곤 개수의 요청값입니다. 기본 15,000부터 확인하세요. 결과 면 수는 달라질 수 있고, 표정·가중치 품질을 보장하지 않습니다.",
+                    singleImage
+                        ? "전신 정면 이미지 1장. 손발이 잘리지 않고 팔과 몸이 떨어진 자세를 사용하세요."
+                        : "같은 외형·포즈의 전신 4뷰. 좌우는 캐릭터 기준입니다.",
                     EditorStyles.wordWrappedMiniLabel
-                );
-                heightMeters = EditorGUILayout.Slider(
-                    FieldLabel("초안 가져오기 높이 (m)"),
-                    heightMeters,
-                    0.1f,
-                    10f
                 );
                 int imageCount = singleImage ? 1 : 4;
                 int imageColumns =
@@ -256,39 +239,79 @@ namespace A305.EditorTools.Tripo
                         )
                             DrawImage(row + column, imageWidth);
                 }
-                apiKey = EditorGUILayout.PasswordField(FieldLabel("Tripo API 키"), apiKey);
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("2. 생성 설정", EditorStyles.boldLabel);
+                assetName = EditorGUILayout.TextField(FieldLabel("에셋 이름"), assetName);
+                generationKind = (TripoAssetKind)
+                    EditorGUILayout.EnumPopup(FieldLabel("생성 카테고리"), generationKind);
+                generationModelIndex = EditorGUILayout.Popup(
+                    FieldLabel("생성 모델"),
+                    generationModelIndex,
+                    GenerationModelNames
+                );
+                if (generationKind == TripoAssetKind.Character)
+                    autoRig = EditorGUILayout.Toggle(FieldLabel("Tripo 자동 리깅 추가"), autoRig);
+                else
+                    autoRig = false;
                 EditorGUILayout.LabelField(
-                    "키를 비워두면 TRIPO_API_KEY 환경변수를 사용합니다.",
+                    $"표준 텍스처·PBR·삼각형 / 목표 {faceLimit:N0} / 가져오기 높이 {heightMeters:0.##}m",
                     EditorStyles.wordWrappedMiniLabel
                 );
-                EditorGUILayout.LabelField(
-                    GenerationModelNames[generationModelIndex]
-                        + " 생성 → "
-                        + (autoRig ? "v3.0 Unity 자동 리깅" : "FBX 초안 변환")
-                        + " · 서버 요금표 기준 과금",
-                    EditorStyles.wordWrappedLabel
+                showGenerationOptions = EditorGUILayout.Foldout(
+                    showGenerationOptions,
+                    "세부 설정 · 면 수 / 높이",
+                    true
                 );
+                if (showGenerationOptions)
+                {
+                    faceLimit = EditorGUILayout.IntSlider(
+                        FieldLabel("목표 삼각형 수"),
+                        faceLimit,
+                        500,
+                        50000
+                    );
+                    heightMeters = EditorGUILayout.Slider(
+                        FieldLabel("가져오기 높이 (m)"),
+                        heightMeters,
+                        0.1f,
+                        10f
+                    );
+                    EditorGUILayout.LabelField(
+                        "면 수는 요청값이며 결과가 달라질 수 있습니다. 높이는 전체 배율로 적용됩니다.",
+                        EditorStyles.wordWrappedMiniLabel
+                    );
+                }
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("3. 비용 확인 후 생성", EditorStyles.boldLabel);
+                apiKey = EditorGUILayout.PasswordField(FieldLabel("Tripo API 키"), apiKey);
+                EditorGUILayout.LabelField(
+                    "키를 비우면 TRIPO_API_KEY 환경변수를 사용합니다.",
+                    EditorStyles.wordWrappedMiniLabel
+                );
+                if (GUILayout.Button("API 콘솔 · 잔액 확인"))
+                    Application.OpenURL("https://developers.tripo3d.ai/");
                 TripoCreditEstimate estimate = TripoCreditEstimate.ForNewAsset(
                     GenerationModels[generationModelIndex],
                     autoRig
                 );
                 EditorGUILayout.HelpBox(DescribeEstimate(estimate), MessageType.Info);
                 EditorGUILayout.LabelField(
-                    "표준 텍스처·삼각형 메시, 단일/4뷰 같은 요금입니다. "
-                        + TripoCreditEstimate.PricingDate
-                        + " 공식 요금표 기준 추정이며 실제 청구와 다를 수 있습니다. 재생성·복구 비용은 별도입니다. API 잔액을 조회한 값이 아닙니다.",
+                    $"Studio 구독과 별도인 API 크레딧 사용 · {TripoCreditEstimate.PricingDate} 요금표 기준 예상액이며 잔액이 아닙니다.",
                     EditorStyles.wordWrappedMiniLabel
                 );
-                if (GUILayout.Button("P2 모델·요금 안내"))
-                    Application.OpenURL("https://developers.tripo3d.ai/en/models/p2");
-                if (GUILayout.Button("API 요금표 · Pro 구독과 별도"))
-                    Application.OpenURL("https://developers.tripo3d.ai/en/pricing");
-                if (GUILayout.Button("새 에셋 생성…"))
+                if (generationKind == TripoAssetKind.Character)
+                    EditorGUILayout.LabelField(
+                        "자동 리깅은 얼굴 표정·립싱크를 만들지 않습니다.",
+                        EditorStyles.wordWrappedMiniLabel
+                    );
+                if (generationModelIndex == 1)
+                    EditorGUILayout.LabelField(
+                        "P2는 Preview 모델입니다.",
+                        EditorStyles.wordWrappedMiniLabel
+                    );
+                if (GUILayout.Button("새 에셋 생성…", GUILayout.Height(30f)))
                     StartNewJob();
             }
-            DrawJob();
-            if (!string.IsNullOrEmpty(message))
-                EditorGUILayout.HelpBox(message, MessageType.Info);
         }
 
         private static string DescribeEstimate(TripoCreditEstimate estimate)
@@ -374,14 +397,22 @@ namespace A305.EditorTools.Tripo
             )
                 if (GUILayout.Button("성공한 원본 생성에서 FBX 초안 복구"))
                     RecoverRawDraft();
-            EditorGUILayout.LabelField(
-                "저장된 생성 모델: " + job.model,
-                EditorStyles.wordWrappedMiniLabel
+            showJobDetails = EditorGUILayout.Foldout(
+                showJobDetails,
+                "작업 상세 · 모델 / 작업 ID",
+                true
             );
-            DrawTaskId("생성 작업", job.generationTaskId);
-            DrawTaskId("검사 작업", job.rigCheckTaskId);
-            DrawTaskId("리깅 작업", job.rigTaskId);
-            DrawTaskId("변환 작업", job.conversionTaskId);
+            if (showJobDetails)
+            {
+                EditorGUILayout.LabelField(
+                    "저장된 생성 모델: " + job.model,
+                    EditorStyles.wordWrappedMiniLabel
+                );
+                DrawTaskId("생성 작업", job.generationTaskId);
+                DrawTaskId("검사 작업", job.rigCheckTaskId);
+                DrawTaskId("리깅 작업", job.rigTaskId);
+                DrawTaskId("변환 작업", job.conversionTaskId);
+            }
             if (running)
             {
                 if (GUILayout.Button("일시정지"))

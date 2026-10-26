@@ -118,6 +118,75 @@ namespace A305.EditorTools.Tripo
                 );
             if (EditorGUI.EndChangeCheck())
                 ResetPreview();
+            showAdvancedTools = EditorGUILayout.ToggleLeft(
+                "고급 작업 표시 · 표정·립싱크 / 부품·소켓",
+                showAdvancedTools
+            );
+            if (showAdvancedTools)
+                selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, NavigationColumns);
+            else
+            {
+                int basicTab = Array.IndexOf(BasicTabIndices, selectedTab);
+                selectedTab = BasicTabIndices[
+                    GUILayout.SelectionGrid(Mathf.Max(0, basicTab), BasicTabs, NavigationColumns)
+                ];
+                EditorGUILayout.HelpBox(
+                    "MVP: 완성형 캐릭터를 가져와 구조 검사 → 필요한 Blender 수정 → 외형 검수 → 새 프리팹 등록을 진행하세요. 고급 화면을 숨겨도 기존 부품·표정 설정과 검사 조건은 유지됩니다.",
+                    MessageType.Info
+                );
+            }
+            EditorGUILayout.Space();
+            using (new EditorGUI.DisabledScope(blenderBusy))
+            {
+                if (selectedTab == 0)
+                    DrawGeneration();
+                else if (record == null)
+                    EditorGUILayout.HelpBox(
+                        "Pro 웹에서 만든 FBX를 가져온 뒤 상단에서 작업 기록을 만드세요.",
+                        MessageType.Info
+                    );
+                else
+                {
+                    switch (selectedTab)
+                    {
+                        case 1:
+                            DrawModelPanel();
+                            break;
+                        case 2:
+                            DrawBlenderPanel();
+                            break;
+                        case 3:
+                            DrawFacePanel();
+                            break;
+                        case 4:
+                            DrawPartsPanel();
+                            break;
+                        case 5:
+                            DrawValidationPanel();
+                            break;
+                    }
+                }
+            }
+            DrawJob();
+            if (blenderBusy)
+            {
+                EditorGUILayout.HelpBox(
+                    "Blender 처리 중입니다. 원본과 현재 적용 모델은 유지됩니다.",
+                    MessageType.Info
+                );
+                if (GUILayout.Button("처리 중지"))
+                    blenderCancellation?.Cancel();
+            }
+            if (record != null && selectedTab != 0)
+                DrawModelPreview();
+            if (!string.IsNullOrEmpty(message))
+                EditorGUILayout.HelpBox(message, MessageType.Info);
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawModelImport()
+        {
             generationKind = (TripoAssetKind)
                 EditorGUILayout.EnumPopup(FieldLabel("모델 카테고리"), generationKind);
             BeginButtonRow();
@@ -170,70 +239,6 @@ namespace A305.EditorTools.Tripo
                         selectedTab = 5;
                         ResetPreview();
                     });
-            showAdvancedTools = EditorGUILayout.ToggleLeft(
-                "고급 작업 표시 · 표정·립싱크 / 부품·소켓",
-                showAdvancedTools
-            );
-            if (showAdvancedTools)
-                selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, NavigationColumns);
-            else
-            {
-                int basicTab = Array.IndexOf(BasicTabIndices, selectedTab);
-                selectedTab = BasicTabIndices[
-                    GUILayout.SelectionGrid(Mathf.Max(0, basicTab), BasicTabs, NavigationColumns)
-                ];
-                EditorGUILayout.HelpBox(
-                    "MVP: 완성형 캐릭터를 가져와 구조 검사 → 필요한 Blender 수정 → 외형 검수 → 새 프리팹 등록을 진행하세요. 고급 화면을 숨겨도 기존 부품·표정 설정과 검사 조건은 유지됩니다.",
-                    MessageType.Info
-                );
-            }
-            EditorGUILayout.Space();
-            using (new EditorGUI.DisabledScope(blenderBusy))
-            {
-                if (selectedTab == 0)
-                    DrawGeneration();
-                else if (record == null)
-                    EditorGUILayout.HelpBox(
-                        "Pro 웹에서 만든 FBX를 가져온 뒤 상단에서 작업 기록을 만드세요.",
-                        MessageType.Info
-                    );
-                else
-                {
-                    switch (selectedTab)
-                    {
-                        case 1:
-                            DrawModelPanel();
-                            break;
-                        case 2:
-                            DrawBlenderPanel();
-                            break;
-                        case 3:
-                            DrawFacePanel();
-                            break;
-                        case 4:
-                            DrawPartsPanel();
-                            break;
-                        case 5:
-                            DrawValidationPanel();
-                            break;
-                    }
-                }
-            }
-            if (blenderBusy)
-            {
-                EditorGUILayout.HelpBox(
-                    "Blender 처리 중입니다. 원본과 현재 적용 모델은 유지됩니다.",
-                    MessageType.Info
-                );
-                if (GUILayout.Button("처리 중지"))
-                    blenderCancellation?.Cancel();
-            }
-            if (record != null && selectedTab != 0)
-                DrawModelPreview();
-            if (!string.IsNullOrEmpty(message))
-                EditorGUILayout.HelpBox(message, MessageType.Info);
-            EditorGUILayout.EndVertical();
-            EditorGUILayout.EndScrollView();
         }
 
         private void DrawModelPanel()
