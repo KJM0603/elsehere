@@ -73,6 +73,12 @@ namespace A305.EditorTools.Tripo
         private bool showGenerationOptions;
         private bool showJobDetails;
 
+        [SerializeField]
+        private string modelOutputFolder = "Assets/Art/Characters/Tripo";
+
+        [SerializeField]
+        private string prefabOutputFolder = "Assets/Prefabs/Characters/Tripo";
+
         [MenuItem("Tools/A305/Assets/Tripo Workbench")]
         public static void Open()
         {
@@ -287,6 +293,7 @@ namespace A305.EditorTools.Tripo
                     );
                 }
                 EditorGUILayout.Space();
+                DrawOutputFolders();
                 EditorGUILayout.LabelField("3. 비용 확인 후 생성", EditorStyles.boldLabel);
                 apiKey = EditorGUILayout.PasswordField(FieldLabel("Tripo API 키"), apiKey);
                 EditorGUILayout.LabelField(
@@ -657,6 +664,55 @@ namespace A305.EditorTools.Tripo
             return count;
         }
 
+        private void DrawOutputFolders()
+        {
+            EditorGUILayout.LabelField("저장 위치 · 프로젝트 Assets 하위", EditorStyles.boldLabel);
+            modelOutputFolder = EditorGUILayout.TextField(
+                FieldLabel("모델 폴더"),
+                modelOutputFolder
+            );
+            if (GUILayout.Button("모델 폴더 선택"))
+                RunEditorAction(() => modelOutputFolder = ChooseOutputFolder(modelOutputFolder));
+            prefabOutputFolder = EditorGUILayout.TextField(
+                FieldLabel("프리팹 폴더"),
+                prefabOutputFolder
+            );
+            if (GUILayout.Button("프리팹 폴더 선택"))
+                RunEditorAction(() => prefabOutputFolder = ChooseOutputFolder(prefabOutputFolder));
+            EditorGUILayout.LabelField(
+                "새 생성에 적용됩니다. 다운로드 원본은 UserSettings/Tripo/Downloads에 별도 보존합니다.",
+                EditorStyles.wordWrappedMiniLabel
+            );
+            if (
+                job != null
+                && job.stage == TripoStage.Uploading
+                && !job.submissionUncertain
+                && string.IsNullOrEmpty(job.generationTaskId)
+                && GUILayout.Button("저장된 미생성 작업에도 이 경로 적용")
+            )
+                RunEditorAction(() =>
+                {
+                    job.SetOutputFolders(modelOutputFolder, prefabOutputFolder);
+                    store.Save(job);
+                    message = "저장된 작업의 출력 폴더를 변경했습니다. 생성은 시작하지 않았습니다.";
+                    messageIsError = false;
+                });
+        }
+
+        private static string ChooseOutputFolder(string current)
+        {
+            string selected = EditorUtility.OpenFolderPanel(
+                "프로젝트 Assets 하위 폴더",
+                Application.dataPath,
+                ""
+            );
+            return string.IsNullOrEmpty(selected)
+                ? current
+                : TripoJob.NormalizeOutputFolder(
+                    Path.GetRelativePath(Directory.GetCurrentDirectory(), selected)
+                );
+        }
+
         private async void TestImageUploads()
         {
             if (running || inFlight)
@@ -730,6 +786,7 @@ namespace A305.EditorTools.Tripo
                     heightMeters,
                     GenerationModels[generationModelIndex]
                 );
+                created.SetOutputFolders(modelOutputFolder, prefabOutputFolder);
                 created.autoRig = autoRig;
                 created.kind = generationKind;
                 if (singleImage)
@@ -755,6 +812,10 @@ namespace A305.EditorTools.Tripo
                             + created.model
                             + "\n"
                             + DescribeEstimate(estimate)
+                            + "\n모델 저장: "
+                            + created.modelAssetPath
+                            + "\n프리팹 저장: "
+                            + created.prefabPath
                             + "\n예상액은 요금표 기준이며 API 잔액 조회값이 아닙니다."
                             + "\n\nStudio Pro 크레딧과 별도인 API 크레딧이 사용됩니다. 생성 전 API 요금표와 API 잔액을 확인하세요. 이전 원격 작업은 취소되지 않습니다.",
                         "생성 시작",
@@ -806,6 +867,7 @@ namespace A305.EditorTools.Tripo
 
         private async void Tick()
         {
+            UpdateBodyMotion();
             if (
                 (running || inFlight || blenderBusy)
                 && EditorApplication.timeSinceStartup >= nextStatusRepaint

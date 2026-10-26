@@ -55,6 +55,12 @@ namespace A305.EditorTools.Tripo
         private float articulation;
         private float blink;
         private TripoModelPreview modelPreview;
+        private TripoMotionPreview bodyMotion;
+        private TripoReviewMotion bodyMotionKind;
+        private bool bodyMotionPlaying;
+        private float bodyMotionPhase;
+        private double bodyMotionUpdated;
+        private float bodyMotionSpeed = 1f;
         private string previewFingerprint;
         private bool showBindings;
         private bool showRecordPicker;
@@ -909,9 +915,113 @@ namespace A305.EditorTools.Tripo
             releaseStarted = -1d;
             articulation = 0f;
             speechReport = string.Empty;
+            bodyMotionPlaying = false;
+            bodyMotionPhase = 0f;
+            bodyMotionKind = TripoReviewMotion.Rest;
+            bodyMotion?.Dispose();
+            bodyMotion = null;
             modelPreview?.Dispose();
             modelPreview = null;
             previewFingerprint = null;
+        }
+
+        private void UpdateBodyMotion()
+        {
+            if (!bodyMotionPlaying)
+                return;
+            double now = EditorApplication.timeSinceStartup;
+            if (selectedTab != 1 && selectedTab != 5)
+            {
+                bodyMotionPlaying = false;
+                return;
+            }
+            bodyMotionPhase = Mathf.Repeat(
+                bodyMotionPhase + (float)(now - bodyMotionUpdated) * bodyMotionSpeed / 4f,
+                1f
+            );
+            bodyMotionUpdated = now;
+            Repaint();
+        }
+
+        private void DrawBodyMotionControls()
+        {
+            BeginButtonRow();
+            string[] views = { "정면", "좌측", "우측", "후면" };
+            for (int i = 0; i < views.Length; i++)
+                if (GUILayout.Button(views[i]))
+                    modelPreview.SetView(i);
+            EndButtonRow();
+            var animator = modelPreview.Model.GetComponentInChildren<Animator>(true);
+            if (
+                animator == null
+                || animator.avatar == null
+                || !animator.avatar.isValid
+                || !animator.avatar.isHuman
+            )
+            {
+                EditorGUILayout.HelpBox(
+                    "동작 검수에는 유효한 Humanoid가 필요합니다. 모델·골격에서 Rig 본 매핑을 먼저 확인하세요.",
+                    MessageType.Warning
+                );
+                return;
+            }
+            var selected = (TripoReviewMotion)
+                EditorGUILayout.Popup(
+                    FieldLabel("검수 동작"),
+                    (int)bodyMotionKind,
+                    new[] { "기준 자세", "팔 올리기", "팔꿈치 굽히기", "무릎 굽히기" }
+                );
+            if (selected != bodyMotionKind)
+            {
+                bodyMotionKind = selected;
+                bodyMotionPhase = 0f;
+                bodyMotionPlaying = false;
+            }
+            if (bodyMotionKind == TripoReviewMotion.Rest)
+            {
+                bodyMotion?.Dispose();
+                bodyMotion = null;
+            }
+            else
+            {
+                if (bodyMotion == null)
+                    bodyMotion = new TripoMotionPreview(modelPreview.Model);
+                EditorGUI.BeginChangeCheck();
+                bodyMotionPhase = EditorGUILayout.Slider(
+                    FieldLabel("동작 구간"),
+                    bodyMotionPhase,
+                    0f,
+                    1f
+                );
+                if (EditorGUI.EndChangeCheck())
+                    bodyMotionPlaying = false;
+                bodyMotionSpeed = EditorGUILayout.Slider(
+                    FieldLabel("재생 속도"),
+                    bodyMotionSpeed,
+                    0.25f,
+                    1f
+                );
+                BeginButtonRow();
+                if (GUILayout.Button(bodyMotionPlaying ? "일시정지" : "반복 재생"))
+                {
+                    bodyMotionPlaying = !bodyMotionPlaying;
+                    bodyMotionUpdated = EditorApplication.timeSinceStartup;
+                }
+                if (GUILayout.Button("기준 자세로 복원"))
+                {
+                    bodyMotionPlaying = false;
+                    bodyMotionKind = TripoReviewMotion.Rest;
+                    bodyMotion.Dispose();
+                    bodyMotion = null;
+                    bodyMotionPhase = 0f;
+                }
+                EndButtonRow();
+                bodyMotion?.Apply(bodyMotionKind, bodyMotionPhase);
+            }
+            EditorGUILayout.HelpBox(
+                "복사본의 관절 변형을 보는 검수 동작입니다. 걷기·뛰기·인사 클립이나 옷 관통 자동 합격 판정은 아닙니다. 어깨·겨드랑이·팔꿈치·무릎·옷 안쪽을 각 방향에서 확대해 확인하세요.",
+                MessageType.None
+            );
         }
 
         private void DrawModelPreview()
@@ -921,10 +1031,15 @@ namespace A305.EditorTools.Tripo
                 string fingerprint = record.GetFingerprint();
                 if (modelPreview == null || fingerprint != previewFingerprint)
                 {
+                    bodyMotionPlaying = false;
+                    bodyMotion?.Dispose();
+                    bodyMotion = null;
                     modelPreview?.Dispose();
                     modelPreview = new TripoModelPreview(TripoWorkbench.CreateAssembly(record));
                     previewFingerprint = fingerprint;
                 }
+                if (selectedTab == 5 || selectedTab == 1)
+                    DrawBodyMotionControls();
                 TripoFaceBindings.Apply(
                     modelPreview.Model,
                     record.faceBindings,

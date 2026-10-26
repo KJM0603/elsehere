@@ -29,6 +29,12 @@ namespace A305.EditorTools.Tripo
                 skin.updateWhenOffscreen = true;
         }
 
+        public void SetView(int view)
+        {
+            float[] angles = { 180f, 90f, 270f, 0f };
+            orbit = new Vector2(angles[Mathf.Clamp(view, 0, 3)], 0f);
+        }
+
         public void Draw(Rect rect)
         {
             Event current = Event.current;
