@@ -444,21 +444,26 @@ namespace A305.EditorTools.Tripo
                 else if (GUILayout.Button("저장된 작업 재개"))
                     Resume();
             }
-            if (!string.IsNullOrEmpty(job.modelAssetPath) && File.Exists(job.modelAssetPath))
+            if (showJobDetails)
             {
-                if (GUILayout.Button("FBX 선택 · Rig / Configure에서 본 매핑 수정"))
+                if (!string.IsNullOrEmpty(job.modelAssetPath) && File.Exists(job.modelAssetPath))
                 {
-                    Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(job.modelAssetPath);
-                    EditorGUIUtility.PingObject(Selection.activeObject);
+                    if (GUILayout.Button("생성 결과 FBX 선택"))
+                    {
+                        Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(
+                            job.modelAssetPath
+                        );
+                        EditorGUIUtility.PingObject(Selection.activeObject);
+                    }
+                    if (GUILayout.Button("생성 결과 폴더 열기"))
+                        EditorUtility.RevealInFinder(Path.GetFullPath(job.modelAssetPath));
                 }
-                if (GUILayout.Button("외부 편집용 FBX 폴더 열기"))
-                    EditorUtility.RevealInFinder(Path.GetFullPath(job.modelAssetPath));
-            }
-            if (!string.IsNullOrEmpty(job.prefabPath) && File.Exists(job.prefabPath))
-            {
-                if (GUILayout.Button("프리팹 직접 편집"))
-                    PrefabStageUtility.OpenPrefab(job.prefabPath);
-                DrawReview();
+                if (!string.IsNullOrEmpty(job.prefabPath) && File.Exists(job.prefabPath))
+                {
+                    if (GUILayout.Button("생성 결과 프리팹 열기"))
+                        PrefabStageUtility.OpenPrefab(job.prefabPath);
+                    DrawReview();
+                }
             }
         }
 

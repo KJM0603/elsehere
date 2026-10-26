@@ -57,6 +57,11 @@ namespace A305.EditorTools.Tripo
         private TripoModelPreview modelPreview;
         private string previewFingerprint;
         private bool showBindings;
+        private bool showRecordPicker;
+        private bool showModelOptions;
+        private bool showBlenderOptions;
+        private bool showValidationOptions;
+        private bool showValidationHelp;
 
         private float ContentWidth => Mathf.Max(200f, position.width - 24f);
         private bool CompactView => position.width < 540f;
@@ -108,43 +113,55 @@ namespace A305.EditorTools.Tripo
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.BeginVertical(GUILayout.Width(ContentWidth));
             EditorGUILayout.LabelField("Tripo Asset Workbench", EditorStyles.boldLabel);
-            EditorGUI.BeginChangeCheck();
-            record = (TripoAssetRecord)
-                EditorGUILayout.ObjectField(
-                    FieldLabel("작업 기록"),
-                    record,
-                    typeof(TripoAssetRecord),
-                    false
+            if (record != null)
+                EditorGUILayout.LabelField(
+                    "현재 작업: "
+                        + (record.sourceModel == null ? record.name : record.sourceModel.name),
+                    EditorStyles.wordWrappedLabel
                 );
-            if (EditorGUI.EndChangeCheck())
-                ResetPreview();
-            showAdvancedTools = EditorGUILayout.ToggleLeft(
-                "고급 작업 표시 · 표정·립싱크 / 부품·소켓",
-                showAdvancedTools
+            showRecordPicker = EditorGUILayout.Foldout(
+                showRecordPicker,
+                "기존 작업 불러오기",
+                true
             );
-            if (showAdvancedTools)
-                selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, NavigationColumns);
-            else
+            if (showRecordPicker)
             {
-                int basicTab = Array.IndexOf(BasicTabIndices, selectedTab);
-                selectedTab = BasicTabIndices[
-                    GUILayout.SelectionGrid(Mathf.Max(0, basicTab), BasicTabs, NavigationColumns)
-                ];
-                EditorGUILayout.HelpBox(
-                    "MVP: 완성형 캐릭터를 가져와 구조 검사 → 필요한 Blender 수정 → 외형 검수 → 새 프리팹 등록을 진행하세요. 고급 화면을 숨겨도 기존 부품·표정 설정과 검사 조건은 유지됩니다.",
-                    MessageType.Info
+                EditorGUI.BeginChangeCheck();
+                record = (TripoAssetRecord)
+                    EditorGUILayout.ObjectField(
+                        FieldLabel("작업 기록"),
+                        record,
+                        typeof(TripoAssetRecord),
+                        false
+                    );
+                if (EditorGUI.EndChangeCheck())
+                    ResetPreview();
+            }
+            if (record != null)
+            {
+                showAdvancedTools = EditorGUILayout.ToggleLeft(
+                    "고급 작업 · 표정·립싱크 / 부품·소켓",
+                    showAdvancedTools
                 );
+                if (showAdvancedTools)
+                    selectedTab = GUILayout.SelectionGrid(selectedTab, Tabs, NavigationColumns);
+                else
+                {
+                    int basicTab = Array.IndexOf(BasicTabIndices, selectedTab);
+                    selectedTab = BasicTabIndices[
+                        GUILayout.SelectionGrid(
+                            Mathf.Max(0, basicTab),
+                            BasicTabs,
+                            NavigationColumns
+                        )
+                    ];
+                }
             }
             EditorGUILayout.Space();
             using (new EditorGUI.DisabledScope(blenderBusy))
             {
-                if (selectedTab == 0)
+                if (record == null || selectedTab == 0)
                     DrawGeneration();
-                else if (record == null)
-                    EditorGUILayout.HelpBox(
-                        "Pro 웹에서 만든 FBX를 가져온 뒤 상단에서 작업 기록을 만드세요.",
-                        MessageType.Info
-                    );
                 else
                 {
                     switch (selectedTab)
@@ -243,16 +260,43 @@ namespace A305.EditorTools.Tripo
 
         private void DrawModelPanel()
         {
+            EditorGUI.BeginChangeCheck();
+            record.uniformScale = EditorGUILayout.Slider(
+                FieldLabel("전체 확대·축소"),
+                record.uniformScale,
+                record.profile == null || !record.profile.IsValid
+                    ? 0.85f
+                    : record.profile.MinimumScale,
+                record.profile == null || !record.profile.IsValid
+                    ? 1.15f
+                    : record.profile.MaximumScale
+            );
+            if (EditorGUI.EndChangeCheck())
+                SaveRecord();
+            if (GUILayout.Button("Scene에서 자동 자세 핸들 조작"))
+                RunEditorAction(() => TripoPoseStage.Open(record));
+            EditorGUILayout.LabelField(
+                "자세와 외형을 확인하세요. 본 기본 위치·메시·가중치는 Blender에서 수정합니다.",
+                EditorStyles.wordWrappedMiniLabel
+            );
+            showModelOptions = EditorGUILayout.Foldout(
+                showModelOptions,
+                "고급 설정 · 기준 모델 / 본 매핑",
+                true
+            );
+            if (!showModelOptions)
+                return;
             EditorGUILayout.LabelField(
                 "현재 적용 모델",
                 record.revision.activePath ?? "",
-                EditorStyles.wordWrappedLabel
+                EditorStyles.wordWrappedMiniLabel
             );
-            EditorGUILayout.LabelField(
-                "수정 후보",
-                record.revision.candidatePath ?? "",
-                EditorStyles.wordWrappedLabel
-            );
+            if (!string.IsNullOrEmpty(record.revision.candidatePath))
+                EditorGUILayout.LabelField(
+                    "수정 후보",
+                    record.revision.candidatePath,
+                    EditorStyles.wordWrappedMiniLabel
+                );
             EditorGUI.BeginChangeCheck();
             record.kind = (TripoAssetKind)
                 EditorGUILayout.EnumPopup(FieldLabel("카테고리"), record.kind);
@@ -269,29 +313,13 @@ namespace A305.EditorTools.Tripo
                 FieldLabel("기준 높이 (m, 0=원본)"),
                 record.referenceHeightMeters
             );
-            record.uniformScale = EditorGUILayout.Slider(
-                FieldLabel("전체 확대·축소"),
-                record.uniformScale,
-                record.profile == null || !record.profile.IsValid
-                    ? 0.85f
-                    : record.profile.MinimumScale,
-                record.profile == null || !record.profile.IsValid
-                    ? 1.15f
-                    : record.profile.MaximumScale
-            );
             if (EditorGUI.EndChangeCheck())
                 SaveRecord();
-            if (GUILayout.Button("Scene에서 자동 자세 핸들 조작"))
-                RunEditorAction(() => TripoPoseStage.Open(record));
             if (GUILayout.Button("FBX Inspector에서 본 매핑 설정"))
                 Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(record.ModelPath);
-            EditorGUILayout.HelpBox(
-                "가져온 FBX의 Inspector > Model에서 Read/Write와 Blend Shapes를 켜고 Apply하면 본 가중치와 얼굴 변형을 검사할 수 있습니다. Rig의 Humanoid 매핑은 기준 캐릭터로 검수한 뒤 설정하세요.",
-                MessageType.Info
-            );
-            EditorGUILayout.HelpBox(
-                "조작용 자세와 본의 기본 위치·스킨 가중치는 별개입니다. 메시·본 기본 자세·Weight Paint는 Blender에서 수정하세요. 전체 비율만 같은 루트에서 확대·축소합니다.",
-                MessageType.Info
+            EditorGUILayout.LabelField(
+                "FBX Inspector > Model의 Read/Write·Blend Shapes를 켜고 Apply하세요. Humanoid 본 매핑은 기준 캐릭터로 검수한 뒤 설정합니다.",
+                EditorStyles.wordWrappedLabel
             );
         }
 
@@ -303,70 +331,85 @@ namespace A305.EditorTools.Tripo
                     Path.GetFullPath("Library/TripoTools/blender-4.5.14-windows-x64/blender.exe")
                 );
             EditorGUILayout.LabelField(
-                "Blender 실행 파일",
-                blenderExecutable,
-                EditorStyles.wordWrappedMiniLabel
+                "열기 → Blender에서 저장 → 수정본 가져오기",
+                EditorStyles.boldLabel
             );
-            if (GUILayout.Button("Blender 실행 파일 선택"))
-            {
-                string selected = EditorUtility.OpenFilePanel(
-                    "Blender 실행 파일",
-                    "",
-                    Application.platform == RuntimePlatform.WindowsEditor ? "exe" : ""
-                );
-                if (!string.IsNullOrEmpty(selected))
-                {
-                    blenderExecutable = selected;
-                    EditorPrefs.SetString(BlenderPreference, selected);
-                }
-            }
-            EditorGUILayout.LabelField(
-                "편집 원본 (.blend)",
-                record.blenderSourcePath ?? "",
-                EditorStyles.wordWrappedLabel
-            );
-            if (GUILayout.Button("기존 .blend 연결"))
-            {
-                string selected = EditorUtility.OpenFilePanel("편집 원본", "", "blend");
-                if (!string.IsNullOrEmpty(selected))
-                {
-                    record.blenderSourcePath = Path.GetRelativePath(
-                        Directory.GetCurrentDirectory(),
-                        selected
-                    );
-                    SaveRecord();
-                }
-            }
             if (GUILayout.Button("Blender에서 열기 · 최초 원본 준비"))
                 RunBlender(false);
-            if (GUILayout.Button("저장된 수정본 가져오기"))
-                RunBlender(true);
+            if (!string.IsNullOrEmpty(record.blenderSourcePath))
+            {
+                if (GUILayout.Button("저장된 수정본 가져오기"))
+                    RunBlender(true);
+            }
             EditorGUILayout.HelpBox(
-                "Blender에서 Ctrl+S로 저장한 뒤 가져오세요. 저장 파일의 별도 스냅샷을 FBX 후보로 내보냅니다. Shape Keys와 Armature를 내보내고 자동 재검사합니다. 몸 애니메이션·제약·드라이버와 메시 Modifier 결과는 내보내지 않습니다. 표정·본·가중치는 Blender에서 실제로 제작해야 합니다.",
+                "Blender에서 Ctrl+S로 저장하세요. 가져오면 원본을 유지한 수정 후보를 만들고 자동 재검사합니다. 몸 애니메이션·제약·드라이버·메시 Modifier 결과는 내보내지 않습니다.",
                 MessageType.Info
             );
-            var candidate = AssetDatabase.LoadAssetAtPath<GameObject>(
-                record.revision.candidatePath ?? ""
+            showBlenderOptions = EditorGUILayout.Foldout(
+                showBlenderOptions,
+                "연결 설정 · Blender 경로 / 기존 수정 파일",
+                true
             );
-            EditorGUI.BeginChangeCheck();
-            candidate = (GameObject)
-                EditorGUILayout.ObjectField(
-                    FieldLabel("직접 만든 수정 FBX"),
-                    candidate,
-                    typeof(GameObject),
-                    false
-                );
-            if (EditorGUI.EndChangeCheck())
+            if (showBlenderOptions || !File.Exists(blenderExecutable))
             {
-                RunEditorAction(() =>
+                EditorGUILayout.LabelField(
+                    "Blender 실행 파일",
+                    blenderExecutable,
+                    EditorStyles.wordWrappedMiniLabel
+                );
+                if (GUILayout.Button("Blender 실행 파일 선택"))
                 {
-                    if (candidate == null)
-                        TripoLocalWorkflow.DiscardCandidate(record);
-                    else
-                        TripoLocalWorkflow.ReviewCandidate(record, candidate);
-                    selectedTab = 5;
-                    ResetPreview();
-                });
+                    string selected = EditorUtility.OpenFilePanel(
+                        "Blender 실행 파일",
+                        "",
+                        Application.platform == RuntimePlatform.WindowsEditor ? "exe" : ""
+                    );
+                    if (!string.IsNullOrEmpty(selected))
+                    {
+                        blenderExecutable = selected;
+                        EditorPrefs.SetString(BlenderPreference, selected);
+                    }
+                }
+                EditorGUILayout.LabelField(
+                    "편집 원본 (.blend)",
+                    record.blenderSourcePath ?? "",
+                    EditorStyles.wordWrappedLabel
+                );
+                if (GUILayout.Button("기존 .blend 연결"))
+                {
+                    string selected = EditorUtility.OpenFilePanel("편집 원본", "", "blend");
+                    if (!string.IsNullOrEmpty(selected))
+                    {
+                        record.blenderSourcePath = Path.GetRelativePath(
+                            Directory.GetCurrentDirectory(),
+                            selected
+                        );
+                        SaveRecord();
+                    }
+                }
+                var candidate = AssetDatabase.LoadAssetAtPath<GameObject>(
+                    record.revision.candidatePath ?? ""
+                );
+                EditorGUI.BeginChangeCheck();
+                candidate = (GameObject)
+                    EditorGUILayout.ObjectField(
+                        FieldLabel("직접 만든 수정 FBX"),
+                        candidate,
+                        typeof(GameObject),
+                        false
+                    );
+                if (EditorGUI.EndChangeCheck())
+                {
+                    RunEditorAction(() =>
+                    {
+                        if (candidate == null)
+                            TripoLocalWorkflow.DiscardCandidate(record);
+                        else
+                            TripoLocalWorkflow.ReviewCandidate(record, candidate);
+                        selectedTab = 5;
+                        ResetPreview();
+                    });
+                }
             }
             DrawRevisionButtons();
         }
@@ -617,52 +660,64 @@ namespace A305.EditorTools.Tripo
 
         private void DrawValidationPanel()
         {
-            EditorGUI.BeginChangeCheck();
-            record.profile = (TripoValidationProfile)
-                EditorGUILayout.ObjectField(
-                    FieldLabel("검증 기준"),
-                    record.profile,
-                    typeof(TripoValidationProfile),
-                    false
-                );
-            record.requireHumanoid = EditorGUILayout.Toggle(
-                FieldLabel("Humanoid 준비 검사 필수"),
-                record.requireHumanoid
+            EditorGUILayout.LabelField(
+                $"검사 기준: {(record.profile == null ? "미지정" : record.profile.name)} · Humanoid {(record.requireHumanoid ? "필수" : "선택")} · 얼굴 {(record.requireFace ? "필수" : "선택")}",
+                EditorStyles.wordWrappedMiniLabel
             );
-            record.requireFace = EditorGUILayout.Toggle(
-                FieldLabel("대화용 29 얼굴 컨트롤 필수"),
-                record.requireFace
+            showValidationOptions = EditorGUILayout.Foldout(
+                showValidationOptions,
+                "검사 설정 · 기준값 / 접합 샘플",
+                true
             );
-            if (EditorGUI.EndChangeCheck())
-                SaveRecord();
-            if (showAdvancedTools || record.contacts.Count > 0)
+            if (showValidationOptions)
             {
-                DrawRecordProperty("contacts");
-                if (
-                    record.contacts.Count > 0
-                    && GUILayout.Button("접합 샘플 경로·정점 번호 재확인 완료")
-                )
-                    RunEditorAction(() =>
-                    {
-                        var assembled = TripoWorkbench.CreateAssembly(record);
-                        try
-                        {
-                            record.contactTopologyFingerprint =
-                                TripoContactAudit.GetTopologyFingerprint(assembled);
-                        }
-                        finally
-                        {
-                            DestroyImmediate(assembled);
-                        }
-                        SaveRecord();
-                    });
-                EditorGUILayout.HelpBox(
-                    "고급 접합 샘플: 현재 Unity 모델의 메시 경로와 정점 번호를 지정합니다. Seam은 닫혀야 하는 정점 쌍, Penetration은 관통하면 안 되는 지점입니다. 의도한 숨은 겹침은 금지 관통 샘플에 넣지 말고 수동 검수 기록에 남기세요. 토폴로지 변경 후에는 샘플을 다시 지정하세요.",
-                    MessageType.Info
+                EditorGUI.BeginChangeCheck();
+                record.profile = (TripoValidationProfile)
+                    EditorGUILayout.ObjectField(
+                        FieldLabel("검증 기준"),
+                        record.profile,
+                        typeof(TripoValidationProfile),
+                        false
+                    );
+                record.requireHumanoid = EditorGUILayout.Toggle(
+                    FieldLabel("Humanoid 준비 검사 필수"),
+                    record.requireHumanoid
                 );
+                record.requireFace = EditorGUILayout.Toggle(
+                    FieldLabel("대화용 29 얼굴 컨트롤 필수"),
+                    record.requireFace
+                );
+                if (EditorGUI.EndChangeCheck())
+                    SaveRecord();
+                if (showAdvancedTools || record.contacts.Count > 0)
+                {
+                    DrawRecordProperty("contacts");
+                    if (
+                        record.contacts.Count > 0
+                        && GUILayout.Button("접합 샘플 경로·정점 번호 재확인 완료")
+                    )
+                        RunEditorAction(() =>
+                        {
+                            var assembled = TripoWorkbench.CreateAssembly(record);
+                            try
+                            {
+                                record.contactTopologyFingerprint =
+                                    TripoContactAudit.GetTopologyFingerprint(assembled);
+                            }
+                            finally
+                            {
+                                DestroyImmediate(assembled);
+                            }
+                            SaveRecord();
+                        });
+                    EditorGUILayout.HelpBox(
+                        "고급 접합 샘플: 현재 Unity 모델의 메시 경로와 정점 번호를 지정합니다. Seam은 닫혀야 하는 정점 쌍, Penetration은 관통하면 안 되는 지점입니다. 의도한 숨은 겹침은 금지 관통 샘플에 넣지 말고 수동 검수 기록에 남기세요. 토폴로지 변경 후에는 샘플을 다시 지정하세요.",
+                        MessageType.Info
+                    );
+                }
+                if (GUILayout.Button("검증값 Inspector에서 조정"))
+                    Selection.activeObject = record.profile;
             }
-            if (GUILayout.Button("검증값 Inspector에서 조정"))
-                Selection.activeObject = record.profile;
             if (GUILayout.Button("현재 모델·설정 검증"))
                 RunEditorAction(() =>
                 {
@@ -706,18 +761,30 @@ namespace A305.EditorTools.Tripo
                     );
             }
             EditorGUILayout.HelpBox(
-                "자동 구조 검사만으로 외형 품질을 보증하지 않습니다. 정면·측면·후면과 얼굴 확대에서 눈썹·입술 테두리, 텍스처 빈 곳, 옷 관통을 확인하세요. 프로파일의 최소·기준·최대 크기에서 자세 핸들 또는 확보한 모션으로 검수하세요. 미확보 모션의 동작 검수는 미완료입니다.",
-                MessageType.Warning
-            );
-            EditorGUILayout.HelpBox(
-                "현재 검사·Blender 수정·재가져오기에는 Tripo API 키나 크레딧이 필요 없습니다. UV 항목은 메시/서브메시와 정점·삼각형 번호로 표시합니다. 마음에 들지 않으면 승인하지 말고 Blender에서 수정하거나 후보를 제외하세요. API로 새로 생성하면 새 생성 비용이 발생하며 검사 실패가 자동 재생성을 실행하지는 않습니다.",
+                "자동 검사와 별도로 외형·동작을 확인하세요. 미확보 모션과 아직 보지 않은 수동 항목은 검수 완료로 처리하지 마세요.",
                 MessageType.Info
             );
-            if (record.requireFace || record.faceBindings.Count > 0 || showAdvancedTools)
-                EditorGUILayout.HelpBox(
-                    "표정이 준비된 캐릭터는 눈·입 닫힘과 7감정×15발음 조합을 추가 검수하세요. 소리와 입의 실제 오차는 승인된 음성 타임라인으로 측정해야 합니다. 개별 캐릭터마다 얼굴 변형의 제작·검수가 필요할 수 있습니다.",
-                    MessageType.Info
+            EditorGUILayout.LabelField(
+                "검사·Blender 왕복은 API 크레딧을 쓰지 않습니다. API 재생성은 별도 과금됩니다.",
+                EditorStyles.wordWrappedMiniLabel
+            );
+            showValidationHelp = EditorGUILayout.Foldout(
+                showValidationHelp,
+                "외형·동작 검수 방법",
+                true
+            );
+            if (showValidationHelp)
+            {
+                EditorGUILayout.LabelField(
+                    "정면·측면·후면과 얼굴 확대에서 눈썹·입술 경계, 텍스처 누락, 옷 관통을 확인하세요. 최소·기준·최대 크기에서 확보한 모션으로 검수하세요. UV 항목의 메시/서브메시와 정점·삼각형 번호로 위치를 찾을 수 있습니다.",
+                    EditorStyles.wordWrappedLabel
                 );
+                if (record.requireFace || record.faceBindings.Count > 0 || showAdvancedTools)
+                    EditorGUILayout.LabelField(
+                        "표정이 있으면 눈·입 닫힘과 7감정×15발음 조합을 검수하세요. 립싱크 오차는 승인된 음성 타임라인으로 측정합니다.",
+                        EditorStyles.wordWrappedLabel
+                    );
+            }
             using (new EditorGUI.DisabledScope(!current || !record.revision.validationPassed))
             {
                 bool approved = EditorGUILayout.ToggleLeft(
@@ -756,12 +823,12 @@ namespace A305.EditorTools.Tripo
 
         private void DrawRevisionButtons()
         {
-            BeginButtonRow();
+            if (!string.IsNullOrEmpty(record.revision.candidatePath))
             {
+                BeginButtonRow();
                 using (
                     new EditorGUI.DisabledScope(
-                        string.IsNullOrEmpty(record.revision.candidatePath)
-                            || !record.revision.validationPassed
+                        !record.revision.validationPassed
                             || !record.revision.visuallyApproved
                             || record.revision.validatedFingerprint != record.GetFingerprint()
                     )
@@ -772,27 +839,22 @@ namespace A305.EditorTools.Tripo
                             record.revision.Apply(record.GetFingerprint());
                             SaveRecord(false);
                         });
-                using (
-                    new EditorGUI.DisabledScope(string.IsNullOrEmpty(record.revision.candidatePath))
-                )
-                    if (GUILayout.Button("후보 제외 · 현재 모델 재검사"))
-                        RunEditorAction(() =>
-                        {
-                            TripoLocalWorkflow.DiscardCandidate(record);
-                            ResetPreview();
-                        });
-                using (
-                    new EditorGUI.DisabledScope(string.IsNullOrEmpty(record.revision.previousPath))
-                )
-                    if (GUILayout.Button("이전 모델 버전 복원"))
-                        RunEditorAction(() =>
-                        {
-                            record.revision.Restore();
-                            TripoWorkbench.Validate(record);
-                            ResetPreview();
-                        });
+                if (GUILayout.Button("후보 제외 · 현재 모델 재검사"))
+                    RunEditorAction(() =>
+                    {
+                        TripoLocalWorkflow.DiscardCandidate(record);
+                        ResetPreview();
+                    });
+                EndButtonRow();
             }
-            EndButtonRow();
+            if (!string.IsNullOrEmpty(record.revision.previousPath))
+                if (GUILayout.Button("이전 모델 버전 복원"))
+                    RunEditorAction(() =>
+                    {
+                        record.revision.Restore();
+                        TripoWorkbench.Validate(record);
+                        ResetPreview();
+                    });
         }
 
         private void DrawRecordProperty(string name)

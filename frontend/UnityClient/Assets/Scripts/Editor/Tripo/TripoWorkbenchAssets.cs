@@ -50,7 +50,7 @@ namespace A305.EditorTools.Tripo
             return profile;
         }
 
-        [MenuItem("Tools/A305/Assets/Create Workbench Defaults")]
+        [MenuItem("Tools/A305/Development/Tripo/Create Workbench Defaults")]
         public static void BuildDefaults()
         {
             EnsureProfile();
