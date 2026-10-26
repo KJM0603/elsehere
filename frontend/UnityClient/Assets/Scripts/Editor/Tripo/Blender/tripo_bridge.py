@@ -38,6 +38,9 @@ def export_model(blend_path, output_path):
         use_mesh_modifiers=False,
         add_leaf_bones=False,
         bake_anim=False,
+        # Store meter/centimeter conversion in FBX units, not a 100x armature scale.
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_UNITS",
         axis_forward="-Z",
         axis_up="Y",
         path_mode="COPY",
