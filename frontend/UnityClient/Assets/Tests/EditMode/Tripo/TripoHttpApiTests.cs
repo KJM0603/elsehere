@@ -15,18 +15,27 @@ namespace A305.Tripo.Tests
         {
             string input = Path.GetTempFileName();
             File.WriteAllBytes(input, new byte[] { 1 });
-            var api = new TripoHttpApi("test-secret-key", (request, cancellation) =>
-                Task.FromResult("{\"code\":2,\"message\":\"Invalid upload test-secret-key\",\"suggestion\":\"Check file field\",\"request_id\":\"req_example\"}"));
+            var api = new TripoHttpApi(
+                "test-secret-key",
+                (request, cancellation) =>
+                    Task.FromResult(
+                        "{\"code\":2,\"message\":\"Invalid upload test-secret-key\",\"suggestion\":\"Check file field\",\"request_id\":\"req_example\"}"
+                    )
+            );
             try
             {
                 var error = Assert.ThrowsAsync<TripoRequestRejectedException>(async () =>
-                    await api.UploadAsync(input, CancellationToken.None));
+                    await api.UploadAsync(input, CancellationToken.None)
+                );
                 StringAssert.Contains("Invalid upload", error.Message);
                 StringAssert.Contains("Check file field", error.Message);
                 StringAssert.Contains("req_example", error.Message);
                 StringAssert.DoesNotContain("test-secret-key", error.Message);
             }
-            finally { File.Delete(input); }
+            finally
+            {
+                File.Delete(input);
+            }
         }
 
         [Test]

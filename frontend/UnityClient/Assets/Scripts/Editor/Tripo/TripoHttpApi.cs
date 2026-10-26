@@ -43,7 +43,10 @@ namespace A305.EditorTools.Tripo
             };
             using var request = UnityWebRequest.Post(BaseUrl + "/files", form);
             Authenticate(request);
-            var upload = TripoResponse.Read<UploadResult>(await send(request, cancellationToken), apiKey);
+            var upload = TripoResponse.Read<UploadResult>(
+                await send(request, cancellationToken),
+                apiKey
+            );
             if (string.IsNullOrWhiteSpace(upload.file_token))
                 throw new FormatException("Tripo 업로드 응답에 파일 토큰이 없습니다.");
             return upload.file_token;
@@ -69,7 +72,10 @@ namespace A305.EditorTools.Tripo
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
             Authenticate(request);
-            var task = TripoResponse.Read<TripoTask>(await send(request, cancellationToken), apiKey);
+            var task = TripoResponse.Read<TripoTask>(
+                await send(request, cancellationToken),
+                apiKey
+            );
             if (string.IsNullOrWhiteSpace(task.task_id))
                 throw new FormatException("Tripo 응답에 작업 ID가 없습니다.");
             return task.task_id;
@@ -82,7 +88,10 @@ namespace A305.EditorTools.Tripo
                 BaseUrl + "/tasks/" + Uri.EscapeDataString(taskId)
             );
             Authenticate(request);
-            var task = TripoResponse.Read<TripoTask>(await send(request, cancellationToken), apiKey);
+            var task = TripoResponse.Read<TripoTask>(
+                await send(request, cancellationToken),
+                apiKey
+            );
             if (task.task_id != taskId || string.IsNullOrWhiteSpace(task.status))
                 throw new FormatException("Tripo 작업 조회 응답이 요청과 맞지 않습니다.");
             return task;

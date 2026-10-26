@@ -197,7 +197,10 @@ namespace A305.Tripo.Tests
             job.stage = TripoStage.Generating;
             job.generationTaskId = "generation";
             string saved = null;
-            var pipeline = new TripoPipeline(api, value => saved = UnityEngine.JsonUtility.ToJson(value));
+            var pipeline = new TripoPipeline(
+                api,
+                value => saved = UnityEngine.JsonUtility.ToJson(value)
+            );
             await pipeline.AdvanceAsync(job, CancellationToken.None);
             Assert.That(saved, Is.Not.Null, "진행 상태를 재개 시에도 확인할 수 있어야 합니다.");
             var restored = UnityEngine.JsonUtility.FromJson<TripoJob>(saved);

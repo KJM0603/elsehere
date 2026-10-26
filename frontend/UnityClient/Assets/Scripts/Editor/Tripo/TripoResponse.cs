@@ -51,9 +51,9 @@ namespace A305.EditorTools.Tripo
         private sealed class Envelope<T>
         {
             public int code;
-            public string message;
-            public string suggestion;
-            public string request_id;
+            public string message = null;
+            public string suggestion = null;
+            public string request_id = null;
             public T data = default;
         }
     }

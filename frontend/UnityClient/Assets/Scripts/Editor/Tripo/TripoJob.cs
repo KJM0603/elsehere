@@ -82,8 +82,12 @@ namespace A305.EditorTools.Tripo
             progress = remoteProgress;
             return progressStage == stage
                 && remoteStatus == "running"
-                && (stage == TripoStage.Generating || stage == TripoStage.CheckingRig
-                    || stage == TripoStage.Rigging || stage == TripoStage.Converting);
+                && (
+                    stage == TripoStage.Generating
+                    || stage == TripoStage.CheckingRig
+                    || stage == TripoStage.Rigging
+                    || stage == TripoStage.Converting
+                );
         }
 
         public string generationTaskId;
