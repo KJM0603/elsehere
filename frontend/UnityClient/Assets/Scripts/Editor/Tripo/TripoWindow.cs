@@ -25,7 +25,7 @@ namespace A305.EditorTools.Tripo
             "리깅 가능 여부 검사",
             "자동 리깅",
             "FBX 다운로드",
-            "Unity 가져오기",
+            "텍스처 준비·Unity 가져오기",
             "프리팹 생성 완료",
             "원격 작업 실패",
             "FBX 변환",
@@ -175,6 +175,23 @@ namespace A305.EditorTools.Tripo
             if (!showGenerationHelp)
                 return;
             DrawAssetPreparationGuide();
+            EditorGUILayout.LabelField(
+                "가져올 때 Blender를 백그라운드로 실행해 텍스처를 준비합니다. 생성 전에 Blender가 설치되어 있어야 합니다.",
+                EditorStyles.wordWrappedLabel
+            );
+            if (GUILayout.Button("텍스처 자동 준비 · Blender 실행 파일 선택"))
+            {
+                string selected = EditorUtility.OpenFilePanel(
+                    "Blender 실행 파일",
+                    "",
+                    Application.platform == RuntimePlatform.WindowsEditor ? "exe" : ""
+                );
+                if (!string.IsNullOrEmpty(selected))
+                {
+                    blenderExecutable = selected;
+                    EditorPrefs.SetString(BlenderPreference, selected);
+                }
+            }
             EditorGUILayout.LabelField(
                 "Studio 구독 크레딧과 API 크레딧은 별도입니다. Pro/Max 보너스의 자격·지급 여부는 공식 안내와 계정에서 확인하세요.",
                 EditorStyles.wordWrappedLabel
@@ -777,6 +794,7 @@ namespace A305.EditorTools.Tripo
                 BuilderTools.ThrowIfPlaying();
                 if (string.IsNullOrWhiteSpace(GetApiKey()))
                     throw new InvalidOperationException("Tripo API 키가 필요합니다.");
+                TripoMaterialImport.FindBlender();
                 TripoJob created = TripoJob.Create(
                     assetName,
                     singleImage

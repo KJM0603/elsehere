@@ -334,10 +334,16 @@ namespace A305.EditorTools.Tripo
         private void DrawBlenderPanel()
         {
             if (string.IsNullOrEmpty(blenderExecutable))
-                blenderExecutable = EditorPrefs.GetString(
-                    BlenderPreference,
-                    Path.GetFullPath("Library/TripoTools/blender-4.5.14-windows-x64/blender.exe")
-                );
+            {
+                try
+                {
+                    blenderExecutable = TripoMaterialImport.FindBlender();
+                }
+                catch (FileNotFoundException)
+                {
+                    blenderExecutable = "";
+                }
+            }
             EditorGUILayout.LabelField(
                 "열기 → Blender에서 저장 → 수정본 가져오기",
                 EditorStyles.boldLabel
@@ -946,11 +952,15 @@ namespace A305.EditorTools.Tripo
         private void DrawBodyMotionControls()
         {
             BeginButtonRow();
-            string[] views = { "정면", "좌측", "우측", "후면" };
+            string[] views = { "정면", "캐릭터 좌측", "캐릭터 우측", "후면" };
             for (int i = 0; i < views.Length; i++)
                 if (GUILayout.Button(views[i]))
                     modelPreview.SetView(i);
             EndButtonRow();
+            EditorGUILayout.LabelField(
+                "좌우는 캐릭터 본인 기준입니다. Humanoid는 골격, 그 외 모델은 루트 축을 기준으로 봅니다.",
+                EditorStyles.wordWrappedMiniLabel
+            );
             var animator = modelPreview.Model.GetComponentInChildren<Animator>(true);
             if (
                 animator == null

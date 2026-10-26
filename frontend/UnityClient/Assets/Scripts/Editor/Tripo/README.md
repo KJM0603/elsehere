@@ -498,3 +498,21 @@ API 계약: [다중 뷰 생성](https://developers.tripo3d.ai/en/docs/generation
 - [Unity DCC Bridge 설치·전송](https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity)
 - [다중 이미지 생성](https://www.tripo3d.ai/product-doc/model-generation/multi-view-to-3d)
 - [리깅·애니메이션](https://www.tripo3d.ai/product-doc/module-post-processing/rigging-animation)
+
+### 텍스처 자동 준비와 방향 기준
+
+API 다운로드와 로컬 FBX 가져오기는 Blender를 백그라운드로 실행해 재질을 준비한다.
+Blender 설치 경로는 연결 설정을 우선 사용하고 Windows 표준 설치 경로를 자동 검색한다.
+API 새 생성 전에 실행 파일이 있는지 확인한다. 경로 지정은 생성 도움말에서도 가능하다.
+이 처리는 로컬 작업이며 Tripo API 요청이나 크레딧을 사용하지 않는다.
+
+- 격리한 FBX 복사본에서 내장 이미지와 동반 텍스처를 읽고 색상·노멀을 PNG로 저장한다.
+- 이미지의 잘못된 확장자에 의존하지 않고 Blender가 읽은 재질 연결을 사용한다.
+- 색상 이미지와 바이트가 동일한 노멀 입력은 해제한다. 정상 노멀은 Normal Map 설정으로 가져온다.
+- 모델별 `Textures/materials.json`에 대응 관계와 자동 수정 내용을 남긴다.
+- 여러 재질의 이름 대응이나 이미지 읽기에 실패하면 가져오기를 중단한다. 새 API 생성으로 해결하려 하지 않는다.
+- FBX 원본 바이트와 이미 편집된 Unity 재질은 덮어쓰지 않는다. 수정 파일은 새 후보 폴더로 가져온다.
+
+미리보기 정면은 Humanoid의 좌우 다리 본으로 정한다. 캐릭터 본인 기준 좌·우이며,
+리깅되지 않은 모델은 루트 축을 사용한다. 카메라를 돌려도 처음 골격에서 잡은 기준을 유지한다.
+URP 렌더와 카메라 기준 조명을 사용한다. 텍스처 연결 복구는 메시 결함·관통·표정 준비 완료를 뜻하지 않는다.
