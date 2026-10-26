@@ -608,6 +608,8 @@ namespace A305.EditorTools.Tripo
                             EditorUtility.SetDirty(record);
                             AssetDatabase.SaveAssets();
                         }
+                        TripoWorkbench.Validate(record);
+                        selectedTab = 5;
                         Selection.activeObject = prefab;
                         EditorGUIUtility.PingObject(prefab);
                         message =

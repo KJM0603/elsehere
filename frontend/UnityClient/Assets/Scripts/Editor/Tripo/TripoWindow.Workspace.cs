@@ -133,7 +133,7 @@ namespace A305.EditorTools.Tripo
                     if (GUILayout.Button("작업 시작"))
                         RunEditorAction(() =>
                         {
-                            record = TripoWorkbenchAssets.CreateRecord(
+                            record = TripoLocalWorkflow.StartReview(
                                 modelToOpen,
                                 generationKind,
                                 (
@@ -144,10 +144,32 @@ namespace A305.EditorTools.Tripo
                                     : TripoAttachmentKind.Skinned
                             );
                             ResetPreview();
-                            selectedTab = 1;
+                            selectedTab = 5;
                         });
             }
             EndButtonRow();
+            using (new EditorGUI.DisabledScope(blenderBusy))
+                if (GUILayout.Button("로컬 FBX 복사해서 가져오기 · 자동 검사"))
+                    RunEditorAction(() =>
+                    {
+                        string path = EditorUtility.OpenFilePanel(
+                            "다운로드한 캐릭터 FBX",
+                            "",
+                            "fbx"
+                        );
+                        if (string.IsNullOrEmpty(path))
+                            return;
+                        record = TripoLocalWorkflow.ImportLocalFbx(
+                            path,
+                            generationKind,
+                            generationKind == TripoAssetKind.Accessory
+                            || generationKind == TripoAssetKind.Hair
+                                ? TripoAttachmentKind.Rigid
+                                : TripoAttachmentKind.Skinned
+                        );
+                        selectedTab = 5;
+                        ResetPreview();
+                    });
             showAdvancedTools = EditorGUILayout.ToggleLeft(
                 "고급 작업 표시 · 표정·립싱크 / 부품·소켓",
                 showAdvancedTools
@@ -315,7 +337,7 @@ namespace A305.EditorTools.Tripo
             if (GUILayout.Button("저장된 수정본 가져오기"))
                 RunBlender(true);
             EditorGUILayout.HelpBox(
-                "Blender에서 Ctrl+S로 저장한 뒤 가져오세요. 저장 파일의 별도 스냅샷을 FBX 후보로 내보냅니다. Shape Keys와 Armature를 유지하며 메시 Modifier는 적용하지 않습니다. 표정·본·가중치는 Blender에서 실제로 제작해야 합니다.",
+                "Blender에서 Ctrl+S로 저장한 뒤 가져오세요. 저장 파일의 별도 스냅샷을 FBX 후보로 내보냅니다. Shape Keys와 Armature를 내보내고 자동 재검사합니다. 몸 애니메이션·제약·드라이버와 메시 Modifier 결과는 내보내지 않습니다. 표정·본·가중치는 Blender에서 실제로 제작해야 합니다.",
                 MessageType.Info
             );
             var candidate = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -331,9 +353,15 @@ namespace A305.EditorTools.Tripo
                 );
             if (EditorGUI.EndChangeCheck())
             {
-                record.revision.candidatePath =
-                    candidate == null ? "" : AssetDatabase.GetAssetPath(candidate);
-                SaveRecord();
+                RunEditorAction(() =>
+                {
+                    if (candidate == null)
+                        TripoLocalWorkflow.DiscardCandidate(record);
+                    else
+                        TripoLocalWorkflow.ReviewCandidate(record, candidate);
+                    selectedTab = 5;
+                    ResetPreview();
+                });
             }
             DrawRevisionButtons();
         }
@@ -356,24 +384,15 @@ namespace A305.EditorTools.Tripo
                 string blend = Path.GetFullPath(target.blenderSourcePath);
                 if (export)
                 {
-                    string folder =
-                        "Assets/Art/Characters/Tripo/Edits/"
-                        + AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(target));
-                    string candidate =
-                        folder + "/Revision_" + Guid.NewGuid().ToString("N") + ".fbx";
-                    await bridge.ExportAsync(
-                        blend,
-                        Path.GetFullPath(candidate),
+                    var report = await TripoLocalWorkflow.ImportBlenderCandidateAsync(
+                        target,
+                        blenderExecutable,
                         blenderCancellation.Token
                     );
-                    AssetDatabase.ImportAsset(candidate, ImportAssetOptions.ForceSynchronousImport);
-                    TripoModelImporter.ConfigureModel(candidate, target.requireHumanoid);
-                    target.revision.candidatePath = candidate;
-                    target.revision.Invalidate();
-                    EditorUtility.SetDirty(target);
-                    AssetDatabase.SaveAssets();
                     message =
-                        "수정 후보를 가져왔습니다. 검증·등록 탭에서 이전 모델과 비교하고 적용하세요.";
+                        $"수정 후보 재검사 완료: 오류 {report.Errors.Count}개, 수동 검수 {report.ManualChecks.Count}개. 현재 적용 모델은 유지됩니다.";
+                    if (record == target)
+                        selectedTab = 5;
                 }
                 else
                 {
@@ -644,6 +663,13 @@ namespace A305.EditorTools.Tripo
                 {
                     TripoWorkbench.Validate(record);
                 });
+            EditorGUILayout.LabelField(
+                string.IsNullOrEmpty(record.revision.candidatePath)
+                    ? "검사 대상: 현재 모델"
+                    : "검사 대상: 수정 후보 · 아직 미적용",
+                EditorStyles.boldLabel
+            );
+            EditorGUILayout.LabelField(record.ModelPath ?? "", EditorStyles.wordWrappedMiniLabel);
             bool current = record.revision.validatedFingerprint == record.GetFingerprint();
             EditorGUILayout.HelpBox(
                 !current ? "검증 전 또는 변경 후 재검증 필요"
@@ -658,8 +684,16 @@ namespace A305.EditorTools.Tripo
                         "이전 검사 결과 · 현재 모델은 재검사 필요",
                         EditorStyles.boldLabel
                     );
+                EditorGUILayout.LabelField(
+                    $"자동 검사 오류 {record.validationErrors.Count}개",
+                    EditorStyles.boldLabel
+                );
                 foreach (string error in record.validationErrors)
                     EditorGUILayout.HelpBox(error, MessageType.Error);
+                EditorGUILayout.LabelField(
+                    $"사람이 확인할 항목 {record.manualChecks.Count}개",
+                    EditorStyles.boldLabel
+                );
                 foreach (string manual in record.manualChecks)
                     EditorGUILayout.LabelField(
                         "수동 검수: " + manual,
@@ -686,7 +720,6 @@ namespace A305.EditorTools.Tripo
                     record.revision.visuallyApproved = approved;
                     SaveRecord(false);
                 }
-                DrawRevisionButtons();
                 if (GUILayout.Button("검수 프리팹을 새 버전으로 등록"))
                     RunEditorAction(() =>
                     {
@@ -700,6 +733,11 @@ namespace A305.EditorTools.Tripo
                             Selection.activeObject = TripoWorkbench.Register(record, path);
                     });
             }
+            DrawRevisionButtons();
+            if (GUILayout.Button("현재 검사 모델 Inspector에서 확인"))
+                Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(record.ModelPath);
+            if (GUILayout.Button("문제 수정 · Blender 단계로 이동"))
+                selectedTab = 2;
             if (
                 !string.IsNullOrEmpty(record.registeredPrefabPath)
                 && GUILayout.Button("등록 프리팹 열기")
@@ -712,7 +750,12 @@ namespace A305.EditorTools.Tripo
             BeginButtonRow();
             {
                 using (
-                    new EditorGUI.DisabledScope(string.IsNullOrEmpty(record.revision.candidatePath))
+                    new EditorGUI.DisabledScope(
+                        string.IsNullOrEmpty(record.revision.candidatePath)
+                            || !record.revision.validationPassed
+                            || !record.revision.visuallyApproved
+                            || record.revision.validatedFingerprint != record.GetFingerprint()
+                    )
                 )
                     if (GUILayout.Button("검증한 수정본 적용"))
                         RunEditorAction(() =>
@@ -721,14 +764,23 @@ namespace A305.EditorTools.Tripo
                             SaveRecord(false);
                         });
                 using (
+                    new EditorGUI.DisabledScope(string.IsNullOrEmpty(record.revision.candidatePath))
+                )
+                    if (GUILayout.Button("후보 제외 · 현재 모델 재검사"))
+                        RunEditorAction(() =>
+                        {
+                            TripoLocalWorkflow.DiscardCandidate(record);
+                            ResetPreview();
+                        });
+                using (
                     new EditorGUI.DisabledScope(string.IsNullOrEmpty(record.revision.previousPath))
                 )
                     if (GUILayout.Button("이전 모델 버전 복원"))
                         RunEditorAction(() =>
                         {
                             record.revision.Restore();
-                            record.revision.candidatePath = "";
-                            SaveRecord(false);
+                            TripoWorkbench.Validate(record);
+                            ResetPreview();
                         });
             }
             EndButtonRow();
