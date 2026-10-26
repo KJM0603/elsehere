@@ -81,7 +81,8 @@ namespace A305.EditorTools.Tripo
             string settings = profile == null ? "missing-profile" : JsonUtility.ToJson(profile);
             return Hash128
                 .Compute(
-                    modelPath
+                    "validation:uv0-v1\n"
+                        + modelPath
                         + "\n"
                         + modelHash
                         + "\n"

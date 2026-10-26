@@ -60,7 +60,10 @@ namespace A305.EditorTools.Tripo
             if (!hasMesh)
                 report.Errors.Add("표시할 메시가 없습니다.");
             foreach (var mesh in meshes)
+            {
                 InspectBoundaries(mesh, report);
+                TripoUvAudit.Inspect(mesh, HasTexture(model, mesh), report);
+            }
             bool hasFaceShape = false;
             foreach (var mesh in meshes)
                 hasFaceShape |= mesh.blendShapeCount > 0;
@@ -124,6 +127,30 @@ namespace A305.EditorTools.Tripo
                 }
             }
             return report;
+        }
+
+        private static bool HasTexture(GameObject model, Mesh mesh)
+        {
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var skin = renderer as SkinnedMeshRenderer;
+                var filter = renderer.GetComponent<MeshFilter>();
+                Mesh renderedMesh =
+                    skin != null ? skin.sharedMesh
+                    : filter != null ? filter.sharedMesh
+                    : null;
+                if (renderedMesh != mesh)
+                    continue;
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    if (material == null)
+                        continue;
+                    foreach (string property in material.GetTexturePropertyNames())
+                        if (material.GetTexture(property) != null)
+                            return true;
+                }
+            }
+            return false;
         }
 
         private static void InspectBoundaries(Mesh mesh, TripoAuditReport report)

@@ -6,6 +6,37 @@ namespace A305.Tripo.Tests
 {
     public class TripoAssetAuditTests
     {
+        [Test]
+        public void Inspect_TexturedMeshWithoutUv_BlocksApprovalWithoutEditingMesh()
+        {
+            var model = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var mesh = Object.Instantiate(model.GetComponent<MeshFilter>().sharedMesh);
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            var profile = ScriptableObject.CreateInstance<TripoValidationProfile>();
+            model.GetComponent<MeshFilter>().sharedMesh = mesh;
+            model.GetComponent<MeshRenderer>().sharedMaterial = material;
+            material.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            mesh.uv = new Vector2[0];
+            try
+            {
+                var report = TripoAssetAudit.Inspect(
+                    model,
+                    TripoAssetKind.Accessory,
+                    TripoAttachmentKind.Rigid,
+                    profile
+                );
+                Assert.That(report.Errors, Has.Some.Contains("UV0 누락"));
+                Assert.That(mesh.uv, Is.Empty);
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+                Object.DestroyImmediate(mesh);
+                Object.DestroyImmediate(material);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
         [TestCase(PrimitiveType.Quad, true)]
         [TestCase(PrimitiveType.Cube, false)]
         public void Inspect_OpenBoundaryIsManualReviewAndCoincidentUvSeamsAreNotHoles(
