@@ -20,22 +20,26 @@ namespace A305.EditorTools.Tripo
             var bindings = new List<TripoFaceBinding>();
             foreach (string control in TripoFacePreview.Mix("Neutral", "SIL", 0f, 0f).Keys)
             {
-                var binding = new TripoFaceBinding { control = control };
                 int matches = 0;
                 foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     if (skin.sharedMesh == null || skin.sharedMesh.GetBlendShapeIndex(control) < 0)
                         continue;
                     matches++;
-                    binding.rendererPath = AnimationUtility.CalculateTransformPath(
-                        skin.transform,
-                        model.transform
+                    bindings.Add(
+                        new TripoFaceBinding
+                        {
+                            control = control,
+                            rendererPath = AnimationUtility.CalculateTransformPath(
+                                skin.transform,
+                                model.transform
+                            ),
+                            shapeName = control,
+                        }
                     );
-                    binding.shapeName = control;
                 }
-                if (matches != 1)
-                    binding.shapeName = "";
-                bindings.Add(binding);
+                if (matches == 0)
+                    bindings.Add(new TripoFaceBinding { control = control, shapeName = "" });
             }
             return bindings;
         }
@@ -47,8 +51,7 @@ namespace A305.EditorTools.Tripo
             var targets = new HashSet<string>();
             foreach (var binding in bindings)
             {
-                if (!controls.Add(binding.control ?? ""))
-                    errors.Add("중복 얼굴 컨트롤: " + binding.control);
+                controls.Add(binding.control ?? "");
                 var skin = FindRenderer(model, binding.rendererPath);
                 int index =
                     skin == null
