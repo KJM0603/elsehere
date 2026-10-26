@@ -36,6 +36,32 @@ namespace A305.Tripo.Tests
             }
         }
 
+        [Test]
+        public void Compare_ReportsScaledSocketEvenWhenOffsetIsZero()
+        {
+            var before = CreateModel(true);
+            var after = CreateModel(true);
+            var profile = ScriptableObject.CreateInstance<TripoValidationProfile>();
+            var slot = new TripoPartSlot { name = "HeadAccessory", bonePath = "Head" };
+            var changedHead = after.transform.Find("Head");
+            changedHead.localScale = Vector3.one * 100f;
+            try
+            {
+                var report = TripoRoundTripAudit.Compare(before, after, new[] { slot }, profile);
+                Assert.That(report.Errors, Has.Some.Contains("HeadAccessory"));
+                Assert.That(slot.position, Is.EqualTo(Vector3.zero));
+                Assert.That(slot.scale, Is.EqualTo(1f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(before.GetComponent<SkinnedMeshRenderer>().sharedMesh);
+                Object.DestroyImmediate(after.GetComponent<SkinnedMeshRenderer>().sharedMesh);
+                Object.DestroyImmediate(before);
+                Object.DestroyImmediate(after);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
         private static GameObject CreateModel(bool withShape)
         {
             var root = new GameObject("Model");

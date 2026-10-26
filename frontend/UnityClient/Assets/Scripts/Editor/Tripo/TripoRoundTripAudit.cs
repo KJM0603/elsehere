@@ -96,13 +96,27 @@ namespace A305.EditorTools.Tripo
                     Quaternion.Inverse(after.transform.rotation)
                     * changed.rotation
                     * Quaternion.Euler(slot.rotation);
+                Matrix4x4 slotTransform = Matrix4x4.TRS(
+                    slot.position,
+                    Quaternion.Euler(slot.rotation),
+                    Vector3.one * slot.scale
+                );
+                Vector3 firstScale = (
+                    before.transform.worldToLocalMatrix
+                    * original.localToWorldMatrix
+                    * slotTransform
+                ).lossyScale;
+                Vector3 secondScale = (
+                    after.transform.worldToLocalMatrix * changed.localToWorldMatrix * slotTransform
+                ).lossyScale;
                 if (
                     distance > height * profile.SocketPositionHeightRatio
                     || Quaternion.Angle(firstRotation, secondRotation) > profile.SocketAngleDegrees
+                    || Vector3.Distance(firstScale, secondScale) > 0.0001f
                 )
                     report.Errors.Add(
                         slot.name
-                            + ": 변경하지 않은 소켓의 위치 또는 각도가 허용 범위를 벗어났습니다."
+                            + ": 변경하지 않은 소켓의 위치·각도·크기가 허용 범위를 벗어났습니다."
                     );
             }
             return report;
