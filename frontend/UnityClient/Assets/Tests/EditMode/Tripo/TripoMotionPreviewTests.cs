@@ -104,6 +104,23 @@ namespace A305.Tripo.Tests
                 );
                 Assert.That(avatar.isValid && avatar.isHuman, Is.True);
                 root.AddComponent<Animator>().avatar = avatar;
+                root.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                Vector3[] viewDirections =
+                {
+                    Vector3.forward,
+                    Vector3.left,
+                    Vector3.right,
+                    Vector3.back,
+                };
+                for (int view = 0; view < viewDirections.Length; view++)
+                    Assert.That(
+                        Vector3.Angle(
+                            TripoModelPreview.GetViewDirection(root, view),
+                            root.transform.TransformDirection(viewDirections[view])
+                        ),
+                        Is.LessThan(0.01f),
+                        "방향 버튼은 회전된 캐릭터의 정면과 신체 좌우를 따라야 합니다."
+                    );
                 Transform elbow = mapped[joint];
                 Quaternion before = elbow.localRotation;
                 Vector3 hand = mapped[tip].position;
