@@ -61,6 +61,16 @@ namespace A305.EditorTools.Tripo
                 report.Errors.Add("표시할 메시가 없습니다.");
             foreach (var mesh in meshes)
                 InspectBoundaries(mesh, report);
+            bool hasFaceShape = false;
+            foreach (var mesh in meshes)
+                hasFaceShape |= mesh.blendShapeCount > 0;
+            if (kind == TripoAssetKind.Character && !hasFaceShape)
+                report.ManualChecks.Add(
+                    "얼굴 Shape Key 없음: 표정·립싱크 변형은 준비되지 않았습니다. 별도 제작과 검수가 필요합니다."
+                );
+            report.ManualChecks.Add(
+                "동작 검사 미실행: 현재 모델의 구조와 지정 접합 샘플을 검사했습니다. 걷기·뛰기·인사 중 변형 품질은 별도 검수해야 합니다."
+            );
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer.sharedMaterials.Length == 0)

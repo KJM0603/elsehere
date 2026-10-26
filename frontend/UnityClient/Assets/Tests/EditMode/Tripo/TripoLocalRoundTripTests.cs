@@ -23,6 +23,7 @@ namespace A305.Tripo.Tests
             public int bonesAfter;
             public int shapesBefore;
             public int shapesAfter;
+            public string[] socketProbeErrors;
             public bool sourceUnchanged;
             public bool activeUnchanged;
             public bool automaticallyApproved;
@@ -87,6 +88,37 @@ namespace A305.Tripo.Tests
                 );
                 var candidate = AssetDatabase.LoadAssetAtPath<GameObject>(record.ModelPath);
                 var afterSkins = candidate.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                Transform head = before
+                    .GetComponentsInChildren<Transform>(true)
+                    .FirstOrDefault(bone => bone.name == "Head");
+                if (head != null)
+                {
+                    string headPath = AnimationUtility.CalculateTransformPath(
+                        head,
+                        before.transform
+                    );
+                    var slots = new[]
+                    {
+                        new TripoPartSlot
+                        {
+                            name = "LeftEarProbe",
+                            bonePath = headPath,
+                            position = Vector3.left * 0.02f,
+                        },
+                        new TripoPartSlot
+                        {
+                            name = "RightEarProbe",
+                            bonePath = headPath,
+                            position = Vector3.right * 0.02f,
+                        },
+                    };
+                    result.socketProbeErrors = TripoRoundTripAudit
+                        .Compare(before, candidate, slots, record.profile)
+                        .Errors.ToArray();
+                    record.parts.AddRange(slots);
+                    report = TripoWorkbench.Validate(record);
+                    Assert.That(report.Errors, Is.SupersetOf(result.socketProbeErrors));
+                }
                 result.roundTripErrors = report.Errors.ToArray();
                 result.manualChecks = report.ManualChecks.ToArray();
                 result.bonesAfter = afterSkins.Sum(skin => skin.bones.Length);

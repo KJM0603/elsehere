@@ -93,6 +93,23 @@ namespace A305.Tripo.Tests
         }
 
         [Test]
+        public void Validate_UnpreparedCharacterExplicitlyReportsUnperformedChecks()
+        {
+            var record = TripoWorkbenchAssets.CreateRecord(
+                model,
+                TripoAssetKind.Character,
+                TripoAttachmentKind.Rigid,
+                Folder
+            );
+            record.requireHumanoid = false;
+            var report = TripoWorkbench.Validate(record);
+            Assert.That(report.ManualChecks, Has.Some.Contains("얼굴 Shape Key 없음"));
+            Assert.That(report.ManualChecks, Has.Some.Contains("접합 샘플 없음"));
+            Assert.That(report.ManualChecks, Has.Some.Contains("동작 검사 미실행"));
+            Assert.That(record.revision.visuallyApproved, Is.False);
+        }
+
+        [Test]
         public void StartReview_InspectsImmediatelyAndRechecksExistingSettings()
         {
             var record = TripoLocalWorkflow.StartReview(

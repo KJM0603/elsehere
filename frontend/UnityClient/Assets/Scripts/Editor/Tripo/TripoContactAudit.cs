@@ -70,6 +70,13 @@ namespace A305.EditorTools.Tripo
                 report.Errors.Add("접합 검사에 유효한 캐릭터 높이와 프로파일이 필요합니다.");
                 return report;
             }
+            if (samples.Count == 0)
+            {
+                report.ManualChecks.Add(
+                    "접합 샘플 없음: 틈·관통 거리를 측정하지 않았습니다. 필요한 샘플을 지정하고 재검사하세요."
+                );
+                return report;
+            }
             foreach (var sample in samples)
             {
                 try
