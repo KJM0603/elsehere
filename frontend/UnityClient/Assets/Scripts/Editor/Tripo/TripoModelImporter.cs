@@ -55,11 +55,9 @@ namespace A305.EditorTools.Tripo
 
             string folder = Path.GetDirectoryName(path).Replace('\\', '/');
             BuilderTools.EnsureFolder(folder + "/Textures");
-            importer.ExtractTextures(folder + "/Textures");
-            AssetDatabase.Refresh();
-            importer.SaveAndReimport();
             BuilderTools.EnsureFolder(folder + "/Materials");
 
+            TripoMaterialImport materials = TripoMaterialImport.Extract(path, folder + "/Textures");
             int materialIndex = 0;
             foreach (UnityEngine.Object subAsset in AssetDatabase.LoadAllAssetsAtPath(path))
             {
@@ -74,6 +72,7 @@ namespace A305.EditorTools.Tripo
                         throw new InvalidOperationException("URP Lit 셰이더를 찾을 수 없습니다.");
                     material = new Material(shader) { name = source.name };
                     CopyMaterial(source, material);
+                    materials.Apply(source.name, material);
                     AssetDatabase.CreateAsset(material, materialPath);
                 }
                 importer.AddRemap(
