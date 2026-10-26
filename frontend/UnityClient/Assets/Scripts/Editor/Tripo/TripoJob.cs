@@ -67,6 +67,42 @@ namespace A305.EditorTools.Tripo
             };
         }
 
+        public void SetOutputFolders(string modelFolder, string prefabFolder)
+        {
+            if (
+                stage != TripoStage.Uploading
+                || submissionUncertain
+                || !string.IsNullOrEmpty(generationTaskId)
+            )
+                throw new InvalidOperationException(
+                    "생성 시작 전 작업만 저장 위치를 바꿀 수 있습니다."
+                );
+            string models = NormalizeOutputFolder(modelFolder);
+            string prefabs = NormalizeOutputFolder(prefabFolder);
+            string modelDirectory = System.IO.Path.GetFileName(
+                System.IO.Path.GetDirectoryName(modelAssetPath)
+            );
+            string prefabName = System.IO.Path.GetFileName(prefabPath);
+            modelAssetPath = models + "/" + modelDirectory + "/Source.fbx";
+            prefabPath = prefabs + "/" + prefabName;
+        }
+
+        public static string NormalizeOutputFolder(string folder)
+        {
+            string normalized = (folder ?? "").Trim().Replace('\\', '/').TrimEnd('/');
+            if (!normalized.StartsWith("Assets/", StringComparison.Ordinal))
+                throw new ArgumentException("저장 폴더는 이 프로젝트의 Assets 하위여야 합니다.");
+            foreach (string segment in normalized.Split('/'))
+                if (
+                    segment == ".."
+                    || segment == "."
+                    || segment.Length == 0
+                    || segment.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0
+                )
+                    throw new ArgumentException("유효한 Assets 하위 저장 폴더를 선택하세요.");
+            return normalized;
+        }
+
         public string assetName;
         public string[] imagePaths;
         public string[] imageTokens = new string[4];

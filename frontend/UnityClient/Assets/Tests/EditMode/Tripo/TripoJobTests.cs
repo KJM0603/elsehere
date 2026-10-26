@@ -9,6 +9,45 @@ namespace A305.Tripo.Tests
     public class TripoJobTests
     {
         [Test]
+        public void SetOutputFolders_PreservesNamesAndDownloadWhileMovingDestinations()
+        {
+            var job = new TripoJob
+            {
+                modelPath = "download.fbx",
+                modelAssetPath = "Assets/Art/Test_id/Source.fbx",
+                prefabPath = "Assets/Prefabs/Test_id.prefab",
+            };
+            job.SetOutputFolders("Assets/Characters", "Assets/Characters/Prefabs");
+            Assert.That(job.modelAssetPath, Is.EqualTo("Assets/Characters/Test_id/Source.fbx"));
+            Assert.That(job.prefabPath, Is.EqualTo("Assets/Characters/Prefabs/Test_id.prefab"));
+            Assert.That(job.modelPath, Is.EqualTo("download.fbx"));
+        }
+
+        [TestCase("../Outside")]
+        [TestCase("Assets/../Outside")]
+        [TestCase("AssetsOther/Models")]
+        [TestCase("C:/Models")]
+        public void SetOutputFolders_RejectsOutsideAssetsWithoutChangingPaths(string folder)
+        {
+            var job = new TripoJob
+            {
+                modelAssetPath = "Assets/Art/Test_id/Source.fbx",
+                prefabPath = "Assets/Prefabs/Test_id.prefab",
+            };
+            Assert.Throws<ArgumentException>(() => job.SetOutputFolders("Assets/Valid", folder));
+            Assert.That(job.modelAssetPath, Is.EqualTo("Assets/Art/Test_id/Source.fbx"));
+        }
+
+        [Test]
+        public void SetOutputFolders_AfterGenerationStarts_RejectsChanges()
+        {
+            var job = new TripoJob { stage = TripoStage.Generating };
+            Assert.Throws<InvalidOperationException>(() =>
+                job.SetOutputFolders("Assets/Models", "Assets/Prefabs")
+            );
+        }
+
+        [Test]
         public void Create_WithValidInputs_SeparatesSourceDownloadAndEditablePrefab()
         {
             string image = Path.Combine(
