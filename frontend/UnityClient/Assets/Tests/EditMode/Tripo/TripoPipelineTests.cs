@@ -189,6 +189,27 @@ namespace A305.Tripo.Tests
             Assert.That(api.GenerationRequests, Is.EqualTo(1));
         }
 
+        [Test]
+        public async Task AdvanceAsync_WhenRunning_PersistsProgressAndHidesItAfterStageChanges()
+        {
+            var api = new FakeTripoApi { TaskStatus = "running", Progress = 42 };
+            var job = NewJob();
+            job.stage = TripoStage.Generating;
+            job.generationTaskId = "generation";
+            string saved = null;
+            var pipeline = new TripoPipeline(api, value => saved = UnityEngine.JsonUtility.ToJson(value));
+            await pipeline.AdvanceAsync(job, CancellationToken.None);
+            Assert.That(saved, Is.Not.Null, "진행 상태를 재개 시에도 확인할 수 있어야 합니다.");
+            var restored = UnityEngine.JsonUtility.FromJson<TripoJob>(saved);
+            Assert.That(restored.remoteStatus, Is.EqualTo("running"));
+            Assert.That(restored.TryGetRemoteProgress(out int progress), Is.True);
+            Assert.That(progress, Is.EqualTo(42));
+            api.TaskStatus = "success";
+            await pipeline.AdvanceAsync(job, CancellationToken.None);
+            Assert.That(job.TryGetRemoteProgress(out _), Is.False);
+            Assert.That(api.GenerationRequests, Is.Zero);
+        }
+
         private static TripoJob NewJob()
         {
             return new TripoJob
@@ -203,6 +224,7 @@ namespace A305.Tripo.Tests
         {
             public readonly List<string> Uploads = new List<string>();
             public string TaskStatus = "success";
+            public int Progress;
             public bool Riggable = true;
             public string RigType = "biped";
             public bool RejectSubmission;
@@ -257,6 +279,7 @@ namespace A305.Tripo.Tests
                     {
                         task_id = taskId,
                         status = TaskStatus,
+                        progress = Progress,
                         credits_consumed =
                             taskId == "generation" ? 30f
                             : taskId == "rig" ? 25f

@@ -73,6 +73,19 @@ namespace A305.EditorTools.Tripo
         public string model = H31Model;
         public int faceLimit = 15000;
         public TripoStage stage;
+        public TripoStage progressStage;
+        public string remoteStatus;
+        public int remoteProgress;
+
+        public bool TryGetRemoteProgress(out int progress)
+        {
+            progress = remoteProgress;
+            return progressStage == stage
+                && remoteStatus == "running"
+                && (stage == TripoStage.Generating || stage == TripoStage.CheckingRig
+                    || stage == TripoStage.Rigging || stage == TripoStage.Converting);
+        }
+
         public string generationTaskId;
         public string rigCheckTaskId;
         public string rigTaskId;

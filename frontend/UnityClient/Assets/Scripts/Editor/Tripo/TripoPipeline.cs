@@ -313,6 +313,10 @@ namespace A305.EditorTools.Tripo
         )
         {
             TripoTask task = await api.QueryAsync(taskId, cancellationToken);
+            job.progressStage = job.stage;
+            job.remoteStatus = task.status;
+            job.remoteProgress = Mathf.Clamp(task.progress, 0, 100);
+            save(job);
             if (task.status == "success")
             {
                 return task;
