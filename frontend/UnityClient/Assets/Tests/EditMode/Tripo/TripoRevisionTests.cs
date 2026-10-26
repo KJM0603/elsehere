@@ -19,6 +19,7 @@ namespace A305.Tripo.Tests
                 validatedFingerprint = "old",
             };
             revision.Restore();
+            Assert.That(revision.candidatePath, Is.Empty, "복원 후 거부한 후보가 미리보기에 남으면 안 됩니다.");
             Assert.That(revision.activePath, Is.EqualTo("Assets/Previous.fbx"));
             Assert.That(revision.previousPath, Is.EqualTo("Assets/Current.fbx"));
             Assert.That(revision.validationPassed, Is.False);

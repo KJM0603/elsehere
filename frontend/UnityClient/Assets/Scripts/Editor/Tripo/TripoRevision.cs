@@ -19,6 +19,7 @@ namespace A305.EditorTools.Tripo
             string restoredPath = previousPath;
             previousPath = activePath;
             activePath = restoredPath;
+            candidatePath = string.Empty;
             Invalidate();
         }
 
