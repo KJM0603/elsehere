@@ -14,7 +14,7 @@ namespace A305.EditorTools.Player
         public const string ControllerPath = Folder + "/Locomotion.controller";
         public const float WalkSpeed = 0.8f;
         public const float RunSpeed = 1.7f;
-        private const string MotionFolder = "Assets/ThirdParty/MixamoLocomotion";
+        private const string MotionFolder = LittleMungMotionAvatar.Folder;
 
         public static RuntimeAnimatorController Build()
         {
@@ -22,11 +22,12 @@ namespace A305.EditorTools.Player
             if (existing != null)
                 return existing;
             BuilderTools.EnsureFolder(Folder);
+            LittleMungMotionAvatar.Prepare();
             ImportMotion("Walk", 0, 29, true);
             ImportMotion("Run", 0, -1, true);
             ImportMotion("Jump", 0, -1, false);
-            var walk = BuildWalkClip();
-            var run = BuildRunClip();
+            var walk = CopyMotionClip("Walk");
+            var run = CopyMotionClip("Run");
             var jump = LoadClip("Jump");
             var idle = CreateIdle(jump);
             ImportJumpPhases();
@@ -130,14 +131,14 @@ namespace A305.EditorTools.Player
             if (importer == null)
                 throw new InvalidOperationException("이동 클립이 없습니다: " + path);
             importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.SaveAndReimport();
             var clip = importer.defaultClipAnimations[0];
             clip.name = name;
-            clip.firstFrame = first;
+            float offset = clip.firstFrame;
+            clip.firstFrame = offset + first;
             if (last >= 0)
-                clip.lastFrame = last;
+                clip.lastFrame = offset + last;
             clip.loopTime = loop;
             clip.loopPose = loop;
             clip.lockRootRotation = true;
@@ -157,62 +158,74 @@ namespace A305.EditorTools.Player
                 .First(clip => !clip.name.StartsWith("__preview__"));
         }
 
-        /// <summary>
-        /// 이 캐릭터용 걷기 복사본을 만든다. 왼발 비틀림과 발목 굽힘을
-        /// 오른발의 반대 주기 곡선에 맞추고 보폭·무릎·다른 관절 곡선은 유지한다.
-        /// </summary>
-        public static AnimationClip BuildWalkClip()
+        private static AnimationClip CopyMotionClip(string name)
         {
-            return BuildLeftAnkleClip("Walk", true);
-        }
-
-        /// <summary>달리기는 왼발 비틀림 급변만 대체하고 발목 굽힘을 유지한다.</summary>
-        public static AnimationClip BuildRunClip()
-        {
-            return BuildLeftAnkleClip("Run", false);
-        }
-
-        private static AnimationClip BuildLeftAnkleClip(string name, bool replaceFlexion)
-        {
-            string path = Folder + "/" + name + ".anim";
-            var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-            if (existing != null)
-                return existing;
-            var source = LoadClip(name);
-            var copy = UnityEngine.Object.Instantiate(source);
+            var copy = UnityEngine.Object.Instantiate(LoadClip(name));
             copy.name = name;
-            string[] channels = replaceFlexion
-                ? new[] { "Foot Twist In-Out", "Foot Up-Down" }
-                : new[] { "Foot Twist In-Out" };
-            foreach (string channel in channels)
+            copy.hideFlags = HideFlags.None;
+            return SaveClip(copy, Folder + "/" + name + ".anim");
+        }
+
+        private static AnimationClip SaveClip(AnimationClip clip, string path)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (existing == null)
             {
-                var rightBinding = EditorCurveBinding.FloatCurve(
-                    "",
-                    typeof(Animator),
-                    "Right " + channel
-                );
-                var leftBinding = EditorCurveBinding.FloatCurve(
-                    "",
-                    typeof(Animator),
-                    "Left " + channel
-                );
-                var right = AnimationUtility.GetEditorCurve(source, rightBinding);
-                if (right == null)
-                    throw new InvalidOperationException(
-                        name + " 클립의 발목 곡선이 없습니다: " + channel
-                    );
-                var keys = new Keyframe[121];
-                for (int i = 0; i < keys.Length; i++)
-                {
-                    float time = source.length * i / 120f;
-                    float oppositeTime = Mathf.Repeat(time + source.length * 0.5f, source.length);
-                    keys[i] = new Keyframe(time, right.Evaluate(oppositeTime));
-                }
-                AnimationUtility.SetEditorCurve(copy, leftBinding, new AnimationCurve(keys));
+                AssetDatabase.CreateAsset(clip, path);
+                return clip;
             }
-            BuilderTools.EnsureFolder(Folder);
-            AssetDatabase.CreateAsset(copy, path);
-            return copy;
+            EditorUtility.CopySerialized(clip, existing);
+            existing.hideFlags = HideFlags.None;
+            EditorUtility.SetDirty(existing);
+            UnityEngine.Object.DestroyImmediate(clip);
+            return existing;
+        }
+
+        [MenuItem("Tools/A305/Player/Reimport Little Mung Motions")]
+        public static void ReimportMotions()
+        {
+            BuilderTools.ThrowIfPlaying();
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null)
+            {
+                Build();
+                return;
+            }
+            LittleMungMotionAvatar.Prepare();
+            ImportMotion("Walk", 0, 29, true);
+            ImportMotion("Run", 0, -1, true);
+            ImportMotion("Jump", 0, -1, false);
+            var walk = CopyMotionClip("Walk");
+            var run = CopyMotionClip("Run");
+            var idle = CreateIdle(LoadClip("Jump"));
+            ImportJumpPhases();
+            var jumps = AssetDatabase
+                .LoadAllAssetsAtPath(MotionFolder + "/Jump.fbx")
+                .OfType<AnimationClip>()
+                .ToArray();
+            foreach (var entry in controller.layers[0].stateMachine.states)
+            {
+                var state = entry.state;
+                if (state.name == "Locomotion" && state.motion is BlendTree tree)
+                {
+                    var children = tree.children;
+                    foreach (int i in Enumerable.Range(0, children.Length))
+                        children[i].motion =
+                            children[i].threshold == 0 ? idle
+                            : children[i].threshold == WalkSpeed ? walk
+                            : children[i].threshold == RunSpeed ? run
+                            : children[i].motion;
+                    tree.children = children;
+                    EditorUtility.SetDirty(tree);
+                }
+                else if (state.name == "Rise" || state.name == "Fall" || state.name == "Land")
+                {
+                    state.motion = jumps.Single(c => c.name == state.name);
+                    EditorUtility.SetDirty(state);
+                }
+            }
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
         }
 
         private static AnimationClip CreateIdle(AnimationClip reference)
@@ -241,8 +254,7 @@ namespace A305.EditorTools.Player
             settings.loopTime = true;
             settings.loopBlend = true;
             AnimationUtility.SetAnimationClipSettings(clip, settings);
-            AssetDatabase.CreateAsset(clip, Folder + "/Idle.anim");
-            return clip;
+            return SaveClip(clip, Folder + "/Idle.anim");
         }
 
         private static void ImportJumpPhases()
@@ -256,8 +268,9 @@ namespace A305.EditorTools.Player
             {
                 var clip = importer.defaultClipAnimations[0];
                 clip.name = names[i];
-                clip.firstFrame = starts[i];
-                clip.lastFrame = ends[i];
+                float offset = clip.firstFrame;
+                clip.firstFrame = offset + starts[i];
+                clip.lastFrame = offset + ends[i];
                 clip.loopTime = i < 2;
                 clip.loopPose = i < 2;
                 clip.lockRootRotation = true;
