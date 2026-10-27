@@ -62,6 +62,29 @@ namespace A305.Player
                 throw new InvalidOperationException("스킨 검사 정점이 없습니다.");
         }
 
+        public float MinimumDistance(Vector3 planePoint, Vector3 planeNormal)
+        {
+            float minimum = float.PositiveInfinity;
+            foreach (var surface in surfaces)
+            {
+                for (int i = 0; i < surface.matrices.Length; i++)
+                    surface.matrices[i] =
+                        surface.bones[i].localToWorldMatrix * surface.bindPoses[i];
+                for (int i = 0; i < surface.vertices.Length; i++)
+                {
+                    var v = surface.vertices[i];
+                    var w = surface.weights[i];
+                    Vector3 point =
+                        surface.matrices[w.boneIndex0].MultiplyPoint3x4(v) * w.weight0
+                        + surface.matrices[w.boneIndex1].MultiplyPoint3x4(v) * w.weight1
+                        + surface.matrices[w.boneIndex2].MultiplyPoint3x4(v) * w.weight2
+                        + surface.matrices[w.boneIndex3].MultiplyPoint3x4(v) * w.weight3;
+                    minimum = Mathf.Min(minimum, Vector3.Dot(point - planePoint, planeNormal));
+                }
+            }
+            return minimum;
+        }
+
         public Bounds BoundsIn(Transform space = null)
         {
             bool first = true;
