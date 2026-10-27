@@ -27,6 +27,7 @@ namespace A305.Player.Tests
             );
             player = Object.FindFirstObjectByType<PlayerMover>();
             animator = player.GetComponentInChildren<Animator>();
+
             player.gameObject.AddComponent<FinalPoseObserver>().Observe = () =>
                 finalHeights = SoleHeights(animator);
             for (int i = 0; i < 45; i++)
@@ -38,6 +39,36 @@ namespace A305.Player.Tests
         public void TearDown()
         {
             Time.captureDeltaTime = oldDelta;
+        }
+
+        [UnityTest]
+        public IEnumerator SpawnDoesNotStartWithShoesBelowTheFloor()
+        {
+            var holder = new GameObject("BeforeFirstControllerMove");
+            holder.SetActive(false);
+            var source = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/Player/LittleMung/LittleMungPosePlayer.prefab"
+            );
+            var instance = Object.Instantiate(source, holder.transform);
+            instance.transform.position = new Vector3(2, 0, 0);
+            var mover = instance.GetComponent<PlayerMover>();
+            var setup = new UnityEditor.SerializedObject(mover);
+            setup.FindProperty("cameraTransform").objectReferenceValue = Object
+                .FindFirstObjectByType<Camera>()
+                .transform;
+            setup.ApplyModifiedPropertiesWithoutUndo();
+            mover.enabled = false;
+            float minimum = float.PositiveInfinity;
+            instance.AddComponent<FinalPoseObserver>().Observe = () =>
+                minimum = Mathf.Min(
+                    minimum,
+                    SoleHeights(instance.GetComponentInChildren<Animator>()).Min()
+                );
+            holder.SetActive(true);
+            yield return null;
+            yield return null;
+            Object.Destroy(holder);
+            Assert.That(minimum, Is.GreaterThanOrEqualTo(-.004f));
         }
 
         [UnityTest]

@@ -5,7 +5,7 @@
 ## 열기와 조작
 
 1. 분리 프로젝트의 `frontend/UnityClient`를 Unity 6000.3.26f1로 연다.
-2. Project에서 `Assets/Scenes/Sandbox/LittleMungPlayerSandbox.unity`를 연다.
+2. Project에서 `Assets/Scenes/Sandbox/LittleMungPosePlayerSandbox.unity`를 연다. 기존 골격/수정 발 골격만 비교하려면 아래의 별도 검수 씬을 사용한다.
 3. Play를 누르고 Game 화면을 한 번 클릭한다.
 4. WASD로 이동, Shift를 누른 채 이동하면 달리기, Space로 점프한다.
 5. 마우스 오른쪽 버튼을 누르고 드래그하면 시점을 돌리고, 휠로 확대·축소한다.
@@ -38,7 +38,7 @@
 
 자동 테스트는 입력 이동·회전·달리기 속도·점프/착지 전환, 실제 다리 본 변화, 몸의 정면, 정지 시 루트 이동 없음, 벽 충돌·계단·경사로 통과를 확인한다. 프레임 간격을 고정하고 가상 키보드 이벤트를 사용한다. 사용자의 실제 키보드나 화면은 제어하지 않는다.
 
-시각적으로는 정면·측면에서 발 접지와 보폭, 급회전 때 미끄러짐, 무릎·어깨 변형, 소매·반바지 관통을 확인한다. 단위 테스트 통과는 모든 메시 관통이 없다는 뜻이 아니다. 발 IK나 지형별 발바닥 정렬은 없으므로 경사·계단에서 완전한 발 접지를 보장하지 않는다. 현재 자동 리깅 모델의 세부 얼굴·옷 가중치를 새로 조형하지 않는다.
+시각적으로는 정면·측면에서 발 접지와 보폭, 급회전 때 미끄러짐, 무릎·어깨 변형, 소매·반바지 관통을 확인한다. 단위 테스트 통과는 모든 메시 관통이 없다는 뜻이 아니다. 초기/수정 골격 비교 씬에는 발 IK가 없다. 접지·팔 보정 사본의 동작과 지형별 한계는 아래에서 설명한다. 현재 자동 리깅 모델의 세부 얼굴·옷 가중치를 새로 조형하지 않는다.
 
 PlayMode 테스트에서 `LittleMungPlayerTests`를 실행한다. 배치 실행에서는 `-runTests -testPlatform PlayMode -testFilter LittleMungPlayerTests`를 사용하고 `-quit`은 함께 쓰지 않는다. 실제 게임 카메라·정면·측면 캡처는 `CharacterRespondsToWalkRunJumpAndReturnsToIdle` 테스트만 선택하여 `-playerCaptureOutput <저장 폴더>`를 추가한다. 캡처 실행에는 `-nographics`를 쓰지 않는다.
 
@@ -77,4 +77,32 @@ Blender에서 새 사본을 내보낼 때 frontend/ArtSources/Player/LittleMung/
 
 수정 모델의 Avatar는 기존 본 대응 이름을 재사용하되, 관절 위치·회전·스케일은 수정 FBX의 휴식 골격에서 다시 읽는다. 기존 Avatar의 관절 위치를 복사하면 단위 변경 전 좌표가 남아 애니메이션 중 메시가 축소되거나 이동할 수 있다.
 
-LittleMungPlayerTests는 기존/수정 씬을 같은 허용값으로 검사한다. 명시적인 -playerCaptureOutput 옵션을 주면 before/after 폴더에 실제 플레이 이미지와 foot-contact.csv를 기록한다. CSV의 발 높이는 발·발가락 가중치 합이 0.5 이상인 메시 정점의 최저 높이이며, 평지 y=0 기준이다. 공중 동작의 발 높이와 달리기의 비행 구간은 접지 실패로 간주하지 않는다. 본의 위쪽 방향 값만으로 메시 뒤집힘을 판정하지 않고 렌더와 함께 검수한다.
+LittleMungPlayerTests는 기존/수정 씬을 같은 허용값으로 검사한다. 명시적인 -playerCaptureOutput 옵션을 주면 아래의 original/before/after 구분에 따라 실제 플레이 이미지와 foot-contact.csv를 기록한다. CSV의 발 높이는 발·발가락 가중치 합이 0.5 이상인 메시 정점의 최저 높이이며, 평지 y=0 기준이다. 공중 동작의 발 높이와 달리기의 비행 구간은 접지 실패로 간주하지 않는다. 본의 위쪽 방향 값만으로 메시 뒤집힘을 판정하지 않고 렌더와 함께 검수한다.
+
+## 접지·팔 관통 보정 검수 씬
+
+- 씬: `Assets/Scenes/Sandbox/LittleMungPosePlayerSandbox.unity`
+- 프리팹: `Assets/Prefabs/Player/LittleMung/LittleMungPosePlayer.prefab`
+- 메뉴: Tools → A305 → Player → Build Contact And Arm Clearance Sandbox
+
+수정 발 골격 모델과 동일한 이동·점프 클립을 사용한다. Builder는 별도 사본에 보정 컴포넌트를 연결한다. 기존 두 검수 씬과 모델·모션 파일을 덮어쓰지 않는다.
+
+`LittleMungGroundContact`는 초기 스킨 밑면의 배치 높이와 CharacterController의 충돌 여유 높이를 분리한다. 첫 접지 후에만 충돌 여유를 제외하고, 공중에서도 같은 모델 기준 높이를 유지한다. 접지 상태에서는 신발 밑면이 지면에 들어갈 때 다리의 두 관절 IK로 들어 올린다. 정지할 때는 양발을 지면에 맞추며, 보행 중 원래 발을 들어 올리는 구간은 유지한다. 발목의 월드 회전과 본 길이를 유지하므로 발목 곡선을 대체하거나 다리를 늘리지 않는다.
+
+`LittleMungArmClearance`는 현재 리틀 멍의 머리·몸통 스킨 범위에서 손과 전완이 겹치는 목표 위치를 찾는다. 손을 몸통 옆과 턱 아래의 도달 가능한 위치로 옮기고, 어깨·팔꿈치의 두 관절 IK로 연결한다. 손목의 원래 월드 회전과 모션 재생 속도는 유지한다. 머리와 손의 비율이 다른 NPC에 그대로 적용하는 공통 리깅 규격은 아니다.
+
+보정은 Animator 갱신 후 LateUpdate에서 실행한다. 스킨 계산과 렌더가 같은 네 개의 본 가중치를 사용하도록 이 프리팹의 SkinnedMeshRenderer 품질을 Bone4로 지정한다. 현재 모델에는 Blend Shape가 없으므로 이 스킨 샘플 계산은 Blend Shape 변위를 포함하지 않는다. 향후 표정/변형이 있는 모델에 적용할 때는 그 변위를 포함하는 검사를 별도로 연결해야 한다.
+
+### 검수 순서와 한계
+
+1. 정지 상태에서 양발 밑면과 바닥 사이를 정면·측면으로 확인한다.
+2. WASD, Shift 이동에서 발을 딛는 순간·발을 드는 순간을 구분한다.
+3. Space로 점프하고 상승·하강·착지에서 손이 머리 안으로 숨는지 확인한다.
+4. 몸통 옆으로 팔이 지나갈 때 소매·겨드랑이·손목 모양을 확인한다.
+5. 계단·경사로에서는 이동 가능 여부와 발바닥 기울기를 따로 확인한다.
+
+이 보정은 지면 높이를 맞추며 경사면 법선에 발바닥을 회전시키거나 보행 중 발을 수평으로 고정하지 않는다. 모든 지형의 접지·미끄러짐 해결을 보장하지 않는다. 팔 검사는 머리·몸통을 감싸는 타원체로 깊은 관통을 찾는 근사 검사이며, 모든 메시 삼각형 사이의 충돌이나 모든 모션에서의 실루엣을 보장하지 않는다. 원본 메시의 옷·손 가중치나 토폴로지는 수정하지 않는다.
+
+`LittleMungContactTests`는 생성 직후, 정지, 걷기·달리기의 실제 신발 스킨 높이를 검사한다. `HandsAndForearmsStayOutsideTheHeadAndTorso`는 같은 이동·점프 입력으로 손과 전완의 깊은 관통을 검사한다. 최종 자세 측정과 캡처는 보정 이후의 LateUpdate에서 실행한다. Unity `BakeMesh(true)`로 배율을 보상한 뒤 TransformPoint를 적용하여 캐릭터 확대 배율이 두 번 계산되지 않게 한다.
+
+명시적인 `-playerCaptureOutput <폴더>` 실행은 `original`(초기 골격), `before`(수정 발 골격), `after`(접지·팔 보정) 폴더를 만든다. 같은 동작의 정면·측면 이미지와 `foot-contact.csv`로 비교한다. 캡처는 테스트용 카메라 렌더이며 사용자 화면을 조작하지 않는다.

@@ -10,6 +10,7 @@ namespace A305.Player
         private sealed class Surface
         {
             public SkinnedMeshRenderer skin;
+            public Transform[] bones;
             public Matrix4x4[] bindPoses;
             public Matrix4x4[] matrices;
             public Vector3[] vertices;
@@ -49,6 +50,7 @@ namespace A305.Player
                     new Surface
                     {
                         skin = skin,
+                        bones = skin.bones,
                         bindPoses = mesh.bindposes,
                         matrices = new Matrix4x4[skin.bones.Length],
                         vertices = selectedVertices.ToArray(),
@@ -68,7 +70,7 @@ namespace A305.Player
             {
                 for (int i = 0; i < surface.matrices.Length; i++)
                     surface.matrices[i] =
-                        surface.skin.bones[i].localToWorldMatrix * surface.bindPoses[i];
+                        surface.bones[i].localToWorldMatrix * surface.bindPoses[i];
                 for (int i = 0; i < surface.vertices.Length; i++)
                 {
                     var v = surface.vertices[i];

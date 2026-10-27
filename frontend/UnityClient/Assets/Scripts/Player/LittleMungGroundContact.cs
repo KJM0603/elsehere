@@ -17,6 +17,7 @@ namespace A305.Player
         private readonly Transform[] feet = new Transform[2];
         private SkinnedVertexSamples[] soles;
         private float restSoleOffset;
+        private bool hasReachedGround;
         private const float SurfaceClearance = 0.001f;
 
         private void Awake()
@@ -49,12 +50,13 @@ namespace A305.Player
 
         private void LateUpdate()
         {
-            // CharacterController가 지면에서 유지하는 skinWidth를 시각 모델에서만 제외한다.
+            // 생성 직후 첫 Move 전에는 skinWidth만큼 올라와 있지 않다.
+            hasReachedGround |= controller.isGrounded;
+            float margin = hasReachedGround ? controller.skinWidth : 0f;
+            // 실제 스킨 밑면의 배치 오차와 충돌 여유 높이를 시각 모델에서만 제외한다.
             visual.localPosition =
                 originalVisualPosition
-                + visual.parent.InverseTransformVector(
-                    Vector3.down * (controller.skinWidth + restSoleOffset)
-                );
+                + visual.parent.InverseTransformVector(Vector3.down * (margin + restSoleOffset));
             if (!controller.isGrounded)
                 return;
             bool idle = animator.GetFloat("Speed") < 0.05f;
