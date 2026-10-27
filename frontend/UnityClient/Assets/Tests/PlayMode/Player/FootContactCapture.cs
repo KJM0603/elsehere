@@ -83,7 +83,8 @@ namespace A305.Player.Tests
             var heights = new[] { float.PositiveInfinity, float.PositiveInfinity };
             foreach (var sample in samples)
             {
-                sample.skin.BakeMesh(baked);
+                // BakeMesh(true)는 부모 배율을 보상한다. TransformPoint에서 배율을 한 번만 적용한다.
+                sample.skin.BakeMesh(baked, true);
                 var vertices = baked.vertices;
                 for (int side = 0; side < 2; side++)
                     foreach (int index in sample.indices[side])
