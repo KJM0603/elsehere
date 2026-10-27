@@ -9,6 +9,8 @@ namespace A305.Player
     [RequireComponent(typeof(Animator))]
     public sealed class LittleMungArmClearance : MonoBehaviour
     {
+        [SerializeField, Min(0)]
+        private float handPadding = .008f;
         private Transform space;
         private SkinnedVertexSamples head;
         private SkinnedVertexSamples torso;
@@ -78,7 +80,7 @@ namespace A305.Player
                     Vector3 handShift =
                         Outside(
                             hand.center,
-                            Mathf.Max(hand.extents.x, hand.extents.y, hand.extents.z) + .008f,
+                            Mathf.Max(hand.extents.x, hand.extents.y, hand.extents.z) + handPadding,
                             sign,
                             headBounds,
                             torsoBounds
