@@ -106,3 +106,22 @@ LittleMungPlayerTests는 기존/수정 씬을 같은 허용값으로 검사한�
 `LittleMungContactTests`는 생성 직후, 정지, 걷기·달리기의 실제 신발 스킨 높이를 검사한다. `HandsAndForearmsStayOutsideTheHeadAndTorso`는 같은 이동·점프 입력으로 손과 전완의 깊은 관통을 검사한다. 최종 자세 측정과 캡처는 보정 이후의 LateUpdate에서 실행한다. Unity `BakeMesh(true)`로 배율을 보상한 뒤 TransformPoint를 적용하여 캐릭터 확대 배율이 두 번 계산되지 않게 한다.
 
 명시적인 `-playerCaptureOutput <폴더>` 실행은 `original`(초기 골격), `before`(수정 발 골격), `after`(접지·팔 보정) 폴더를 만든다. 같은 동작의 정면·측면 이미지와 `foot-contact.csv`로 비교한다. 캡처는 테스트용 카메라 렌더이며 사용자 화면을 조작하지 않는다.
+
+## 계단·경사로 접지 검수 씬
+
+- 씬: `Assets/Scenes/Sandbox/LittleMungTerrainPlayerSandbox.unity`
+- 프리팹: `Assets/Prefabs/Player/LittleMung/LittleMungTerrainPlayer.prefab`
+- 밑창 가중치 사본: `Assets/Art/Player/LittleMung/TerrainSkin/Sole0.asset`
+- 메뉴: Tools → A305 → Player → Build Terrain Contact Sandbox
+
+씬을 열고 Play한 뒤 WASD·Shift로 계단과 경사로를 왕복하고 Space로 점프한다. 기존 Pose 씬과 같은 골격·이동 클립·입력 속도를 사용한다. 지형 사본에는 `LittleMungGroundContact` 대신 `LittleMungTerrainContact`를 연결한다.
+
+접지할 때 발바닥을 지면 법선에 정렬하고 발과 발가락 자세를 고정한다. 발을 앞으로 가져오는 구간에는 고정을 풀어 원래 모션을 재생하고, 신발 앞뒤 범위로 다음 디딤면을 검사해 필요한 높이를 확보한다. 한쪽 발이 낮은 디딤면에 남아 있으면 다리 길이 안에서 골반을 내린다. 무릎 힌트는 캐릭터 정면으로 유지해 다리가 거의 펴질 때 굽힘 방향이 뒤집히는 것을 막는다. 점프 중에는 접지를 해제한다.
+
+원본 신발 밑면에는 정강이 가중치가 섞여 있어 발목만 고정해도 밑창이 휘었다. Builder는 별도 메시 에셋을 만들고 밑창의 가중치를 기존 발·발가락 본 사이에서 정규화한다. 신발 위쪽으로 갈수록 원래 가중치에 부드럽게 연결하며, 정점 위치·면·UV·노멀·바인드 포즈는 보존한다. 생성된 메시가 이미 있으면 다시 덮어쓰지 않는다. 지형 사본의 손 여유 간격은 16mm이며, 기존 Pose 사본의 기본 8mm는 유지한다.
+
+`LittleMungTerrainTests`는 실제 스킨 정점으로 지면 관통과 접지 중 프레임별/누적 이동을 측정한다. 경사면 정지, 경사로·계단 양방향 걷기·달리기와 손·전완 간격을 검사한다. `LittleMungPlayerTests(Terrain)`은 평지 걷기·달리기·점프·정지와 기존 Avatar 검사를 동일하게 실행한다. `LittleMungTerrainAssetTests`는 원본과 새 메시의 형상·UV·본 연결이 같은지 확인한다.
+
+전후 렌더는 PlayMode 검사에 `-terrainCaptureOutput <폴더>`를 추가하면 생성된다. `before`는 기존 Pose 사본, `after`는 지형 사본이다. 같은 입력 경로의 정면 사선·측면 PNG와 실제 정점 측정 CSV를 저장한다. API나 사용자 화면 조작은 사용하지 않는다.
+
+검증 지형은 Sandbox의 12도 고정 경사면과 단차 0.1m 계단이다. 접지 중 위치 고정과 발을 들어 옮기는 동작을 구분해 확인한다. 움직이는 발판·불규칙 지형·임의의 급회전까지 검증한 공통 IK 시스템은 아니다. 팔 관통은 머리·몸통 타원체에 대한 근사 검사와 렌더를 함께 확인하며 모든 삼각형의 무관통을 보증하지 않는다. Blender에서 신체 비율·신발·관절을 바꾸면 밑창 가중치 사본과 발바닥 기준 방향을 다시 만들고 같은 검사를 실행해야 한다.

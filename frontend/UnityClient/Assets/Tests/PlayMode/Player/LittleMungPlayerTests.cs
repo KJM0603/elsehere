@@ -17,6 +17,7 @@ namespace A305.Player.Tests
     [TestFixture("Original")]
     [TestFixture("Adjusted")]
     [TestFixture("Pose")]
+    [TestFixture("Terrain")]
     public sealed class LittleMungPlayerTests
     {
         private readonly string variant;
@@ -53,7 +54,9 @@ namespace A305.Player.Tests
             previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             Assert.That(
                 AssetDatabase.LoadAssetAtPath<GameObject>(
-                    variant == "Pose"
+                    variant == "Terrain"
+                        ? "Assets/Prefabs/Player/LittleMung/LittleMungTerrainPlayer.prefab"
+                    : variant == "Pose"
                         ? "Assets/Prefabs/Player/LittleMung/LittleMungPosePlayer.prefab"
                     : adjusted ? "Assets/Prefabs/Player/LittleMung/LittleMungAdjustedPlayer.prefab"
                     : "Assets/Prefabs/Player/LittleMung/LittleMungPlayer.prefab"
@@ -62,7 +65,8 @@ namespace A305.Player.Tests
                 "The dedicated playable character prefab must exist."
             );
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
-                variant == "Pose" ? "Assets/Scenes/Sandbox/LittleMungPosePlayerSandbox.unity"
+                variant == "Terrain" ? "Assets/Scenes/Sandbox/LittleMungTerrainPlayerSandbox.unity"
+                    : variant == "Pose" ? "Assets/Scenes/Sandbox/LittleMungPosePlayerSandbox.unity"
                     : adjusted ? "Assets/Scenes/Sandbox/LittleMungAdjustedPlayerSandbox.unity"
                     : "Assets/Scenes/Sandbox/LittleMungPlayerSandbox.unity",
                 new LoadSceneParameters(LoadSceneMode.Single)
@@ -85,7 +89,8 @@ namespace A305.Player.Tests
                 outputIndex >= 0
                     ? Path.Combine(
                         args[outputIndex + 1],
-                        variant == "Pose" ? "after"
+                        variant == "Terrain" ? "terrain"
+                            : variant == "Pose" ? "after"
                             : variant == "Adjusted" ? "before"
                             : "original"
                     )
@@ -176,7 +181,7 @@ namespace A305.Player.Tests
             Debug.Log(
                 $"Body clearance {variant}: head={body.MinimumHeadDistance:F4}, torso={body.MinimumTorsoDistance:F4}; {body.WorstPose}"
             );
-            if (variant == "Pose")
+            if (variant == "Pose" || variant == "Terrain")
             {
                 Assert.That(
                     body.MinimumHeadDistance,
