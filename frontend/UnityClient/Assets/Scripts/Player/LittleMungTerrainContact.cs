@@ -2,26 +2,51 @@ using UnityEngine;
 
 namespace A305.Player
 {
-    /// <summary>리틀 멍 사본의 충돌 여유 높이와 발 밑면을 지면에 맞춘다.</summary>
+    /// <summary>경사면 정렬, 접지 위치 고정, 계단을 넘는 발의 높이를 리틀 멍 사본에 적용한다.</summary>
     [DefaultExecutionOrder(500)]
     [RequireComponent(typeof(Animator))]
     public sealed class LittleMungTerrainContact : MonoBehaviour
     {
+        [SerializeField]
+        private Vector3[] soleUp = new Vector3[2];
+
+        private sealed class Foot
+        {
+            public Transform upper,
+                lower,
+                bone,
+                toes;
+            public SkinnedVertexSamples surface;
+            public bool planted,
+                hasPrevious;
+            public Vector3 previousLocal,
+                anchor,
+                animatedLocal;
+            public Quaternion anchorRotation,
+                toeRotation;
+            public RaycastHit support;
+            public float length;
+        }
+
+        private readonly Foot[] feet = new Foot[2];
+        private readonly Vector3[] targets = new Vector3[2];
+        private readonly Quaternion[] rotations = new Quaternion[2];
+        private readonly RaycastHit[] supports = new RaycastHit[2];
+        private readonly bool[] hasSupport = new bool[2];
+        private readonly RaycastHit[] hits = new RaycastHit[16];
         private Animator animator;
         private CharacterController controller;
         private Transform visual;
-        private Vector3 originalVisualPosition;
-        private readonly RaycastHit[] hits = new RaycastHit[16];
-        private readonly Transform[] upper = new Transform[2];
-        private readonly Transform[] lower = new Transform[2];
-        private readonly Transform[] feet = new Transform[2];
-        private SkinnedVertexSamples[] soles;
-
-        [SerializeField]
-        private Vector3[] soleUp = new Vector3[2];
-        private float restSoleOffset;
+        private Vector3 originalVisualPosition,
+            previousRoot;
+        private Quaternion previousRootRotation;
+        private float restSoleOffset,
+            pelvisDrop;
         private bool hasReachedGround;
-        private const float SurfaceClearance = 0.001f;
+        private const float Clearance = .002f;
+
+        public bool IsFootPlanted(int side) =>
+            side >= 0 && side < 2 && feet[side] != null && feet[side].planted;
 
         private void Awake()
         {
@@ -29,83 +54,225 @@ namespace A305.Player
             controller = GetComponentInParent<CharacterController>();
             visual = transform.parent;
             originalVisualPosition = visual.localPosition;
-            upper[0] = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-            upper[1] = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-            lower[0] = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-            lower[1] = animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
-            feet[0] = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
-            feet[1] = animator.GetBoneTransform(HumanBodyBones.RightFoot);
-
-            soles = new[]
+            previousRoot = controller.transform.position;
+            previousRootRotation = controller.transform.rotation;
+            var upperIds = new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg };
+            var lowerIds = new[] { HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg };
+            var footIds = new[] { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot };
+            for (int side = 0; side < 2; side++)
             {
-                new SkinnedVertexSamples(
-                    animator,
-                    name => name.StartsWith("Left_Foot") || name.StartsWith("Left_Toes")
-                ),
-                new SkinnedVertexSamples(
-                    animator,
-                    name => name.StartsWith("Right_Foot") || name.StartsWith("Right_Toes")
-                ),
-            };
+                string prefix = side == 0 ? "Left_" : "Right_";
+                var foot = new Foot
+                {
+                    upper = animator.GetBoneTransform(upperIds[side]),
+                    lower = animator.GetBoneTransform(lowerIds[side]),
+                    bone = animator.GetBoneTransform(footIds[side]),
+                    toes = animator.GetBoneTransform(
+                        side == 0 ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes
+                    ),
+                    surface = new SkinnedVertexSamples(
+                        animator,
+                        name => name.StartsWith(prefix + "Foot") || name.StartsWith(prefix + "Toes")
+                    ),
+                };
+                foot.length =
+                    Vector3.Distance(foot.upper.position, foot.lower.position)
+                    + Vector3.Distance(foot.lower.position, foot.bone.position);
+                feet[side] = foot;
+            }
             restSoleOffset =
-                Mathf.Min(soles[0].BoundsIn().min.y, soles[1].BoundsIn().min.y)
+                Mathf.Min(feet[0].surface.BoundsIn().min.y, feet[1].surface.BoundsIn().min.y)
                 - controller.transform.position.y;
         }
 
         private void LateUpdate()
         {
-            // 생성 직후 첫 Move 전에는 skinWidth만큼 올라와 있지 않다.
+            var root = controller.transform;
+            bool teleported =
+                Vector3.Distance(root.position, previousRoot) > .4f
+                || Quaternion.Angle(root.rotation, previousRootRotation) > 45f;
+            previousRoot = root.position;
+            previousRootRotation = root.rotation;
             hasReachedGround |= controller.isGrounded;
-            float margin = hasReachedGround ? controller.skinWidth : 0f;
-            // 실제 스킨 밑면의 배치 오차와 충돌 여유 높이를 시각 모델에서만 제외한다.
             visual.localPosition =
                 originalVisualPosition
-                + visual.parent.InverseTransformVector(Vector3.down * (margin + restSoleOffset));
+                + visual.parent.InverseTransformVector(
+                    Vector3.down * (restSoleOffset + (hasReachedGround ? controller.skinWidth : 0f))
+                );
+            bool idle = animator.GetFloat("Speed") < .05f;
+            for (int side = 0; side < 2; side++)
+                PlanFoot(side, idle, teleported);
             if (!controller.isGrounded)
+            {
+                pelvisDrop = 0;
                 return;
-            bool idle = animator.GetFloat("Speed") < 0.05f;
+            }
+
+            // 한 발이 아래 디딤면에 남아 있을 때 골반을 내려 다리 길이 안에서 접지를 유지한다.
+            float neededDrop = 0;
             for (int side = 0; side < 2; side++)
             {
-                if (!TryGround(feet[side].position, out RaycastHit ground))
+                if (!hasSupport[side])
                     continue;
-                if (idle)
-                    feet[side].rotation =
-                        Quaternion.FromToRotation(
-                            feet[side].TransformDirection(soleUp[side]),
-                            ground.normal
-                        ) * feet[side].rotation;
-                Vector3 bend = lower[side].position - upper[side].position;
-                for (int iteration = 0; iteration < 3; iteration++)
+                var foot = feet[side];
+                float horizontal = Vector3
+                    .ProjectOnPlane(foot.upper.position - targets[side], Vector3.up)
+                    .magnitude;
+                float reach = foot.length * .995f;
+                float vertical = Mathf.Sqrt(Mathf.Max(0, reach * reach - horizontal * horizontal));
+                neededDrop = Mathf.Max(
+                    neededDrop,
+                    foot.upper.position.y - targets[side].y - vertical
+                );
+            }
+            neededDrop = Mathf.Clamp(neededDrop, 0, .16f);
+            pelvisDrop =
+                neededDrop > pelvisDrop
+                    ? neededDrop
+                    : Mathf.MoveTowards(pelvisDrop, neededDrop, Time.deltaTime * .8f);
+            visual.position += Vector3.down * pelvisDrop;
+            for (int side = 0; side < 2; side++)
+                SolveFoot(side);
+        }
+
+        private void PlanFoot(int side, bool idle, bool teleported)
+        {
+            var foot = feet[side];
+            var root = controller.transform;
+            foot.length =
+                Vector3.Distance(foot.upper.position, foot.lower.position)
+                + Vector3.Distance(foot.lower.position, foot.bone.position);
+            Vector3 local = root.InverseTransformPoint(foot.bone.position);
+            float velocity = foot.hasPrevious
+                ? (local.z - foot.previousLocal.z) / Mathf.Max(Time.deltaTime, .0001f)
+                : 0;
+            foot.previousLocal = local;
+            foot.hasPrevious = true;
+            bool released = false;
+            if (foot.planted)
+            {
+                float horizontal = Vector3
+                    .ProjectOnPlane(foot.upper.position - foot.anchor, Vector3.up)
+                    .magnitude;
+                if (
+                    teleported
+                    || !controller.isGrounded
+                    || (
+                        !idle
+                        && (
+                            velocity > .015f
+                            || local.y > foot.animatedLocal.y + .045f
+                            || horizontal > foot.length * .7f
+                        )
+                    )
+                )
                 {
-                    float sole = soles[side].MinimumDistance(ground.point, ground.normal);
-                    float lift = (SurfaceClearance - sole) / ground.normal.y;
-                    if (!idle && lift <= 0)
-                        break; // 발을 드는 원래 보행 구간은 유지한다.
-                    if (Mathf.Abs(lift) < 0.0005f)
-                        break;
-                    var target =
-                        feet[side].position + Vector3.up * Mathf.Clamp(lift, -0.08f, 0.12f);
-                    TwoBonePose.Reach(upper[side], lower[side], feet[side], target, bend);
+                    foot.planted = false;
+                    released = true;
                 }
+            }
+            hasSupport[side] = FootGround(foot, out supports[side]);
+            if (!controller.isGrounded || !hasSupport[side])
+            {
+                foot.planted = false;
+                return;
+            }
+            var hit = supports[side];
+            targets[side] = foot.bone.position;
+            rotations[side] = foot.bone.rotation;
+            float gap = foot.surface.MinimumDistance(hit.point, hit.normal);
+            if (!foot.planted && !released && (idle || (velocity < -.015f && gap < .04f)))
+            {
+                foot.anchorRotation =
+                    Quaternion.FromToRotation(
+                        foot.bone.TransformDirection(soleUp[side]),
+                        hit.normal
+                    ) * foot.bone.rotation;
+                foot.bone.rotation = foot.anchorRotation;
+                gap = foot.surface.MinimumDistance(hit.point, hit.normal);
+                foot.anchor = foot.bone.position + Vector3.up * ((Clearance - gap) / hit.normal.y);
+                if (foot.toes != null)
+                    foot.toeRotation = foot.toes.localRotation;
+                foot.animatedLocal = local;
+                foot.support = hit;
+                foot.planted = true;
+            }
+            if (foot.planted)
+            {
+                targets[side] = foot.anchor;
+                rotations[side] = foot.anchorRotation;
+                supports[side] = foot.support;
+            }
+            else
+            {
+                // 앞꿈치가 다음 단 위에 걸쳐도 수직 면의 법선을 평균하지 않는다.
+                float lift = Mathf.Max(0, (.008f - gap) / hit.normal.y);
+                targets[side] += Vector3.up * lift;
             }
         }
 
-        private bool TryGround(Vector3 foot, out RaycastHit ground)
+        private void SolveFoot(int side)
+        {
+            if (!hasSupport[side])
+                return;
+            var foot = feet[side];
+            var hit = supports[side];
+            foot.bone.rotation = rotations[side];
+            if (foot.planted && foot.toes != null)
+                foot.toes.localRotation = foot.toeRotation;
+            Vector3 bend = controller.transform.forward;
+            TwoBonePose.Reach(foot.upper, foot.lower, foot.bone, targets[side], bend);
+            for (int iteration = 0; iteration < 3; iteration++)
+            {
+                float distance = foot.surface.MinimumDistance(hit.point, hit.normal);
+                float lift = (Clearance - distance) / hit.normal.y;
+                if (lift < .0005f)
+                    break;
+                TwoBonePose.Reach(
+                    foot.upper,
+                    foot.lower,
+                    foot.bone,
+                    foot.bone.position + Vector3.up * lift,
+                    bend
+                );
+            }
+        }
+
+        private bool FootGround(Foot foot, out RaycastHit ground)
+        {
+            var bounds = foot.surface.BoundsIn(controller.transform);
+            var center = controller.transform.TransformPoint(bounds.center);
+            bool found = Ground(center, out ground);
+            for (int end = -1; end <= 1; end += 2)
+                if (
+                    Ground(
+                        center + controller.transform.forward * (bounds.extents.z + .002f) * end,
+                        out var candidate
+                    ) && (!found || candidate.point.y > ground.point.y)
+                )
+                {
+                    ground = candidate;
+                    found = true;
+                }
+            return found;
+        }
+
+        private bool Ground(Vector3 point, out RaycastHit ground)
         {
             int count = Physics.RaycastNonAlloc(
-                foot + Vector3.up * 0.35f,
+                point + Vector3.up * .4f,
                 Vector3.down,
                 hits,
-                0.8f,
+                .9f,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore
             );
-            ground = default;
             bool found = false;
+            ground = default;
             for (int i = 0; i < count; i++)
             {
                 var hit = hits[i];
-                if (hit.transform.IsChildOf(controller.transform) || hit.normal.y < 0.5f)
+                if (hit.transform.IsChildOf(controller.transform) || hit.normal.y < .55f)
                     continue;
                 if (!found || hit.point.y > ground.point.y)
                 {

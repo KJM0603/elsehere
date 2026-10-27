@@ -12,7 +12,7 @@ namespace A305.Player.Tests
 {
     [TestFixture(false)]
     [TestFixture(true)]
-    public sealed class LittleMungTerrainTests
+    public sealed partial class LittleMungTerrainTests
     {
         private readonly bool corrected;
 

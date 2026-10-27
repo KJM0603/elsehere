@@ -1524,6 +1524,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6764667792150515197, guid: 24bcad3e4156052479d66ad532a9b14f, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 19612d712912dab40b832fe23748400a, type: 2}
+    - target: {fileID: 6764667792150515197, guid: 24bcad3e4156052479d66ad532a9b14f, type: 3}
       propertyPath: m_Quality
       value: 4
       objectReference: {fileID: 0}
@@ -1681,6 +1685,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2a1b5785f166d84b81d000cea539d9d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: A305.Player::A305.Player.LittleMungArmClearance
+  handPadding: 0.016
 --- !u!114 &3230092846987217166
 MonoBehaviour:
   m_ObjectHideFlags: 0
