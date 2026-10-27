@@ -1524,6 +1524,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6764667792150515197, guid: 24bcad3e4156052479d66ad532a9b14f, type: 3}
+      propertyPath: m_Quality
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6764667792150515197, guid: 24bcad3e4156052479d66ad532a9b14f, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -1646,6 +1650,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 24bcad3e4156052479d66ad532a9b14f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6116509190405596233}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 24bcad3e4156052479d66ad532a9b14f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1749381433462806589}
   m_SourcePrefab: {fileID: 100100000, guid: 24bcad3e4156052479d66ad532a9b14f, type: 3}
 --- !u!95 &2534766734682744504 stripped
 Animator:
@@ -1674,3 +1681,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8734b1e845c191a469f1189d493032ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: A305.Player::A305.Player.LittleMungGroundContact
+--- !u!114 &1749381433462806589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9117168637960021624}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2a1b5785f166d84b81d000cea539d9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.Player::A305.Player.LittleMungArmClearance

@@ -25,6 +25,11 @@ namespace A305.EditorTools.Player
                 var model = contents.GetComponentInChildren<Animator>().gameObject;
                 if (model.GetComponent<LittleMungGroundContact>() == null)
                     model.AddComponent<LittleMungGroundContact>();
+                if (model.GetComponent<LittleMungArmClearance>() == null)
+                    model.AddComponent<LittleMungArmClearance>();
+                // CPU에서 평가하는 네 가중치와 실제 렌더 품질을 맞춘다.
+                foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    skin.quality = SkinQuality.Bone4;
                 PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath);
             }
             finally

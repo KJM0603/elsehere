@@ -14,20 +14,24 @@ using Object = UnityEngine.Object;
 
 namespace A305.Player.Tests
 {
-    [TestFixture(false)]
-    [TestFixture(true)]
+    [TestFixture("Original")]
+    [TestFixture("Adjusted")]
+    [TestFixture("Pose")]
     public sealed class LittleMungPlayerTests
     {
-        private readonly bool adjusted;
+        private readonly string variant;
+        private bool adjusted => variant != "Original";
+        private FinalPoseObserver observer;
+        private BodyClearanceProbe body;
         private FootContactCapture contacts;
         private string ModelPath =>
             adjusted
                 ? "Assets/Art/Player/LittleMung/AdjustedRig/LittleMungAdjusted.fbx"
                 : "Assets/Art/Player/LittleMung/LittleMung.fbx";
 
-        public LittleMungPlayerTests(bool adjusted)
+        public LittleMungPlayerTests(string variant)
         {
-            this.adjusted = adjusted;
+            this.variant = variant;
         }
 
         private PlayerMover player;
@@ -49,16 +53,17 @@ namespace A305.Player.Tests
             previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             Assert.That(
                 AssetDatabase.LoadAssetAtPath<GameObject>(
-                    adjusted
-                        ? "Assets/Prefabs/Player/LittleMung/LittleMungAdjustedPlayer.prefab"
-                        : "Assets/Prefabs/Player/LittleMung/LittleMungPlayer.prefab"
+                    variant == "Pose"
+                        ? "Assets/Prefabs/Player/LittleMung/LittleMungPosePlayer.prefab"
+                    : adjusted ? "Assets/Prefabs/Player/LittleMung/LittleMungAdjustedPlayer.prefab"
+                    : "Assets/Prefabs/Player/LittleMung/LittleMungPlayer.prefab"
                 ),
                 Is.Not.Null,
                 "The dedicated playable character prefab must exist."
             );
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
-                adjusted
-                    ? "Assets/Scenes/Sandbox/LittleMungAdjustedPlayerSandbox.unity"
+                variant == "Pose" ? "Assets/Scenes/Sandbox/LittleMungPosePlayerSandbox.unity"
+                    : adjusted ? "Assets/Scenes/Sandbox/LittleMungAdjustedPlayerSandbox.unity"
                     : "Assets/Scenes/Sandbox/LittleMungPlayerSandbox.unity",
                 new LoadSceneParameters(LoadSceneMode.Single)
             );
@@ -78,17 +83,27 @@ namespace A305.Player.Tests
             int outputIndex = Array.IndexOf(args, "-playerCaptureOutput");
             captureFolder =
                 outputIndex >= 0
-                    ? Path.Combine(args[outputIndex + 1], adjusted ? "after" : "before")
+                    ? Path.Combine(
+                        args[outputIndex + 1],
+                        variant == "Pose" ? "after"
+                            : variant == "Adjusted" ? "before"
+                            : "original"
+                    )
                     : null;
             if (captureFolder != null)
                 contacts = new FootContactCapture(animator, ModelPath, captureFolder);
             captureIndex = 0;
+            observer = player.gameObject.AddComponent<FinalPoseObserver>();
+            body = new BodyClearanceProbe(animator, player.transform);
             yield return Frames(30, "Settle");
         }
 
         [TearDown]
         public void TearDown()
         {
+            if (observer != null)
+                observer.Observe = null;
+            body?.Dispose();
             contacts?.Dispose();
             contacts = null;
             if (keyboard != null)
@@ -152,6 +167,28 @@ namespace A305.Player.Tests
                 Vector3.Distance(player.transform.position, idlePosition),
                 Is.LessThan(0.02f)
             );
+        }
+
+        [UnityTest]
+        public IEnumerator HandsAndForearmsStayOutsideTheHeadAndTorso()
+        {
+            yield return CharacterRespondsToWalkRunJumpAndReturnsToIdle();
+            Debug.Log(
+                $"Body clearance {variant}: head={body.MinimumHeadDistance:F4}, torso={body.MinimumTorsoDistance:F4}; {body.WorstPose}"
+            );
+            if (variant == "Pose")
+            {
+                Assert.That(
+                    body.MinimumHeadDistance,
+                    Is.GreaterThanOrEqualTo(0.9f),
+                    "Hand/forearm inside the head envelope."
+                );
+                Assert.That(
+                    body.MinimumTorsoDistance,
+                    Is.GreaterThanOrEqualTo(0.9f),
+                    "Hand/forearm inside the torso envelope."
+                );
+            }
         }
 
         [UnityTest]
@@ -309,10 +346,16 @@ namespace A305.Player.Tests
         {
             for (int frame = 0; frame < count; frame++)
             {
+                bool captureFrame = captureFolder != null && frame % 3 == 0;
+                observer.Observe = () =>
+                {
+                    contacts?.Record(phase, player.transform.position.y);
+                    body.Record(phase);
+                    if (captureFrame)
+                        Capture(phase);
+                };
                 yield return null;
-                contacts?.Record(phase, player.transform.position.y);
-                if (captureFolder != null && frame % 3 == 0)
-                    Capture(phase);
+                observer.Observe = null;
             }
         }
 
