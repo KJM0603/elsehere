@@ -20,7 +20,8 @@
 | 플레이어 프리팹 | `Assets/Prefabs/Player/LittleMung/LittleMungPlayer.prefab` |
 | 모델·텍스처·머티리얼·대기 클립·Animator | `Assets/Art/Player/LittleMung/` |
 | 이동·카메라 수치 | `Assets/Data/Player/LittleMung/Movement.asset`, `Camera.asset` |
-| 외부 모션 | `Assets/ThirdParty/MixamoLocomotion/Walk.fbx`, `Run.fbx`, `Jump.fbx` |
+| 외부 원본 모션 | Assets/ThirdParty/MixamoLocomotion/ |
+| 공통 휴식 Avatar·변환 모션 | Assets/Art/Player/LittleMung/Motions/Reference.fbx 및 Walk/Run/Jump.fbx |
 | 생성 코드 | `Assets/Scripts/Editor/Player/LittleMungPlayerBuilder.cs`, `LittleMungAnimationBuilder.cs` |
 | 조작 통합 테스트 | `Assets/Tests/PlayMode/Player/LittleMungPlayerTests.cs` |
 
@@ -29,7 +30,7 @@
 - Humanoid가 정규화한 애니메이션 자세를 기준으로 +Z 정면과 발 높이를 맞춘다. 원본 FBX의 바인드 방향을 다시 회전시켜 이중 보정하지 않는다.
 - 모델과 기본 색 텍스처는 기존 재질 수정본의 별도 복사본이다. 셰이더는 URP Lit이며 색 텍스처를 Normal Map으로 사용하지 않는다.
 - 이동 설정 기본값은 걷기 0.8 m/s, 달리기 1.7 m/s, 점프 높이 0.45 m다. 짧은 다리의 현재 애니메이션 보폭에 맞춘 초기 조작값이며 최종 기획 수치가 아니다.
-- `Walk.anim`과 `Run.anim`은 원본 Mixamo 이동 클립의 복사본이다. 걷기의 왼발 비틀림·발목 굽힘과 달리기의 왼발 비틀림을 오른발의 반대 보행 주기 곡선으로 맞춘다. 보폭·무릎·상체 곡선은 유지한다. 이 모델용 보정이며 다른 캐릭터에 검증 없이 일반화하지 않는다.
+- Walk.anim과 Run.anim은 변환된 FBX에서 가져온 클립의 복사본이다. 발목을 포함한 근육 곡선을 그대로 유지한다. 걷기·달리기·점프는 실제 휴식 골격으로 만든 Reference Avatar를 공유하며, 본 이름·부모·길이가 맞지 않으면 재연결을 거부한다.
 - Idle은 Mixamo Jump 종료 자세를 바탕으로 호흡 변화를 추가했다. 외부 모션 사용 조건은 `Assets/ThirdParty/CREDITS.md`를 따른다.
 - 다른 씬에 넣을 때 `PlayerMover.cameraTransform`과 `PlayerCameraRig.followTarget`을 연결해야 한다. 전용 Builder에서는 `PlayerSandboxBuilder.ConnectPlayerAndCamera`를 재사용한다.
 
@@ -40,3 +41,25 @@
 시각적으로는 정면·측면에서 발 접지와 보폭, 급회전 때 미끄러짐, 무릎·어깨 변형, 소매·반바지 관통을 확인한다. 단위 테스트 통과는 모든 메시 관통이 없다는 뜻이 아니다. 발 IK나 지형별 발바닥 정렬은 없으므로 경사·계단에서 완전한 발 접지를 보장하지 않는다. 현재 자동 리깅 모델의 세부 얼굴·옷 가중치를 새로 조형하지 않는다.
 
 PlayMode 테스트에서 `LittleMungPlayerTests`를 실행한다. 배치 실행에서는 `-runTests -testPlatform PlayMode -testFilter LittleMungPlayerTests`를 사용하고 `-quit`은 함께 쓰지 않는다. 실제 게임 카메라·정면·측면 캡처는 `CharacterRespondsToWalkRunJumpAndReturnsToIdle` 테스트만 선택하여 `-playerCaptureOutput <저장 폴더>`를 추가한다. 캡처 실행에는 `-nographics`를 쓰지 않는다.
+
+## 모션 기준 Avatar 재구성
+
+원본 FBX와 별도로 Blender에서 휴식 골격 Reference.fbx와 동일 좌표계의 Walk/Run/Jump.fbx를 내보낸다. 움직이는 프레임을 새 T-Pose로 간주하거나, 임의의 발목 곡선으로 보행을 보정하지 않는다. 변환 FBX와 메타 파일은 저장소에 포함되어 있으므로 일상적인 플레이 검수에 Blender 실행은 필요하지 않다.
+
+다시 내보내야 할 때 저장소 루트에서 실행한다.
+
+    & "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python-exit-code 1 --python frontend/ArtSources/Player/LittleMung/export_motions.py -- --source frontend/UnityClient/Assets/ThirdParty/MixamoLocomotion --output frontend/UnityClient/Assets/Art/Player/LittleMung/Motions --replace-generated
+
+Unity에서 Tools → A305 → Player → Reimport Little Mung Motions를 실행하면 생성된 이동 클립과 기존 Controller의 이동·점프 상태 연결을 갱신한다. 전용 Walk/Run/Idle 클립은 재생성하므로 수동 편집할 모션은 별도 이름으로 복사해야 한다. 원본 ThirdParty 모션과 플레이어 입력 코드는 변경하지 않는다.
+
+회귀 검사는 수평 발 방향, 실제 모션 평가 여부, 기준 골격의 좌우 무릎 대칭, 공통 Avatar 연결, 발목 대체 곡선이 없는지도 확인한다.
+
+## Blender 발 골격 편집본
+
+frontend/ArtSources/Player/LittleMung/LittleMung_Player_Ankle_Adjusted.blend는 별도 골격 편집 후보이며, Unity 검수 씬의 모델에는 아직 적용하지 않았다. 본 추가·위치 편집을 직접 확인하고 리깅을 검수하기 위한 파일이다.
+
+- 발 구조는 발목 → 앞꿈치 관절 → 발가락 → 끝점 순서다. 본 선이 발바닥 표면을 나타내는 것은 아니다.
+- 왼발의 최종 끝점은 사용자 지정 위치를 유지한다. 앞꿈치 관절은 발목보다 앞에 두고 오른발을 몸 중심면 기준으로 맞춘다.
+- Edit Mode는 기본 골격, Pose Mode는 동작 자세를 편집한다. G로 이동, E로 연결 본을 추가한다.
+- 본을 추가하면 해당 메시의 가중치도 연결해야 한다. 기존 본 이름·부모 구조를 바꾸면 Unity Avatar 매핑과 모션 재검사가 필요하다.
+- Blender 편집본과 함께 저장된 FBX는 후보 교환 파일이다. 수정본을 자동으로 Unity 원본에 덮어쓰는 기능은 설정하지 않는다.
