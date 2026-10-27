@@ -6,3 +6,5 @@
 - Source Mixamo usage conditions are in frontend/UnityClient/Assets/ThirdParty/CREDITS.md.
 
 Open the blend file in Edit Mode to change the rest skeleton. Bone Collections separate body, arms, fingers and end bones. Changing bone names, hierarchy, or adding bones requires rechecking skin weights and Unity Humanoid mapping.
+
+- export_player.py exports the edited blend into a separate Unity FBX with FBX_SCALE_ALL. Run Blender in background with --python export_player.py -- --source <blend> --output <new fbx>. Existing outputs are rejected. The Unity AdjustedRig model and its dedicated sandbox use this export; the earlier exchange FBX remains unchanged.

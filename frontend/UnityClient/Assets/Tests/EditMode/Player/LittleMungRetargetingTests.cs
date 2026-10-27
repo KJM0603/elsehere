@@ -103,14 +103,11 @@ namespace A305.Player.Tests
                 );
         }
 
-        [Test]
-        public void WalkKeepsShoeHeadingAlignedWithBody()
+        [TestCase("Assets/Art/Player/LittleMung/LittleMung.fbx")]
+        [TestCase("Assets/Art/Player/LittleMung/AdjustedRig/LittleMungAdjusted.fbx")]
+        public void WalkKeepsShoeHeadingAlignedWithBody(string modelPath)
         {
-            var model = Object.Instantiate(
-                AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Art/Player/LittleMung/LittleMung.fbx"
-                )
-            );
+            var model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
             var graph = PlayableGraph.Create("Foot heading regression");
             try
             {

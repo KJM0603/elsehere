@@ -14,8 +14,22 @@ using Object = UnityEngine.Object;
 
 namespace A305.Player.Tests
 {
+    [TestFixture(false)]
+    [TestFixture(true)]
     public sealed class LittleMungPlayerTests
     {
+        private readonly bool adjusted;
+        private FootContactCapture contacts;
+        private string ModelPath =>
+            adjusted
+                ? "Assets/Art/Player/LittleMung/AdjustedRig/LittleMungAdjusted.fbx"
+                : "Assets/Art/Player/LittleMung/LittleMung.fbx";
+
+        public LittleMungPlayerTests(bool adjusted)
+        {
+            this.adjusted = adjusted;
+        }
+
         private PlayerMover player;
         private PlayerCameraRig rig;
         private Animator animator;
@@ -35,13 +49,17 @@ namespace A305.Player.Tests
             previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             Assert.That(
                 AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Prefabs/Player/LittleMung/LittleMungPlayer.prefab"
+                    adjusted
+                        ? "Assets/Prefabs/Player/LittleMung/LittleMungAdjustedPlayer.prefab"
+                        : "Assets/Prefabs/Player/LittleMung/LittleMungPlayer.prefab"
                 ),
                 Is.Not.Null,
                 "The dedicated playable character prefab must exist."
             );
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/Scenes/Sandbox/LittleMungPlayerSandbox.unity",
+                adjusted
+                    ? "Assets/Scenes/Sandbox/LittleMungAdjustedPlayerSandbox.unity"
+                    : "Assets/Scenes/Sandbox/LittleMungPlayerSandbox.unity",
                 new LoadSceneParameters(LoadSceneMode.Single)
             );
             player = Object.FindFirstObjectByType<PlayerMover>();
@@ -58,7 +76,12 @@ namespace A305.Player.Tests
             keyboard = InputSystem.AddDevice<Keyboard>();
             string[] args = Environment.GetCommandLineArgs();
             int outputIndex = Array.IndexOf(args, "-playerCaptureOutput");
-            captureFolder = outputIndex >= 0 ? args[outputIndex + 1] : null;
+            captureFolder =
+                outputIndex >= 0
+                    ? Path.Combine(args[outputIndex + 1], adjusted ? "after" : "before")
+                    : null;
+            if (captureFolder != null)
+                contacts = new FootContactCapture(animator, ModelPath, captureFolder);
             captureIndex = 0;
             yield return Frames(30, "Settle");
         }
@@ -66,6 +89,8 @@ namespace A305.Player.Tests
         [TearDown]
         public void TearDown()
         {
+            contacts?.Dispose();
+            contacts = null;
             if (keyboard != null)
                 InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
@@ -83,7 +108,7 @@ namespace A305.Player.Tests
                 .GetBoneTransform(HumanBodyBones.LeftUpperLeg)
                 .localRotation;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
-            yield return Frames(39, "Walk");
+            yield return Frames(captureFolder == null ? 39 : 120, "Walk");
             float walkDistance = player.transform.position.z - start.z;
             Assert.That(walkDistance, Is.GreaterThan(0.3f));
             Assert.That(animator.GetFloat("Speed"), Is.GreaterThan(0.1f));
@@ -107,7 +132,7 @@ namespace A305.Player.Tests
             );
             start = player.transform.position;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.LeftShift));
-            yield return Frames(39, "Run");
+            yield return Frames(captureFolder == null ? 39 : 120, "Run");
             Assert.That(player.transform.position.z - start.z, Is.GreaterThan(walkDistance * 1.3f));
             float groundHeight = player.transform.position.y;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
@@ -165,9 +190,7 @@ namespace A305.Player.Tests
         public IEnumerator WalkKeepsBothShoeSidesFromRollingOntoTheirEdges()
         {
             var reference = Object.Instantiate(
-                AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Art/Player/LittleMung/LittleMung.fbx"
-                )
+                AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath)
             );
             var referenceAnimator = reference.GetComponent<Animator>();
             Vector3 referenceRight = (
@@ -235,9 +258,7 @@ namespace A305.Player.Tests
         public IEnumerator RunKeepsBothShoeSidesFromRollingOntoTheirEdges()
         {
             var reference = Object.Instantiate(
-                AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Art/Player/LittleMung/LittleMung.fbx"
-                )
+                AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath)
             );
             var referenceAnimator = reference.GetComponent<Animator>();
             Vector3 referenceRight = (
@@ -289,6 +310,7 @@ namespace A305.Player.Tests
             for (int frame = 0; frame < count; frame++)
             {
                 yield return null;
+                contacts?.Record(phase, player.transform.position.y);
                 if (captureFolder != null && frame % 3 == 0)
                     Capture(phase);
             }
@@ -301,6 +323,7 @@ namespace A305.Player.Tests
             var camera = rig.GetComponent<Camera>();
             Vector3 oldPosition = camera.transform.position;
             Quaternion oldRotation = camera.transform.rotation;
+            float oldFieldOfView = camera.fieldOfView;
             var target = RenderTexture.GetTemporary(640, 480, 24);
             RenderTexture previousTarget = camera.targetTexture;
             RenderTexture previousActive = RenderTexture.active;
@@ -309,6 +332,7 @@ namespace A305.Player.Tests
                 for (int view = 0; view < 3; view++)
                 {
                     Vector3 center = player.transform.position + Vector3.up * 0.75f;
+                    camera.fieldOfView = view == 0 ? oldFieldOfView : 35f;
                     if (view == 0)
                         rig.SnapBehindTarget();
                     else
@@ -338,6 +362,7 @@ namespace A305.Player.Tests
                 RenderTexture.active = previousActive;
                 RenderTexture.ReleaseTemporary(target);
                 camera.transform.SetPositionAndRotation(oldPosition, oldRotation);
+                camera.fieldOfView = oldFieldOfView;
             }
         }
     }

@@ -56,10 +56,25 @@ Unity에서 Tools → A305 → Player → Reimport Little Mung Motions를 실행
 
 ## Blender 발 골격 편집본
 
-frontend/ArtSources/Player/LittleMung/LittleMung_Player_Ankle_Adjusted.blend는 별도 골격 편집 후보이며, Unity 검수 씬의 모델에는 아직 적용하지 않았다. 본 추가·위치 편집을 직접 확인하고 리깅을 검수하기 위한 파일이다.
+frontend/ArtSources/Player/LittleMung/LittleMung_Player_Ankle_Adjusted.blend는 원본을 보존한 골격 편집본이다. 이 골격은 별도의 Unity 플레이어 검수 씬에 연결한다. 기존 LittleMungPlayerSandbox와 기존 FBX는 비교 기준으로 보존한다.
 
 - 발 구조는 발목 → 앞꿈치 관절 → 발가락 → 끝점 순서다. 본 선이 발바닥 표면을 나타내는 것은 아니다.
 - 왼발의 최종 끝점은 사용자 지정 위치를 유지한다. 앞꿈치 관절은 발목보다 앞에 두고 오른발을 몸 중심면 기준으로 맞춘다.
 - Edit Mode는 기본 골격, Pose Mode는 동작 자세를 편집한다. G로 이동, E로 연결 본을 추가한다.
 - 본을 추가하면 해당 메시의 가중치도 연결해야 한다. 기존 본 이름·부모 구조를 바꾸면 Unity Avatar 매핑과 모션 재검사가 필요하다.
 - Blender 편집본과 함께 저장된 FBX는 후보 교환 파일이다. 수정본을 자동으로 Unity 원본에 덮어쓰는 기능은 설정하지 않는다.
+
+## 수정 발 골격 검수 씬
+
+- 씬: Assets/Scenes/Sandbox/LittleMungAdjustedPlayerSandbox.unity
+- 프리팹: Assets/Prefabs/Player/LittleMung/LittleMungAdjustedPlayer.prefab
+- 모델: Assets/Art/Player/LittleMung/AdjustedRig/LittleMungAdjusted.fbx
+- 메뉴: Tools → A305 → Player → Build Adjusted Foot Rig Sandbox
+
+기존과 동일한 WASD·Shift·Space 입력 및 Locomotion.controller를 사용한다. 발목 곡선 대체나 Foot IK는 추가하지 않는다. Builder는 기존 검수 에셋에서 별도 사본을 만들고 수정 모델·Animator·카메라 참조를 연결한다. 이미 만들어진 수정 프리팹과 씬은 다시 만들지 않는다.
+
+Blender에서 새 사본을 내보낼 때 frontend/ArtSources/Player/LittleMung/export_player.py에 --source <blend 파일> --output <새 FBX 경로>를 전달한다. 기존 출력 파일은 덮어쓰지 않는다. 이 스크립트는 FBX_SCALE_ALL로 단위 변환을 FBX에 저장하며, Blender 원본에 저장하지 않는다. 예전 교환용 LittleMung_Player_Ankle_Adjusted.fbx 대신 이 절차의 Unity용 FBX를 사용한다.
+
+수정 모델의 Avatar는 기존 본 대응 이름을 재사용하되, 관절 위치·회전·스케일은 수정 FBX의 휴식 골격에서 다시 읽는다. 기존 Avatar의 관절 위치를 복사하면 단위 변경 전 좌표가 남아 애니메이션 중 메시가 축소되거나 이동할 수 있다.
+
+LittleMungPlayerTests는 기존/수정 씬을 같은 허용값으로 검사한다. 명시적인 -playerCaptureOutput 옵션을 주면 before/after 폴더에 실제 플레이 이미지와 foot-contact.csv를 기록한다. CSV의 발 높이는 발·발가락 가중치 합이 0.5 이상인 메시 정점의 최저 높이이며, 평지 y=0 기준이다. 공중 동작의 발 높이와 달리기의 비행 구간은 접지 실패로 간주하지 않는다. 본의 위쪽 방향 값만으로 메시 뒤집힘을 판정하지 않고 렌더와 함께 검수한다.
