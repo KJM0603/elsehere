@@ -107,7 +107,11 @@ LittleMungPlayerTests는 기존/수정 씬을 같은 허용값으로 검사한�
 
 명시적인 `-playerCaptureOutput <폴더>` 실행은 `original`(초기 골격), `before`(수정 발 골격), `after`(접지·팔 보정) 폴더를 만든다. 같은 동작의 정면·측면 이미지와 `foot-contact.csv`로 비교한다. 캡처는 테스트용 카메라 렌더이며 사용자 화면을 조작하지 않는다.
 
-## 계단·경사로 접지 검수 씬
+## 계단·경사로 접지 실험 씬 — 미채택
+
+이 씬은 플레이어 기본 사본으로 사용하지 않는다. 접지 중 정점 고정 검사는 통과하지만, 골반 높이의 불연속으로 몸이 떨리고 다음 계단의 디딤 위치를 계획하지 못한다. 비교·후속 개발 기준은 기존 LittleMungPosePlayerSandbox를 사용한다. 기존 Pose 사본도 계단 전용 보행은 구현하지 않았다.
+
+현재 검사에는 몸 높이/속도의 연속성, 발을 들기 전 단차 예측, 계단 수직면 회피, 디딤면 내부 착지, 착지 후 체중 이동이 빠져 있다. 접지 수치 통과를 계단 보행 품질 합격으로 사용하지 않는다. 향후 수정은 다음 디딤면 탐색 → 발을 드는 궤적 → 착지/지지 전환 → 몸 높이 연속성 순서로 별도 검증해야 한다. 기존 PlayerMover의 CharacterController stepOffset은 장애물을 통과시키는 충돌 이동 설정이며 계단 보행 애니메이션이 아니다.
 
 - 씬: `Assets/Scenes/Sandbox/LittleMungTerrainPlayerSandbox.unity`
 - 프리팹: `Assets/Prefabs/Player/LittleMung/LittleMungTerrainPlayer.prefab`
