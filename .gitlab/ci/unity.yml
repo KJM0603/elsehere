@@ -54,6 +54,8 @@ unity:editor-tests:
   needs: ["ci:yaml", "unity:format"]
   allow_failure: false
   script:
+    # Temporary failure probe: this branch must never be merged.
+    - powershell.exe -NoProfile -NonInteractive -Command "Write-Error 'Expected MR merge-gate verification failure'; exit 1"
     - powershell.exe -NoProfile -NonInteractive -File ./infra/scripts/run-unity-ci.ps1 -Action test
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_MERGE_REQUEST_PROJECT_ID'
