@@ -13,7 +13,6 @@ namespace A305.World.Tests
 
             Assert.That(face.HourHandDegrees, Is.EqualTo(240).Within(0.001));
             Assert.That(face.MinuteHandDegrees, Is.EqualTo(0).Within(0.001));
-            Assert.That(face.IsAfternoon, Is.False);
         }
 
         [Test]
@@ -25,27 +24,19 @@ namespace A305.World.Tests
 
             Assert.That(face.HourHandDegrees, Is.EqualTo(105).Within(0.001));
             Assert.That(face.MinuteHandDegrees, Is.EqualTo(180).Within(0.001));
-            Assert.That(face.IsAfternoon, Is.True);
         }
 
         [Test]
-        public void Show_AroundNoonAndMidnight_SwitchesMorningAndAfternoon()
+        public void Show_NoonAndNextMidnight_PointsHourHandAtTwelve()
         {
             var face = new GameClockFace();
 
-            face.Show(12 * 60 - 0.5);
-            bool beforeNoon = face.IsAfternoon;
             face.Show(12 * 60);
-            bool atNoon = face.IsAfternoon;
             float noonHour = face.HourHandDegrees;
             face.Show(24 * 60);
-            bool nextMidnight = face.IsAfternoon;
             float midnightHour = face.HourHandDegrees;
 
-            Assert.That(beforeNoon, Is.False);
-            Assert.That(atNoon, Is.True);
             Assert.That(noonHour, Is.EqualTo(0).Within(0.001));
-            Assert.That(nextMidnight, Is.False);
             Assert.That(midnightHour, Is.EqualTo(0).Within(0.001));
         }
 
@@ -64,7 +55,6 @@ namespace A305.World.Tests
 
             Assert.That(halfTurn, Is.EqualTo(startHour + 180 - 360).Within(0.001));
             Assert.That(fullTurn, Is.EqualTo(startHour).Within(0.001));
-            Assert.That(face.IsAfternoon, Is.True);
         }
 
         [Test]
@@ -105,7 +95,6 @@ namespace A305.World.Tests
 
             Assert.That(face.ShownMinutes, Is.EqualTo(2 * 24 * 60 + 14 * 60));
             Assert.That(face.HourHandDegrees, Is.EqualTo(60).Within(0.001));
-            Assert.That(face.IsAfternoon, Is.True);
         }
     }
 }

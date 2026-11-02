@@ -49,7 +49,7 @@ namespace A305.World.Tests
         }
 
         [Test]
-        public void Draw_HalfPastThreeInTheAfternoon_TurnsHandsAndWritesAfternoon()
+        public void Draw_HalfPastThreeInTheAfternoon_TurnsHandsWithoutAnyText()
         {
             var clock = hud.GetComponentInChildren<GameClockFaceView>(true);
             Transform dial = clock.transform.Find("Face/Dial");
@@ -64,7 +64,11 @@ namespace A305.World.Tests
                 Mathf.DeltaAngle(dial.Find("MinuteHand").localEulerAngles.z, 180),
                 Is.EqualTo(0).Within(0.01)
             );
-            Assert.That(dial.Find("Period").GetComponent<TMP_Text>().text, Is.EqualTo("오후"));
+            Assert.That(
+                clock.GetComponentsInChildren<TMP_Text>(true),
+                Is.Empty,
+                "시계에는 오전·오후 같은 글자 없이 눈금과 바늘만 둡니다."
+            );
         }
     }
 }

@@ -25,8 +25,6 @@ namespace A305.World
 
         public float MinuteHandDegrees => Degrees(ShownMinutes, MinutesPerHour);
 
-        public bool IsAfternoon => ShownMinutes % (2 * MinutesPerHalfDay) >= MinutesPerHalfDay;
-
         /// <summary>게임 시각을 보인다. 조금 뒤로 간 값이면 따라잡을 때까지 지금 바늘을 그대로 둔다.</summary>
         public void Show(double gameMinutes)
         {

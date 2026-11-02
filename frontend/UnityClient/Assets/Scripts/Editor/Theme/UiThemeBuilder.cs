@@ -429,7 +429,7 @@ namespace A305.EditorTools.Theme
 
         /// <summary>
         /// 메뉴(≡) 버튼 왼쪽의 아날로그 시계. 버튼과 같은 크기·바탕을 시계판으로 쓰고, 그 위에 눈금 12개(3시간마다 긴 눈금)와
-        /// 시침·분침·가운데 축, 판 위쪽에 오전·오후 글자를 둔다. 바늘은 기준점이 판 가운데에 오고 12시를 가리키며, 실행 중
+        /// 시침·분침·가운데 축만 둔다(글자 없음). 바늘은 기준점이 판 가운데에 오고 12시를 가리키며, 실행 중
         /// <see cref="A305.World.GameClockFaceView"/>가 게임 시각대로 돌린다. 누르는 기능은 없지만 뒤의 사물이 눌리지 않게 바탕이 클릭을 받는다.
         /// </summary>
         private static void StyleGameClock(Transform bar)
@@ -472,32 +472,15 @@ namespace A305.EditorTools.Theme
                 BuilderTools.GetOrAddComponent<Image>(tick.gameObject).raycastTarget = false;
             }
 
-            TMP_Text period = UiBuilderTools.FindOrCreateText(
-                dial,
-                "Period",
-                UiBuilderTools.BoldFont(),
-                14,
-                Color.black,
-                "오전"
-            );
-            var periodRect = (RectTransform)period.transform;
-            Place(periodRect, new Vector2(0.5f, 0.5f), new Vector2(0, 11), new Vector2(36, 17));
-            period.fontSize = 14;
-            period.alignment = TextAlignmentOptions.Center;
-            period.enableAutoSizing = false;
-            period.textWrappingMode = TextWrappingModes.NoWrap;
-            period.raycastTarget = false;
-
             RectTransform hourHand = ClockHand(dial, "HourHand", new Vector2(4, 16));
             RectTransform minuteHand = ClockHand(dial, "MinuteHand", new Vector2(3, 23));
             RectTransform pin = FindOrCreateRect(dial, "Pin");
             Place(pin, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
             BuilderTools.GetOrAddComponent<Image>(pin.gameObject).raycastTarget = false;
-            // 바늘이 오전·오후 글자 위에, 가운데 축이 바늘 위에 그려지게 순서를 맞춘다.
+            // 눈금 위에 시침·분침을, 바늘 위에 가운데 축을 그리게 순서를 맞춘다.
             ticks.SetAsFirstSibling();
-            period.transform.SetSiblingIndex(1);
-            hourHand.SetSiblingIndex(2);
-            minuteHand.SetSiblingIndex(3);
+            hourHand.SetSiblingIndex(1);
+            minuteHand.SetSiblingIndex(2);
             pin.SetAsLastSibling();
 
             var view = BuilderTools.GetOrAddComponent<A305.World.GameClockFaceView>(
@@ -505,7 +488,6 @@ namespace A305.EditorTools.Theme
             );
             BuilderTools.SetReference(view, "hourHand", hourHand);
             BuilderTools.SetReference(view, "minuteHand", minuteHand);
-            BuilderTools.SetReference(view, "periodText", period);
             BuilderTools.RequireReferences(view);
             Role(clock, UiThemeRole.Clock);
         }

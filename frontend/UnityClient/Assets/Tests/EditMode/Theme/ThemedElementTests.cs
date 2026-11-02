@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -99,7 +98,6 @@ namespace A305.Theme.Tests
             Image hourHand = AddChild(dial, "HourHand").gameObject.AddComponent<Image>();
             Image minuteHand = AddChild(dial, "MinuteHand").gameObject.AddComponent<Image>();
             Image pin = AddChild(dial, "Pin").gameObject.AddComponent<Image>();
-            TMP_Text period = AddChild(dial, "Period").gameObject.AddComponent<TextMeshProUGUI>();
 
             element.ApplyCurrent();
 
@@ -110,7 +108,6 @@ namespace A305.Theme.Tests
             Assert.That(hourHand.color, Is.EqualTo(jelly.Ink));
             Assert.That(minuteHand.color, Is.EqualTo(jelly.Ink));
             Assert.That(pin.color, Is.EqualTo(jelly.ToneColor(UiTone.Primary)));
-            Assert.That(period.color, Is.EqualTo(jelly.MutedInk));
 
             UiThemeSelection.Shared.Select(UiThemeId.Sticker);
             element.ApplyCurrent();
@@ -118,7 +115,6 @@ namespace A305.Theme.Tests
             UiThemeDefinition sticker = catalog.Get(UiThemeId.Sticker);
             Assert.That(face.sprite, Is.EqualTo(sticker.ButtonSprite));
             Assert.That(hourHand.color, Is.EqualTo(sticker.Ink));
-            Assert.That(period.font, Is.EqualTo(sticker.TitleFont));
         }
 
         private static Transform AddChild(Transform parent, string name)

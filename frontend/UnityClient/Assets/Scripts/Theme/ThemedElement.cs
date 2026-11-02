@@ -177,7 +177,6 @@ namespace A305.Theme
                         theme.BadgeSprite,
                         theme.ToneColor(UiTone.Primary)
                     );
-                    Write(Child<TMP_Text>(dial, "Period"), theme.TitleFont, theme.MutedInk);
                     break;
                 case UiThemeRole.Title:
                     Write(GetComponent<TMP_Text>(), theme.TitleFont, theme.Ink);
