@@ -292,6 +292,24 @@ namespace A305.EditorTools.Theme
             BuilderTools.SetReference(picker, "openButton", themeButton.GetComponent<Button>());
         }
 
+        /// <summary>
+        /// HUD 메뉴(≡) 버튼 왼쪽에 아날로그 시계만 붙이거나 다시 맞춘다. <see cref="ApplyHudMenu"/>도 시계를 맞추지만 메뉴·내 정보 창까지
+        /// 다시 칠하므로, 이미 손본 HUD에는 이 메뉴를 쓴다.
+        /// </summary>
+        [MenuItem("Tools/A305/UI/Apply HUD Clock")]
+        public static void ApplyHudClock()
+        {
+            BuilderTools.ThrowIfPlaying();
+            catalog = AssetDatabase.LoadAssetAtPath<UiThemeCatalog>(CatalogPath);
+            if (catalog == null)
+                throw new InvalidOperationException(
+                    "테마 데이터가 없습니다. Tools → A305 → UI → Build Themes를 먼저 실행하세요."
+                );
+            Style(HudPath, root => StyleGameClock(root.Find("Panel/MenuBar")));
+            AssetDatabase.SaveAssets();
+            Debug.Log("HUD 메뉴(≡) 버튼 왼쪽에 아날로그 시계를 맞췄습니다.");
+        }
+
         [MenuItem("Tools/A305/UI/Apply HUD Menu")]
         public static void ApplyHudMenu()
         {
@@ -351,6 +369,7 @@ namespace A305.EditorTools.Theme
             );
             StyleMenuButton(root, "Panel/MenuBar/MenuButton", UiTone.Neutral);
             StyleMenuButton(root, "Panel/MenuBar/OpenMenuButton", UiTone.Primary);
+            StyleGameClock(root.Find("Panel/MenuBar"));
 
             Transform menu = root.Find(HudMenuPath);
             if (menu != null)
@@ -406,6 +425,102 @@ namespace A305.EditorTools.Theme
                 return;
             var size = button.GetComponent<LayoutElement>();
             size.minWidth = size.preferredWidth = size.preferredHeight = MenuButtonSize;
+        }
+
+        /// <summary>
+        /// 메뉴(≡) 버튼 왼쪽의 아날로그 시계. 버튼과 같은 크기·바탕을 시계판으로 쓰고, 그 위에 눈금 12개(3시간마다 긴 눈금)와
+        /// 시침·분침·가운데 축, 판 위쪽에 오전·오후 글자를 둔다. 바늘은 기준점이 판 가운데에 오고 12시를 가리키며, 실행 중
+        /// <see cref="A305.World.GameClockFaceView"/>가 게임 시각대로 돌린다. 누르는 기능은 없지만 뒤의 사물이 눌리지 않게 바탕이 클릭을 받는다.
+        /// </summary>
+        private static void StyleGameClock(Transform bar)
+        {
+            if (bar == null)
+            {
+                Debug.LogWarning("시계를 둘 HUD 메뉴 줄이 없습니다.");
+                return;
+            }
+            RectTransform clock = FindOrCreateRect(bar, "GameClock");
+            clock.SetAsFirstSibling();
+            var size = BuilderTools.GetOrAddComponent<LayoutElement>(clock.gameObject);
+            size.minWidth = size.preferredWidth = size.preferredHeight = MenuButtonSize;
+
+            RectTransform face = FindOrCreateRect(clock, "Face");
+            Stretch(face);
+            BuilderTools.GetOrAddComponent<Image>(face.gameObject).raycastTarget = true;
+            RectTransform outline = FindOrCreateRect(face, "Outline");
+            Stretch(outline);
+            BuilderTools.GetOrAddComponent<Image>(outline.gameObject).raycastTarget = false;
+            RectTransform dial = FindOrCreateRect(face, "Dial");
+            Place(dial, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56, 56));
+
+            RectTransform ticks = FindOrCreateRect(dial, "Ticks");
+            Stretch(ticks);
+            for (int hour = 0; hour < 12; hour++)
+            {
+                bool quarter = hour % 3 == 0;
+                Vector2 tickSize = quarter ? new Vector2(3, 7) : new Vector2(2, 4);
+                float radius = 28 - 1 - tickSize.y / 2;
+                float angle = hour * 30 * Mathf.Deg2Rad;
+                RectTransform tick = FindOrCreateRect(ticks, "Tick" + hour);
+                Place(
+                    tick,
+                    new Vector2(0.5f, 0.5f),
+                    new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * radius,
+                    tickSize
+                );
+                tick.localEulerAngles = new Vector3(0, 0, -hour * 30);
+                BuilderTools.GetOrAddComponent<Image>(tick.gameObject).raycastTarget = false;
+            }
+
+            TMP_Text period = UiBuilderTools.FindOrCreateText(
+                dial,
+                "Period",
+                UiBuilderTools.BoldFont(),
+                14,
+                Color.black,
+                "오전"
+            );
+            var periodRect = (RectTransform)period.transform;
+            Place(periodRect, new Vector2(0.5f, 0.5f), new Vector2(0, 11), new Vector2(36, 17));
+            period.fontSize = 14;
+            period.alignment = TextAlignmentOptions.Center;
+            period.enableAutoSizing = false;
+            period.textWrappingMode = TextWrappingModes.NoWrap;
+            period.raycastTarget = false;
+
+            RectTransform hourHand = ClockHand(dial, "HourHand", new Vector2(4, 16));
+            RectTransform minuteHand = ClockHand(dial, "MinuteHand", new Vector2(3, 23));
+            RectTransform pin = FindOrCreateRect(dial, "Pin");
+            Place(pin, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
+            BuilderTools.GetOrAddComponent<Image>(pin.gameObject).raycastTarget = false;
+            // 바늘이 오전·오후 글자 위에, 가운데 축이 바늘 위에 그려지게 순서를 맞춘다.
+            ticks.SetAsFirstSibling();
+            period.transform.SetSiblingIndex(1);
+            hourHand.SetSiblingIndex(2);
+            minuteHand.SetSiblingIndex(3);
+            pin.SetAsLastSibling();
+
+            var view = BuilderTools.GetOrAddComponent<A305.World.GameClockFaceView>(
+                clock.gameObject
+            );
+            BuilderTools.SetReference(view, "hourHand", hourHand);
+            BuilderTools.SetReference(view, "minuteHand", minuteHand);
+            BuilderTools.SetReference(view, "periodText", period);
+            BuilderTools.RequireReferences(view);
+            Role(clock, UiThemeRole.Clock);
+        }
+
+        // 기준점을 판 가운데에 두고 위로 뻗는 바늘. 뒤쪽으로 조금 삐져나오게 기준점을 바닥보다 약간 위에 둔다.
+        private static RectTransform ClockHand(RectTransform dial, string name, Vector2 size)
+        {
+            RectTransform hand = FindOrCreateRect(dial, name);
+            hand.anchorMin = hand.anchorMax = new Vector2(0.5f, 0.5f);
+            hand.pivot = new Vector2(0.5f, 3f / size.y);
+            hand.anchoredPosition = Vector2.zero;
+            hand.sizeDelta = size;
+            hand.localEulerAngles = Vector3.zero;
+            BuilderTools.GetOrAddComponent<Image>(hand.gameObject).raycastTarget = false;
+            return hand;
         }
 
         /// <summary>

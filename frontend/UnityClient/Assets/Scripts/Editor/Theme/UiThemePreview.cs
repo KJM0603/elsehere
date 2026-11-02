@@ -232,10 +232,12 @@ namespace A305.EditorTools.Theme
             UiThemeSelection.Shared.Select(UiThemeId.Jelly);
         }
 
-        // 실행 중 HudMenuView가 하는 것처럼 메뉴를 펼치거나 접어 둔다. 단어장 배지가 보이도록 개수를 넣는다.
+        // 실행 중 HudMenuView가 하는 것처럼 메뉴를 펼치거나 접어 둔다. 단어장 배지가 보이도록 개수를 넣고,
+        // 시계 바늘이 겹치지 않게 오후 3시 40분을 그린다.
         private static void ShowMenu(LearningHudView hud, bool isOpen)
         {
             hud.SetVocabularyCount(3);
+            hud.GetComponentInChildren<A305.World.GameClockFaceView>(true).Draw(15 * 60 + 40);
             var menu = hud.GetComponent<HudMenuView>();
             Field<GameObject>(menu, "items").SetActive(isOpen);
             Field<Button>(menu, "menuButton").gameObject.SetActive(!isOpen);

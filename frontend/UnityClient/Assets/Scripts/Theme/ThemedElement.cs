@@ -155,6 +155,30 @@ namespace A305.Theme
                         itemIcon.color = theme.Ink;
                     Write(Child<TMP_Text>(transform, "Label"), theme.TitleFont, theme.Ink);
                     break;
+                case UiThemeRole.Clock:
+                    // 메뉴(≡) 버튼과 같은 바탕을 시계판으로 쓰고, 눈금·바늘은 글자색, 가운데 축은 강조색으로 칠한다.
+                    Transform clockFace = transform.Find("Face");
+                    Transform dial = clockFace != null ? clockFace.Find("Dial") : null;
+                    Paint(
+                        Child<Image>(transform, "Face"),
+                        theme.ButtonSprite,
+                        theme.ToneColor(UiTone.Neutral)
+                    );
+                    Overlay(Child<Image>(clockFace, "Outline"), theme.ButtonOutlineSprite);
+                    Transform ticks = dial != null ? dial.Find("Ticks") : null;
+                    if (ticks != null)
+                        foreach (Image tick in ticks.GetComponentsInChildren<Image>(true))
+                            tick.color = theme.Ink;
+                    foreach (string hand in new[] { "HourHand", "MinuteHand" })
+                        if (Child<Image>(dial, hand) != null)
+                            Child<Image>(dial, hand).color = theme.Ink;
+                    Paint(
+                        Child<Image>(dial, "Pin"),
+                        theme.BadgeSprite,
+                        theme.ToneColor(UiTone.Primary)
+                    );
+                    Write(Child<TMP_Text>(dial, "Period"), theme.TitleFont, theme.MutedInk);
+                    break;
                 case UiThemeRole.Title:
                     Write(GetComponent<TMP_Text>(), theme.TitleFont, theme.Ink);
                     GetComponent<TMP_Text>().fontStyle |= FontStyles.Bold;

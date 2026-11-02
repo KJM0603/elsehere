@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -84,6 +85,47 @@ namespace A305.Theme.Tests
                 Is.Not.EqualTo(jelly),
                 "테마를 바꾸면 배경색도 바뀌어야 합니다."
             );
+        }
+
+        [Test]
+        public void Clock_PaintsTheMenuButtonFaceWithInkHandsAndFollowsThemeChanges()
+        {
+            // HUD 메뉴(≡) 버튼 옆 아날로그 시계. 버튼과 같은 바탕에 눈금·바늘은 글자색, 가운데 축은 강조색이다.
+            ThemedElement element = Create(UiThemeRole.Clock, out _);
+            Transform dial = AddChild(AddChild(target.transform, "Face"), "Dial");
+            Image face = target.transform.Find("Face").gameObject.AddComponent<Image>();
+            Image tick = AddChild(AddChild(dial, "Ticks"), "Tick0")
+                .gameObject.AddComponent<Image>();
+            Image hourHand = AddChild(dial, "HourHand").gameObject.AddComponent<Image>();
+            Image minuteHand = AddChild(dial, "MinuteHand").gameObject.AddComponent<Image>();
+            Image pin = AddChild(dial, "Pin").gameObject.AddComponent<Image>();
+            TMP_Text period = AddChild(dial, "Period").gameObject.AddComponent<TextMeshProUGUI>();
+
+            element.ApplyCurrent();
+
+            UiThemeDefinition jelly = catalog.Get(UiThemeId.Jelly);
+            Assert.That(face.sprite, Is.EqualTo(jelly.ButtonSprite));
+            Assert.That(face.color, Is.EqualTo(jelly.ToneColor(UiTone.Neutral)));
+            Assert.That(tick.color, Is.EqualTo(jelly.Ink));
+            Assert.That(hourHand.color, Is.EqualTo(jelly.Ink));
+            Assert.That(minuteHand.color, Is.EqualTo(jelly.Ink));
+            Assert.That(pin.color, Is.EqualTo(jelly.ToneColor(UiTone.Primary)));
+            Assert.That(period.color, Is.EqualTo(jelly.MutedInk));
+
+            UiThemeSelection.Shared.Select(UiThemeId.Sticker);
+            element.ApplyCurrent();
+
+            UiThemeDefinition sticker = catalog.Get(UiThemeId.Sticker);
+            Assert.That(face.sprite, Is.EqualTo(sticker.ButtonSprite));
+            Assert.That(hourHand.color, Is.EqualTo(sticker.Ink));
+            Assert.That(period.font, Is.EqualTo(sticker.TitleFont));
+        }
+
+        private static Transform AddChild(Transform parent, string name)
+        {
+            var child = new GameObject(name, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            return child.transform;
         }
 
         private ThemedElement Create(UiThemeRole role, out Image image)
