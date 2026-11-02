@@ -26,6 +26,8 @@
 | `LastSceneRecorder`, `ILastSceneApi`, `LastSceneApi` | Unity 씬 이름을 서버 장소 코드(`HomeScene`→`HOME`, `TownScene`→`TOWN`, `CafeScene`→`CAFE`, `HotelScene`→`HOTEL`, `ShopScene`→`SHOP`)로 바꿔 `PUT /api/v1/me/last-scene`으로 저장합니다. 장소가 아닌 씬은 저장하지 않고, 실패해도 예외 없이 결과로 알립니다. 새 장소 씬을 추가하면 이 표와 서버 시드(`scenes`)에 함께 추가합니다. Unity 객체 없이 테스트합니다. |
 | `GameClock`, `IGameClockApi`, `GameClockApi`, `GameClockTime` | 사용자별 게임 시간(WORLD-06·07). 게임 시간은 서버가 사용자마다 플레이한 시간만큼 흐르게 합니다(실제 10분 = 게임 하루, 대화 중 멈춤). 처음 들어오면 바로, 그 뒤로 30초마다 `POST /api/v1/me/game-clock/beats`를 보내고 받은 게임 시각을 `GameClock.Shared.Current`에 두며 `Changed`로 알립니다. 응답을 기다리는 동안은 다시 보내지 않고, 실패하면 마지막 시각을 그대로 두고 다음 간격에 다시 보냅니다. NPC 일과가 끊기지 않게 `Minutes`(1일차 0시부터 센 분)는 신호 사이에도 실제 시간만큼 흐르다가 새 시각을 받으면 그 값으로 맞추고, 서버가 대화 중이라 멈췄다고 알려 주면 흐르지 않습니다. 서버 시각을 받기 전(게스트, 서버 없이 씬만 볼 때)에는 새 사용자처럼 1일차 오전 8시에서 시작합니다. 장면을 옮겨도 주기가 이어지도록 정적으로 둡니다. Unity 객체 없이 테스트합니다. |
 | `GameClockDriver` | 장소 씬의 `SpaceArrival` 객체에 붙어, 그 씬에 있는 동안 `GameClock`의 신호를 보내고 매 프레임 게임 시각을 흘립니다. 입구 화면에는 없어 로그인 전·로그아웃 뒤에는 보내지 않습니다. 튜토리얼(`HomeScene`)도 플레이 시간으로 셉니다. `apiSettings`가 비어 있으면 보내지 않습니다. 배포용 장소 씬 5개에는 **Tools → A305 → World → Connect Game Clock**으로 연결합니다(새로 꾸미는 씬은 **Set Up Open Scene**이 함께 붙입니다). |
+| `GameClockFace` | 아날로그 시계가 가리킬 게임 시각과 시침·분침 각도(12시에서 시계 방향), 오전·오후. 실제 10분이 게임 하루라 시침은 실제 5분에 한 바퀴 돕니다. 서버 시각으로 맞출 때 5분(게임 시간, 실제 2초) 안쪽으로 뒤로 가는 값은 바늘을 되돌리지 않고 게임 시각이 따라잡을 때까지 기다리며, 그보다 멀리 뒤로 가거나 앞으로 가면 바로 맞춥니다. Unity 객체 없이 테스트합니다. |
+| `GameClockFaceView` | HUD(`Prefabs/Learning/LearningHud`) 메뉴(≡) 버튼 왼쪽의 아날로그 시계. 매 프레임 `GameClock.Shared.Minutes`를 읽어 바늘을 돌리고 판 위쪽에 오전·오후를 적습니다. 게임 시각을 흘리는 일은 `GameClockDriver`가 하므로 대화 중에는 바늘도 멈춥니다. 시계는 **Tools → A305 → UI → Apply HUD Clock**(`UiThemeBuilder`)이 메뉴 버튼과 같은 크기·바탕으로 만들고 테마 색(`UiThemeRole.Clock`)을 붙입니다. HUD 프리팹이라 장소 씬마다 배치하지 않습니다. |
 
 ## 의존성
 
@@ -33,6 +35,7 @@
 | --- | --- |
 | `A305.Api` | `ApiClient`, `ApiSettings`, `ApiException` |
 | `A305.Player` | `PlayerMover.Teleport`, `PlayerMover.SetMovementLocked`, `PlayerCameraRig.ViewYawDegrees`, `PlayerCameraRig.SnapView` |
+| TextMeshPro | HUD 시계의 오전·오후 글자(`GameClockFaceView`) |
 
 ## 공간과 출입구
 
@@ -148,7 +151,7 @@
 
 | 어셈블리 | 위치 | 검증 |
 | --- | --- | --- |
-| `A305.World.Tests` | `Assets/Tests/EditMode/World/` | 차가 도는 길의 위치·방향·유턴·한 바퀴, 정지 지점에서 서기와 기다리기, 앞을 막은 사람 앞에서만 서기, 신호 주기, 택시 세우기 조건(차로 쪽 인도·앞쪽·유턴 전)과 기다림·출발, 마을 씬의 달리는 차·신호등·택시 기사 연결. 이동 중 중복 요청 거절, 도착 출입구와 카메라 각도 전달, 이동 취소 후 재이동. 새 씬에 기능 연결 도구를 적용했을 때 그룹·플레이어·카메라·도착 처리가 하나씩 붙고 연결되는지, 다시 실행해도 늘지 않고 디자인과 플레이어 위치가 유지되는지. 장소 코드 변환과 재접속 위치 저장·실패 처리, 배포 장소 씬 도착 처리의 `ApiSettings` 연결. 배포 씬 사물 이동 Collider 윗면이 겉모양보다 뜨지 않는지, 뜬 상자를 찾고 메시 모양 Collider로 바꾸는 도구(`PropColliderShape`) |
+| `A305.World.Tests` | `Assets/Tests/EditMode/World/` | 차가 도는 길의 위치·방향·유턴·한 바퀴, 정지 지점에서 서기와 기다리기, 앞을 막은 사람 앞에서만 서기, 신호 주기, 택시 세우기 조건(차로 쪽 인도·앞쪽·유턴 전)과 기다림·출발, 마을 씬의 달리는 차·신호등·택시 기사 연결. 이동 중 중복 요청 거절, 도착 출입구와 카메라 각도 전달, 이동 취소 후 재이동. 새 씬에 기능 연결 도구를 적용했을 때 그룹·플레이어·카메라·도착 처리가 하나씩 붙고 연결되는지, 다시 실행해도 늘지 않고 디자인과 플레이어 위치가 유지되는지. 장소 코드 변환과 재접속 위치 저장·실패 처리, 배포 장소 씬 도착 처리의 `ApiSettings` 연결. 배포 씬 사물 이동 Collider 윗면이 겉모양보다 뜨지 않는지, 뜬 상자를 찾고 메시 모양 Collider로 바꾸는 도구(`PropColliderShape`). 게임 시계 신호 주기와 실패 처리, 아날로그 시계 바늘 각도·오전오후·서버 보정 때 뒤로 튀지 않기, HUD 프리팹의 시계 위치(메뉴 버튼 왼쪽, 같은 크기)와 바늘 연결 |
 | `A305.World.PlayModeTests` | `Assets/Tests/PlayMode/World/` | Scene List의 모든 씬을 실제로 불러와 플레이어·카메라·도착 처리가 하나씩 있는지, 출입구 짝이 맞는지, 문에 닿으면 이동하는지, 도착 위치와 카메라 방향, 뒤로 걸어 문을 지나도 도착 후 같은 키로 문에서 멀어지는지, 씬이 바뀌는 순간 화면이 덮여 있고 도착 뒤 걷히는지, 옮기는 동안 그리는 카메라가 비지 않는지, 덮인 동안만 불러오기 우선순위를 올리는지, 이동 뒤 도착 씬만 남는지, 새 씬이 이전 공간의 플레이어·카메라 없이 깨어나는지, 마을에 걸어 들어와도 바로 열었을 때와 날씨 연출이 같은지 |
 
 실행 방법은 [프론트엔드 개발 지침](../../../../AGENTS.md)을 따릅니다.
