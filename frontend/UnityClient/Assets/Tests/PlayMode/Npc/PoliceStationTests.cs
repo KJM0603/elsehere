@@ -21,13 +21,28 @@ namespace A305.Npc.PlayModeTests
     public class PoliceStationTests
     {
         private const string OfficerCode = "POLICE_OFFICER";
-        private const float TripTimeoutSeconds = 30f;
+
+        // 출동 한 구간(나가기·순찰·돌아오기)이 끝나야 하는 게임 시간. 한 프레임 시간을 고정했으므로 PC 속도와 관계없다.
+        private const float TripTimeoutGameSeconds = 120f;
+
+        // 출동을 12배로 빨리 돌려 보되 한 프레임에 흐르는 시간(0.4초)을 고정해, PC가 느려도 같은 길을 달리게 한다.
+        // 프레임이 느려 한 번에 1초 넘게 흐르면 순찰차가 남쪽 유턴 구간에서 길가의 플레이어에게 양보한 채 멈췄다.
+        private const float FastForwardScale = 12f;
+        private const float FastForwardFrameSeconds = 1f / 30f;
 
         [SetUp]
         public void ResetCrossSceneRecords()
         {
             PasserbyRestRecord.Clear();
             TutorialState.Clear();
+        }
+
+        // 시간 초과로 끊겨도 다음 테스트가 빨라진 시간을 물려받지 않게 되돌린다.
+        [TearDown]
+        public void RestoreTime()
+        {
+            Time.timeScale = 1;
+            Time.captureDeltaTime = 0;
         }
 
         [UnityTest]
@@ -54,20 +69,12 @@ namespace A305.Npc.PlayModeTests
             Assert.That(car.SceneCode, Is.EqualTo("DINER"));
             Assert.That(car.LightsOn, Is.True);
 
-            float previousScale = Time.timeScale;
-            Time.timeScale = 12;
-            try
-            {
-                yield return WaitForPhase(car, PolicePhase.OnScene);
-                // 다이너는 동쪽 건물이라 북행 차로(x=1.5) 다이너 앞(z=39)에 선다.
-                Assert.That(car.transform.position.x, Is.EqualTo(1.5f).Within(.3f));
-                Assert.That(car.transform.position.z, Is.EqualTo(39f).Within(.5f));
-                yield return WaitForPhase(car, PolicePhase.Parked);
-            }
-            finally
-            {
-                Time.timeScale = previousScale;
-            }
+            FastForward();
+            yield return WaitForPhase(car, PolicePhase.OnScene);
+            // 다이너는 동쪽 건물이라 북행 차로(x=1.5) 다이너 앞(z=39)에 선다.
+            Assert.That(car.transform.position.x, Is.EqualTo(1.5f).Within(.3f));
+            Assert.That(car.transform.position.z, Is.EqualTo(39f).Within(.5f));
+            yield return WaitForPhase(car, PolicePhase.Parked);
             Assert.That(Vector3.Distance(car.transform.position, bay), Is.LessThan(.05f));
             Assert.That(car.LightsOn, Is.False);
         }
@@ -85,28 +92,22 @@ namespace A305.Npc.PlayModeTests
 
             Assert.That(car.Phase, Is.EqualTo(PolicePhase.LeavingBay));
             Assert.That(car.SceneCode, Is.Null);
-            float previousScale = Time.timeScale;
-            Time.timeScale = 12;
-            try
+            FastForward();
+            yield return WaitForPhase(car, PolicePhase.Patrolling);
+            float farthestNorth = car.transform.position.z;
+            float deadline = Time.time + TripTimeoutGameSeconds;
+            while (car.Phase == PolicePhase.Patrolling)
             {
-                yield return WaitForPhase(car, PolicePhase.Patrolling);
-                float farthestNorth = car.transform.position.z;
-                while (car.Phase == PolicePhase.Patrolling)
-                {
-                    farthestNorth = Mathf.Max(farthestNorth, car.transform.position.z);
-                    yield return null;
-                }
                 Assert.That(
-                    farthestNorth,
-                    Is.GreaterThan(60f),
-                    "본길 북쪽 끝까지 순찰해야 합니다."
+                    Time.time,
+                    Is.LessThan(deadline),
+                    $"순찰을 마치지 못했습니다. 위치 {car.transform.position}"
                 );
-                yield return WaitForPhase(car, PolicePhase.Parked);
+                farthestNorth = Mathf.Max(farthestNorth, car.transform.position.z);
+                yield return null;
             }
-            finally
-            {
-                Time.timeScale = previousScale;
-            }
+            Assert.That(farthestNorth, Is.GreaterThan(60f), "본길 북쪽 끝까지 순찰해야 합니다.");
+            yield return WaitForPhase(car, PolicePhase.Parked);
             Assert.That(Vector3.Distance(car.transform.position, bay), Is.LessThan(.05f));
         }
 
@@ -166,13 +167,19 @@ namespace A305.Npc.PlayModeTests
             return status.text;
         }
 
+        private static void FastForward()
+        {
+            Time.timeScale = FastForwardScale;
+            Time.captureDeltaTime = FastForwardFrameSeconds;
+        }
+
         private static IEnumerator WaitForPhase(PoliceCar car, PolicePhase phase)
         {
-            float deadline = Time.realtimeSinceStartup + TripTimeoutSeconds;
+            float deadline = Time.time + TripTimeoutGameSeconds;
             while (car.Phase != phase)
             {
                 Assert.That(
-                    Time.realtimeSinceStartup,
+                    Time.time,
                     Is.LessThan(deadline),
                     $"{phase} 단계가 되지 않았습니다. 지금 {car.Phase}, 위치 {car.transform.position}"
                 );
