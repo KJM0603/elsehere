@@ -78,9 +78,7 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
     scene = req.scene or req.npc.scene
 
     async def intent():
-        out = await llm.chat(
-            "intent", "intent", P.intent_messages(req.npc, req.state, req.history, text), usage, 0.0, 200, P.intent_schema(req.state)
-        )
+        out = await llm.intent_chat(P.intent_messages(req.npc, req.state, req.history, text), usage, P.intent_schema(req.state))
         raw = json.loads(out)
         return clean_intent(raw, req.state), clean_events(raw)
 
