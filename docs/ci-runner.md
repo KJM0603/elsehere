@@ -89,8 +89,10 @@ Unity 관련 MR은 **포맷 검사와 바뀐 영역에 맞는 실제 Editor 실�
 | 바뀐 파일 | 실행하는 테스트 |
 | --- | --- |
 | 모두 Web 템플릿(`frontend/UnityClient/Assets/WebGLTemplates/`), `frontend/design/` 또는 문서(`docs/`·`.md`. `docs/api/`와 Unity 프로젝트 안 문서는 제외) | EditMode 배포 검사 `A305.Deployment.Tests`. PlayMode와 Blender 테스트 입력 준비는 생략 |
+| 인프라(`infra/`)·Unity CI 설정(`.gitlab/ci/unity.yml`)과 위 문서·배포 입력만 변경 | EditMode 배포 검사만 실행. 산출물 전달·CI 변경은 해당 인프라 회귀 검사로 함께 검증하며 게임 PlayMode로 범위를 넓히지 않음 |
+| `infra/scripts/prepare-unity-test-inputs.ps1`·`infra/tests/tripo/` | Tripo 입력을 준비해 `A305.Tripo.Tests` EditMode 검사 실행 |
 | Unity 프로젝트 `Assets/`의 `.cs`·`.cs.meta` | 가장 가까운 상위 asmdef가 소유한 어셈블리와 이를 직접·간접 참조하는 어셈블리의 EditMode·PlayMode 테스트. 테스트 코드만 바꾸면 해당 테스트 어셈블리 선택 |
-| 씬·프리팹·리소스·asmdef·패키지·프로젝트 설정·API 계약·검사 스크립트 등 공유 입력 또는 소유 어셈블리를 찾을 수 없는 코드 | EditMode·PlayMode 전체 |
+| 씬·프리팹·리소스·asmdef·패키지·프로젝트 설정·API 계약 등 공유 입력 또는 소유 어셈블리를 찾을 수 없는 코드 | EditMode·PlayMode 전체 |
 
 - `infra/scripts/unity-test-scope.ps1`이 asmdef의 이름·GUID 참조를 읽어 영향받는 테스트를 고릅니다. 선택된 플랫폼의 테스트가 없으면 그 플랫폼 실행을 생략하며, 선택 범위를 로그와 `dist/unity-ci/test-plan.json`에 기록합니다.
 - Web 템플릿·디자인과 코드가 함께 바뀌면 연관 테스트와 배포 검사를 합칩니다. 백엔드·AI 파일과 일반 문서는 Unity 선택 범위를 넓히지 않으며 각 영역의 CI 검사로 확인합니다.

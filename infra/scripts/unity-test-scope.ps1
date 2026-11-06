@@ -11,6 +11,8 @@ function New-UnityTestPlan {
 function Test-DeploymentOnlyPath {
     param([string] $Path)
     $Path = $Path.Trim('"')
+    # CI and delivery scripts have their own regression checks and do not change game behavior.
+    if ($Path -like 'infra/*' -or $Path -eq '.gitlab/ci/unity.yml') { return $true }
     if ($Path -like 'frontend/UnityClient/Assets/WebGLTemplates/*' -or
         $Path -eq 'frontend/UnityClient/Assets/WebGLTemplates.meta' -or
         $Path -like 'frontend/design/*') {
@@ -58,6 +60,10 @@ function Get-UnityTestPlan {
         $affected = [System.Collections.Generic.HashSet[string]]::new()
         $deploymentChanged = $false
         foreach ($path in $paths) {
+            if ($path -eq 'infra/scripts/prepare-unity-test-inputs.ps1' -or $path -like 'infra/tests/tripo/*') {
+                $affected.Add('A305.Tripo.Tests') | Out-Null
+                continue
+            }
             if (Test-DeploymentOnlyPath $path) {
                 if ($path -like 'frontend/*') { $deploymentChanged = $true }
                 continue
@@ -81,7 +87,7 @@ function Get-UnityTestPlan {
             $affected.Add($owner.Name) | Out-Null
         }
         if ($affected.Count -eq 0) {
-            return New-UnityTestPlan 'Deployment' 'Web templates, design or documents only' @('A305.Deployment.Tests')
+            return New-UnityTestPlan 'Deployment' 'Web templates, design, documents or CI delivery only' @('A305.Deployment.Tests')
         }
         # Include every assembly that references a changed assembly, including indirect callers.
         do {

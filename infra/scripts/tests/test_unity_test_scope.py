@@ -265,6 +265,44 @@ class UnityTestScopeTests(unittest.TestCase):
         self.assertIn("-assemblyNames A305.Deployment.Tests", runs[0])
         self.assertFalse(prepared)
 
+    def test_artifact_transfer_and_ci_changes_run_only_deployment_tests(self):
+        self.commit(
+            {
+                ".gitlab/ci/unity.yml": "changed\n",
+                "infra/scripts/publish-webgl-package.ps1": "changed\n",
+                "infra/scripts/webgl_package.py": "changed\n",
+                "infra/scripts/unity-test-scope.ps1": SCRIPT.with_name(
+                    "unity-test-scope.ps1"
+                ).read_text(encoding="utf-8")
+                + "\n# scope update\n",
+                "infra/scripts/tests/test_webgl_package.py": "changed\n",
+            }
+        )
+
+        runs, prepared = self.run_tests("-ChangedSince", self.base)
+
+        self.assertEqual(len(runs), 1, runs)
+        self.assertIn("-assemblyNames A305.Deployment.Tests", runs[0])
+        self.assertNotIn("-testPlatform PlayMode", runs[0])
+        self.assertFalse(prepared)
+
+    def test_tripo_fixture_changes_keep_tripo_checks_without_playmode(self):
+        self.create_assemblies()
+        self.base = self.commit(
+            {
+                "frontend/UnityClient/Assets/Tests/EditMode/Tripo/A305.Tripo.Tests.asmdef": json.dumps(
+                    {"name": "A305.Tripo.Tests", "references": []}
+                ),
+            }
+        )
+        self.commit({"infra/tests/tripo/create_ci_fixtures.py": "changed\n"})
+
+        runs, prepared = self.run_tests("-ChangedSince", self.base)
+
+        self.assertEqual(len(runs), 1, runs)
+        self.assertIn("-assemblyNames A305.Tripo.Tests", runs[0])
+        self.assertTrue(prepared)
+
     def test_shared_or_unmapped_inputs_run_every_test(self):
         for path in (
             PLAYER_SCRIPT,

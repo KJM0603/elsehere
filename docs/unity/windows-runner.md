@@ -84,6 +84,7 @@ powershell.exe -NoProfile -NonInteractive -File ./infra/scripts/run-unity-ci.ps1
 - Editor 경로는 프로젝트 버전에서 구하며, 다른 설치 경로는 `UNITY_EDITOR_PATH`로 지정합니다.
 - 이미 병합·검증된 고정 씬의 배치·연결·Builder 회귀 검사는 정리했으며, 새 기능이나 변경한 씬의 테스트는 추가·수정할 수 있습니다. 씬 배치의 시각적 결과는 직접 Play 실행과 브라우저에서 확인합니다.
 - MR은 `-ChangedSince <merge-base SHA>`로 변경한 어셈블리와 이를 참조하는 모듈의 테스트를 선택합니다. 씬·프리팹·패키지 등 공유 입력 변경과 범위 판정 실패 시 전체를 실행하며, 선택 결과는 `dist/unity-ci/test-plan.json`에 남깁니다. 구체적인 기준은 [Unity 테스트 범위](../ci-runner.md#unity-테스트-범위)를 따릅니다.
+- 인프라·Unity CI 설정과 문서·배포 입력만 바꾼 MR은 EditMode 배포 검사만 실행합니다. 이 경우 PlayMode와 Blender 입력을 준비하지 않습니다. Tripo 입력 생성기를 바꾸면 해당 Tripo EditMode 검사는 실행합니다.
 - 전체 실행 또는 `A305.Tripo.*` 테스트를 선택한 경우 Blender와 테스트 FBX를 준비하고 같은 프로세스에서 테스트 입력 변수를 지정합니다. 다른 모듈만 검사할 때는 준비하지 않습니다.
 - 공통 캐릭터의 목 경계·머리 크기 검사는 저장된 조합과 부품을 메모리에 복제하고 현재 가져오기 환경의 의존성 정보를 설정한 뒤, 원래의 불일치 메시가 각각의 오류로 검출되는지 확인합니다. 저장된 조합의 승인 상태나 검사 기준은 변경하지 않습니다.
 - 테스트는 `-runTests`로 종료하고 `-quit`을 함께 사용하지 않습니다. WebGL 빌드에는 `-quit`과 저장소의 빌드 진입점을 사용합니다.
