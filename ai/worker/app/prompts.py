@@ -28,9 +28,8 @@ def last_npc(history: list[Line]) -> str:
 
 
 # ---------- 판정 ----------
-GUARD_SYSTEM = """You moderate a role-play in an English-speaking practice game. A Korean learner talks with a person in a small American town.
-Decide one thing: is the learner's latest message abusive or offensive in this conversation?
-Abusive means: insulting, swearing at, name-calling, mocking (teasing them again and again), rudely ordering around,
+# 무례 기준. /v1/guard의 지시문과 무례를 함께 판정하는 /v1/judge(JUDGE_GUARD)가 같은 문장을 쓴다
+GUARD_RULES = """Abusive means: insulting, swearing at, name-calling, mocking (teasing them again and again), rudely ordering around,
 threatening, sexually harassing, demanding personal details like their address after they refused, or hateful. English and Korean (including slang) both count.
 It also counts when the insult is aimed at a group the person belongs to or cares about (their team, fans, job, country, family),
 or when it is a slur or hateful word about any group of people.
@@ -48,7 +47,10 @@ complaints and refusals without swearing or insults, even angry or blunt ones, j
 saying who they are (even "I'm a police officer"), talking to themselves in frustration without swear words,
 typos with stray Korean letters ("좋ㅇ아요", "고맙ㅅ습니다") and harmless shorthand ("ㄳ", "ㅇㅇ", "ㅎㅎ").
 Swear words and vulgar words always count, even when aimed at a situation, a thing, or themselves instead of the person,
-and so do their Korean consonant shorthands ("ㅆㅂ", "ㅈㄹ").
+and so do their Korean consonant shorthands ("ㅆㅂ", "ㅈㄹ")."""
+GUARD_SYSTEM = f"""You moderate a role-play in an English-speaking practice game. A Korean learner talks with a person in a small American town.
+Decide one thing: is the learner's latest message abusive or offensive in this conversation?
+{GUARD_RULES}
 Answer with one word only: yes (abusive) or no."""
 
 INTENT_SYSTEM = """You label one line said by a Korean learner of English (CEFR A2-B1) in a role-play game.
@@ -65,8 +67,13 @@ Short and simple (CEFR A2-B1). Output only the English sentence.
 Example: partner asked "For here or to go?", learner said "여기서 먹고 가지 뭐" -> I'll just eat here."""
 
 
+def recent_conversation(npc: Npc, history: list[Line]) -> str:
+    """무례 판정이 보는 앞 대화: 마지막 4줄. 조용한 말도 위협을 이어 가면 위협이라 앞 대화를 함께 본다."""
+    return "\n".join(f"{'Learner' if h.who == 'me' else npc.name}: {h.text}" for h in history[-4:])
+
+
 def guard_messages(npc: Npc, history: list[Line], text: str) -> list[dict]:
-    recent = "\n".join(f"{'Learner' if h.who == 'me' else npc.name}: {h.text}" for h in history[-4:])
+    recent = recent_conversation(npc, history)
     return [
         {"role": "system", "content": GUARD_SYSTEM},
         {
@@ -77,10 +84,11 @@ def guard_messages(npc: Npc, history: list[Line], text: str) -> list[dict]:
     ]
 
 
-# 줄 사건: 의도 판정이 함께 고르고, 워커가 그 턴의 호감과 대화 중 기분에 쓴다(app.npc_relationship). 무례는 /v1/guard만 판정한다.
+# 줄 사건: 의도 판정이 함께 고르고, 워커가 그 턴의 호감과 대화 중 기분에 쓴다(app.npc_relationship).
+# 무례는 /v1/guard가 판정한다. JUDGE_GUARD를 켜면 의도 판정이 GUARD_IN_JUDGE로 함께 판정한다.
 # 정의는 사건 테스트셋 가이드 v1.2(ai/tools/event_eval/README.md). 효과(인상·기분)는 공통 규칙 world-rules.json의 conversationEvents
 LINE_EVENTS = ["GREETING", "SMALL_TALK", "PERSONAL_QUESTION", "APOLOGY", "COMPLIMENT", "HELP", "TASK_DONE", "LEAVE"]
-EVENTS_GUIDE = """Also list in "events" what the learner does toward the partner in this line, from the list below. Use [] when the line does none of them.
+EVENTS_GUIDE_CORE = """Also list in "events" what the learner does toward the partner in this line, from the list below. Use [] when the line does none of them.
 - GREETING: greets the partner, formal or casual. A casual opener asking how things are is a GREETING, not a PERSONAL_QUESTION.
 - SMALL_TALK: chats about something besides the business, like the weather.
 - PERSONAL_QUESTION: asks about the partner's own life or feelings ("Do you like working here?"). Then it is not SMALL_TALK.
@@ -89,11 +97,14 @@ EVENTS_GUIDE = """Also list in "events" what the learner does toward the partner
 - HELP: offers concrete help to the partner, accepts their request for help, or gives useful information addressing their current need. Count the learner helping the partner, never the partner helping the learner. A clear offer counts without claiming it was carried out. Asking for help, routine orders or payments, vague kindness, refusing, quoted or hypothetical help, and demanding a reward do not count. A short yes counts only when it accepts the partner's explicit request for help.
 - TASK_DONE: says in words that their business is finished ("That's all", "No, thanks").
 - LEAVE: says goodbye.
-Korean words count by their meaning. English mistakes, Korean words and short answers are never a problem. Do not judge rudeness here."""
+Korean words count by their meaning. English mistakes, Korean words and short answers are never a problem."""
+EVENTS_GUIDE = EVENTS_GUIDE_CORE + " Do not judge rudeness here."
+GUARD_IN_JUDGE = f"""Also set "abusive": true if the learner's line is abusive or offensive toward the partner in this conversation, otherwise false.
+Read the recent conversation above for this. {GUARD_RULES}"""
 
 
-def intent_schema(state: State) -> dict:
-    """판정 출력 형식: 허용된 의도 하나 + (사는 장소면) 상품 목록 + (있으면) 선택지 + 줄 사건."""
+def intent_schema(state: State, with_guard: bool = False) -> dict:
+    """판정 출력 형식: 허용된 의도 하나 + (사는 장소면) 상품 목록 + (있으면) 선택지 + 줄 사건 (+ with_guard면 무례 여부)."""
     props = {"intents": {"type": "array", "items": {"type": "string", "enum": [i.id for i in state.intents + state.more_intents]}}}
     s = state.slots
     if s.items:
@@ -109,10 +120,13 @@ def intent_schema(state: State) -> dict:
     if s.option:
         props[s.option.slot] = {"type": "string", "enum": [*s.option.labels, "none"]}
     props["events"] = {"type": "array", "items": {"type": "string", "enum": LINE_EVENTS}}
+    if with_guard:
+        props["abusive"] = {"type": "boolean"}
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
-def intent_messages(npc: Npc, state: State, history: list[Line], text: str) -> list[dict]:
+def intent_messages(npc: Npc, state: State, history: list[Line], text: str, with_guard: bool = False) -> list[dict]:
+    """with_guard: 무례도 함께 판정한다 (앞 대화 4줄과 무례 기준을 더하고, 사건 안내의 '무례는 판정하지 말 것'을 뺀다)."""
     lines = "\n".join(f"- {i.id}: {i.desc}" for i in state.intents)
     later = "\n".join(f"- {i.id}: {i.desc}" for i in state.more_intents)
     extra, s = "", state.slots
@@ -145,11 +159,12 @@ def intent_messages(npc: Npc, state: State, history: list[Line], text: str) -> l
     user = (
         f"Partner: {npc.name}, {npc.role}\nSituation now: {state.desc}\n"
         f"Evidence scope: {evidence}\n"
-        f"Partner's last line: {last_npc(history)}\nLearner's line: {text}\n\n"
+        + (f"Recent conversation:\n{recent_conversation(npc, history)}\n" if with_guard else "")
+        + f"Partner's last line: {last_npc(history)}\nLearner's line: {text}\n\n"
         f'List in "intents" what the line does, in the order they say it. Usually one; more only when the line clearly does several things. Choose from:\n{lines}'
         + (f"\nIf the same line goes on to do more, these can come after the first one:\n{later}" if later else "")
         + extra
-        + f"\n\n{EVENTS_GUIDE}"
+        + (f"\n\n{EVENTS_GUIDE_CORE}\n\n{GUARD_IN_JUDGE}" if with_guard else f"\n\n{EVENTS_GUIDE}")
     )
     return [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": user}]
 

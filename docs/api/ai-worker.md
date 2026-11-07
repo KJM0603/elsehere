@@ -189,6 +189,17 @@ Spring 쪽의 턴 전체 제한(STT + 판정 + 대답)은 Spring이 정합니다
 - 잡담은 대화 중 기분만 좋게 하고 호감은 올리지 않습니다. 영어 실수·한국어·짧은 대답은 호감을 깎을 일로 보지 않습니다(요구사항 REQ-24).
 - 비어 있으면(이 칸을 모르는 이전 워커) 백엔드는 호감을 바꾸지 않습니다.
 
+**GPU 서버 의도 판정 (`JUDGE_GPU_MODEL`)** — 주면 의도 판정을 SSAFY GPU 서버 vLLM의 그 모델로 먼저 한 번 부릅니다(무례 판정과 같은 `gpu_llm` 공급자 `GUARD_GPU_BASE_URL`·`GUARD_GPU_TOKEN`). 오류·시간 초과(`JUDGE_GPU_TIMEOUT_S`, 2초)·JSON이 아닌 답이면 재시도 없이 구성의 의도 모델로 넘기고, 연속으로 `JUDGE_BREAKER_FAILURES`(3)번 실패하면 `JUDGE_BREAKER_SKIP_S`(60초) 동안 GPU를 건너뜁니다. 넘겼으면 `usage`의 `intent` 단계에 `fallback: true`가 남습니다. 기본은 비어 있어 꺼져 있습니다.
+
+**무례도 함께 판정 (`JUDGE_GUARD`, 시험 중)** — `true`면 의도 판정 한 번이 무례도 함께 판정합니다. 무례 판정 전용 모델(2.2.1절 `GUARD_GPU_MODEL`의 vLLM)을 따로 띄우지 않아 GPU 서버 메모리를 줄이려는 설정입니다. 지시문에 `/v1/guard`와 같은 무례 기준과 앞 대화 4줄을 더하고, 출력 형식에 `abusive`(불)를 더합니다. 응답에는 두 칸이 붙습니다.
+
+| 칸 | 규칙 |
+|---|---|
+| `guard` | `/v1/guard`의 `guard`와 같은 `{"abusive", "error", "error_code"}`. 모델 답의 `abusive`가 참/거짓이 아니면 `abusive: null`·`error_code: "unparsed"`, 의도 판정 호출이 실패하면 `abusive: null`과 그 오류 코드. `dropped`면 `null` |
+| `guard_affinity_delta` | `/v1/guard`의 `affinity_delta`와 같음. `abusive`가 `true`일 때만 정수(음수), 아니면 `null` |
+
+기본은 `false`이고, 그때 응답에는 두 칸이 없습니다(지금 응답 그대로). Spring은 아직 `/v1/guard`를 따로 부르므로, Spring이 이 칸을 쓰도록 바뀌기 전에는 켜지 않습니다. 정확도·지연 측정은 `ai/tools/guard_eval.py --judge`(무례 개발셋)와 `ai/tools/event_eval.py --variant combined`(사건·의도 개발셋, 무례 오탐)로 합니다.
+
 ### 2.2.1 `POST /v1/guard` — 무례 판정만
 
 학습자 한 줄의 무례 여부를 판정합니다. 한 턴에서 `/v1/judge`와 같은 `text`·`history`로 **동시에** 부릅니다.

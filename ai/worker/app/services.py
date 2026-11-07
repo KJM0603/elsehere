@@ -6,6 +6,7 @@ import logging
 
 from . import npc_relationship
 from . import prompts as P
+from .guard import guard_failure, rude_affinity_delta
 from .llm import LLM, ModelOutputError, ProviderError, Usage, within
 from .schemas import (
     FollowUpRequest,
@@ -52,6 +53,14 @@ def clean_intent(raw: object, state: State) -> dict:
     return out
 
 
+def clean_abusive(raw: dict) -> dict:
+    """의도 판정이 함께 낸 무례 여부 (JUDGE_GUARD). /v1/guard의 guard 칸과 같은 모양이고, 참/거짓이 아니면 미판정(abusive: null)."""
+    abusive = raw.get("abusive")
+    if isinstance(abusive, bool):
+        return {"abusive": abusive, "error": None, "error_code": None}
+    return {"abusive": None, "error": f"abusive가 참/거짓이 아님: {abusive!r}"[:160], "error_code": "unparsed"}
+
+
 def clean_events(raw: dict) -> list[str]:
     """판정 출력의 줄 사건. 목록(P.LINE_EVENTS) 밖 값·중복·무례는 버리고, 없거나 목록이 아니면 []."""
     got = raw.get("events") if isinstance(raw.get("events"), list) else []
@@ -61,11 +70,14 @@ def clean_events(raw: dict) -> list[str]:
 async def judge(llm: LLM, req: JudgeRequest) -> dict:
     """의도(+ 줄 사건)와 번역(한국어가 섞였을 때)을 동시에. 하나가 실패해도 턴은 이어 간다 (의도 → unclear·사건 없음, 번역 → error).
     무례 판정은 /v1/guard가 따로 한다. 번역 카드를 보여 줄지(무례가 아님이 확정일 때만)는 그 결과로 Spring이 정한다.
-    affinity_delta는 줄 사건으로 바로 올릴 호감이다. 무례로 확정된 턴이면 Spring이 쓰지 않고 /v1/guard의 감점만 쓴다."""
+    affinity_delta는 줄 사건으로 바로 올릴 호감이다. 무례로 확정된 턴이면 Spring이 쓰지 않고 /v1/guard의 감점만 쓴다.
+    JUDGE_GUARD를 켜면 의도 판정 한 번이 무례도 함께 판정해 guard(/v1/guard의 guard와 같은 모양)와 guard_affinity_delta
+    (/v1/guard의 affinity_delta와 같음)를 더한다. 꺼져 있으면 두 칸 모두 없다 (지금 응답 그대로)."""
     usage = Usage()
+    with_guard = llm.s.judge_guard
     text, had_action = P.strip_actions(req.text)
     if not text:  # 행동만 있었으면 모델을 부르지 않는다. Spring은 턴으로 세지 않음
-        return {
+        dropped = {
             "text": "",
             "dropped": True,
             "notice": P.ACTION_ONLY_KO,
@@ -75,12 +87,13 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
             "affinity_delta": None,
             "usage": [],
         }
+        return dropped | ({"guard": None, "guard_affinity_delta": None} if with_guard else {})
     scene = req.scene or req.npc.scene
 
     async def intent():
-        out = await llm.intent_chat(P.intent_messages(req.npc, req.state, req.history, text), usage, P.intent_schema(req.state))
-        raw = json.loads(out)
-        return clean_intent(raw, req.state), clean_events(raw)
+        messages = P.intent_messages(req.npc, req.state, req.history, text, with_guard)
+        raw = json.loads(await llm.intent_chat(messages, usage, P.intent_schema(req.state, with_guard)))
+        return clean_intent(raw, req.state), clean_events(raw), clean_abusive(raw) if with_guard else None
 
     async def translate():
         out = await llm.chat("translate", "translate", P.translate_messages(req.npc, scene, req.history, text), usage, 0.0, 80)
@@ -92,7 +105,7 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
         jobs.append(within(translate(), budget))
     res = await asyncio.gather(*jobs, return_exceptions=True)
     failed = {"id": "unclear", "ids": ["unclear"], "slots": {}, "error": str(res[0])[:160]}
-    it, events = res[0] if not isinstance(res[0], BaseException) else (failed, [])
+    it, events, rude = res[0] if not isinstance(res[0], BaseException) else (failed, [], guard_failure(res[0]) if with_guard else None)
     translation = None
     if len(res) == 2:
         english = "" if isinstance(res[1], BaseException) else res[1]
@@ -101,7 +114,7 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
     for r in res:  # 프로그램 오류(버그)는 숨기지 않는다
         if isinstance(r, BaseException) and not isinstance(r, (ProviderError, ValueError)):
             raise r
-    return {
+    result = {
         "text": text,
         "dropped": False,
         "notice": P.ACTION_PART_KO if had_action else None,
@@ -111,6 +124,9 @@ async def judge(llm: LLM, req: JudgeRequest) -> dict:
         "affinity_delta": line_affinity(req, events),
         "usage": usage.items,
     }
+    if not with_guard:
+        return result
+    return result | {"guard": rude, "guard_affinity_delta": rude_affinity_delta(req.npc) if rude["abusive"] is True else None}
 
 
 def line_affinity(req: JudgeRequest, events: list[str]) -> int:
