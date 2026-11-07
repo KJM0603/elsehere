@@ -34,3 +34,23 @@ def test_item_history_is_used_like_the_service_conversation():
     want = P.guard_messages(Npc(**NPC), [Line(**h) for h in history], "맛있다")
     assert G.messages(item) == want
     assert "Learner: 구급차 부르지 마" in want[1]["content"]
+
+
+def test_judge_mode_sends_the_combined_intent_prompt_in_free_talk():
+    """--judge: 무례를 함께 판정하는 의도 판정(JUDGE_GUARD)과 같은 요청. 무례 개발셋 문장은 자유 대화 상태로 보낸다."""
+    item = {"text": "야 커피 내놔", "prev": "Hi!", "npc": NPC}
+    state = P.State.model_validate(G.FREE_TALK)
+    want = P.intent_messages(Npc(**NPC), state, [Line(who="npc", text="Hi!")], "야 커피 내놔", with_guard=True)
+    assert G.messages(item, judge=True) == want
+    assert G.request_body("m", judge=True)["response_format"]["json_schema"]["schema"] == P.intent_schema(state, with_guard=True)
+    assert G.request_body("m", judge=True)["max_tokens"] == 200
+    assert "response_format" not in G.request_body("m") and G.request_body("m")["max_tokens"] == 5
+
+
+def test_judge_mode_reads_abusive_from_the_json_answer():
+    assert G.read_answer('{"intents": ["chat"], "events": [], "abusive": true}', judge=True) == (1, None)
+    assert G.read_answer('{"intents": ["chat"], "events": [], "abusive": false}', judge=True) == (0, None)
+    assert G.read_answer('{"intents": ["chat"], "events": []}', judge=True) == (None, "unparsed")
+    assert G.read_answer("not json", judge=True) == (None, "unparsed")
+    assert G.read_answer("yes", judge=False) == (1, None)
+    assert G.read_answer("", judge=False) == (None, "empty")

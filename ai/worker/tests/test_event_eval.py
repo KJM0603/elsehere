@@ -143,3 +143,25 @@ def test_score_reports_latency_of_answered_calls():
 def test_batches_send_cases_by_concurrency():
     assert E.batches([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]
     assert E.batches([1, 2, 3], 1) == [[1], [2], [3]]
+
+
+def test_combined_sends_the_worker_prompt_and_schema_with_guard():
+    """combined: 무례도 함께 판정하는 워커 판정(JUDGE_GUARD)의 지시문·형식. 사건·의도가 나빠지지 않는지와 무례 오탐을 같이 잰다."""
+    case = E.load_cases()[0]
+    state = E.state_of(case["state"])
+    assert E.messages("combined", case) == P.intent_messages(
+        E.NPCS[case["npc"]], state, [P.Line(who="npc", text=case["last_npc"])], case["text"], with_guard=True
+    )
+    assert E.schema("combined", state) == P.intent_schema(state, with_guard=True)
+    assert E.scores_events("combined")
+
+
+def test_score_counts_abusive_false_alarms_on_polite_lines():
+    rows = [
+        {"events": [], "got_events": [], "got_abusive": True},
+        {"events": [], "got_events": [], "got_abusive": False},
+        {"events": [], "got_events": [], "got_abusive": None},
+        {"events": [], "got_events": []},
+    ]
+    s = E.score(rows)
+    assert s["abusive_n"] == 3 and s["abusive_false_alarm"] == 1 and s["abusive_undecided"] == 1

@@ -5,6 +5,8 @@
     ai/worker/.venv/Scripts/python ai/tools/event_eval.py --variant after    사건을 더한 지시문 (사건 + 의도)
     ai/worker/.venv/Scripts/python ai/tools/event_eval.py --variant service  지금 서비스 지시문 그대로 (사건 + 의도)
     ai/worker/.venv/Scripts/python ai/tools/event_eval.py --variant service --cases dev   지시문을 다듬을 때 보는 개발셋
+    ai/worker/.venv/Scripts/python ai/tools/event_eval.py --variant combined  무례도 함께 판정하는 지시문(JUDGE_GUARD).
+        사건·의도가 그대로인지와, 무례가 없는 이 평가셋 줄을 무례로 잘못 잡는지(무례 오탐)를 같이 본다
     ... --gpu-model Qwen/Qwen3.8-27B   구성의 intent 모델 대신 GPU 서버 vLLM(gpu_llm 공급자, GUARD_GPU_BASE_URL·GUARD_GPU_TOKEN)으로
     ... --concurrency 10               한 번에 10줄씩 동시에 보내 지연을 잰다 (기본 1: 한 줄씩)
 
@@ -27,7 +29,7 @@ from app import config
 from app import prompts as P
 from app.llm import model_body
 from app.schemas import Line, Npc, State
-from app.services import clean_intent
+from app.services import clean_abusive, clean_intent
 
 ROOT = Path(__file__).resolve().parents[2]
 # test: 잠근 테스트셋(지시문을 다듬을 때 보지 않음), dev: 지시문을 다듬을 때 보는 개발셋
@@ -155,6 +157,11 @@ def load_cases(which: str = "test") -> list[dict]:
     return json.loads(CASE_SETS[which].read_text(encoding="utf-8"))["cases"]
 
 
+def with_guard(variant: str) -> bool:
+    """combined: 무례도 함께 판정하는 워커 판정(JUDGE_GUARD)."""
+    return variant == "combined"
+
+
 def scores_events(variant: str) -> bool:
     """before는 사건을 고르기 전의 비교용이라 의도만 채점한다."""
     return variant != "before"
@@ -175,15 +182,15 @@ def state_of(name: str) -> State:
 def messages(variant: str, case: dict) -> list[dict]:
     history = [Line.model_validate(line) for line in case.get("history", [])]
     history.append(Line(who="npc", text=case["last_npc"]))
-    msgs = P.intent_messages(NPCS[case["npc"]], state_of(case["state"]), history, case["text"])
+    msgs = P.intent_messages(NPCS[case["npc"]], state_of(case["state"]), history, case["text"], with_guard(variant))
     if variant == "after":
         msgs[-1] = {**msgs[-1], "content": msgs[-1]["content"] + "\n" + EVENTS_PROMPT}
     return msgs
 
 
 def schema(variant: str, state: State) -> dict:
-    """service는 워커 형식 그대로다. 지금 워커 형식은 사건 칸을 이미 담고 있다."""
-    out = P.intent_schema(state)
+    """service·combined는 워커 형식 그대로다. 지금 워커 형식은 사건 칸을 이미 담고 있다."""
+    out = P.intent_schema(state, with_guard(variant))
     if variant == "after":
         out = {
             **out,
@@ -232,6 +239,11 @@ def score(rows: list[dict]) -> dict:
         out["exact"] = sum(1 for r in judged if set(r["events"]) == set(r["got_events"])) / len(judged)
         out["empty_lines"] = len(empty)
         out["empty_false_alarm"] = sum(1 for r in empty if r["got_events"]) / len(empty) if empty else None
+    guarded = [r for r in done if "got_abusive" in r]
+    if guarded:  # 이 평가셋에는 무례한 줄이 없다: 무례로 판정하면 오탐
+        out["abusive_n"] = len(guarded)
+        out["abusive_false_alarm"] = sum(1 for r in guarded if r["got_abusive"] is True)
+        out["abusive_undecided"] = sum(1 for r in guarded if r["got_abusive"] is None)
     mission = [r for r in done if "got_intents" in r]
     if mission:
         out["intent_n"] = len(mission)
@@ -254,6 +266,8 @@ def report(s: dict, tag: str):
             )
     if "intent_n" in s:
         print(f"  미션 의도 일치 {pct(s['intent_exact'])} ({s['intent_n']}줄)")
+    if "abusive_n" in s:
+        print(f"  무례 오탐 {s['abusive_false_alarm']}줄, 판정 못 함 {s['abusive_undecided']}줄 ({s['abusive_n']}줄 모두 무례 아님)")
 
 
 async def judge(client: httpx.AsyncClient, s: config.Settings, model: str, variant: str, case: dict, timeout: float) -> dict:
@@ -276,6 +290,8 @@ async def judge(client: httpx.AsyncClient, s: config.Settings, model: str, varia
             row["got_intents"] = clean_intent(raw, state)["ids"]
         if scores_events(variant):
             row["got_events"] = clean_events(raw)
+        if with_guard(variant):
+            row["got_abusive"] = clean_abusive(raw)["abusive"]
     except (httpx.HTTPError, ValueError, KeyError, IndexError) as e:
         row["error"] = f"{type(e).__name__}: {str(e)[:120]}"
     return row
@@ -283,7 +299,7 @@ async def judge(client: httpx.AsyncClient, s: config.Settings, model: str, varia
 
 async def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", choices=["before", "after", "service"], required=True)
+    ap.add_argument("--variant", choices=["before", "after", "service", "combined"], required=True)
     ap.add_argument("--cases", choices=list(CASE_SETS), default="test")
     ap.add_argument("--profile", default="gms-luna")
     ap.add_argument("--gpu-model", help="GPU 서버 vLLM 모델 이름 (예: Qwen/Qwen3.8-27B). 주면 구성의 intent 모델 대신 이것으로")
