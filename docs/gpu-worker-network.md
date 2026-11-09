@@ -80,12 +80,14 @@ install -m 600 infra/compose/compose.prod-worker-network.yaml \
 | `STT_CHAIN` | `gpu:turbo-lr1e4,gms:whisper-1,groq:whisper-large-v3-turbo` |
 | `STT_GPU_BASE_URL` | `http://172.30.0.1:18431/v1` |
 | `STT_FIRST_TIMEOUT_S` | `3` |
-| `GUARD_GPU_MODEL` | `guard-qwen3.8-27b-r16` |
+| `GUARD_GPU_MODEL` | 비움 (판정 vLLM이 무례 전용 LoRA 대신 합친 판정 모델을 띄움) |
+| `JUDGE_GPU_MODEL` | `Qwen/Qwen3.8-27B` (주소·토큰은 `GUARD_GPU_*`를 같이 씀) |
+| `JUDGE_GUARD` | `true` (의도 판정이 무례도 함께 판정, Spring은 `/v1/guard`를 부르지 않음) |
 | `GUARD_GPU_BASE_URL` | `http://172.30.0.1:18432/v1` |
 | `TTS_GPU_BASE_URL` | `http://172.30.0.1:18433` |
 | `STT_GPU_TOKEN`·`GUARD_GPU_TOKEN`·`TTS_GPU_TOKEN` | 같은 GPU 서비스의 개발 설정과 일치하는 값. 화면·저장소에 출력하지 않음 |
 
-Spring과 AI 워커 사이의 `AI_WORKER_TOKEN`은 환경별로 분리합니다. 위 세 GPU 토큰을 공유하는 것과 구분합니다. GPU 설정을 켰다면 토큰도 채워야 워커가 시작할 수 있습니다. GPU를 쓰지 않는 구성은 `STT_CHAIN`·`STT_GPU_BASE_URL`·`GUARD_GPU_MODEL`·`GUARD_GPU_BASE_URL`·`TTS_GPU_BASE_URL`을 비워 API·CPU 경로를 사용합니다.
+Spring과 AI 워커 사이의 `AI_WORKER_TOKEN`은 환경별로 분리합니다. 위 세 GPU 토큰을 공유하는 것과 구분합니다. GPU 설정을 켰다면 토큰도 채워야 워커가 시작할 수 있습니다. GPU를 쓰지 않는 구성은 `STT_CHAIN`·`STT_GPU_BASE_URL`·`GUARD_GPU_MODEL`·`JUDGE_GPU_MODEL`·`GUARD_GPU_BASE_URL`·`TTS_GPU_BASE_URL`을 비워 API·CPU 경로를 사용합니다.
 
 앱 서버의 터널 계정 `a305-stt-tunnel`은 기존 공개키 인증·원격 포워딩 제한을 유지하고 `PermitListen`에 운영 수신 주소를 함께 허용합니다. 기존 개발 주소도 유지합니다.
 

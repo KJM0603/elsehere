@@ -38,5 +38,6 @@ setsid nohup ~/guard/supervise.sh >> ~/guard/supervise.log 2>&1 &
 ```
 
 - 개발 터널(`172.19.0.1:18432`)은 `~/guard/tunnel_enabled`, 운영 터널(`172.30.0.1:18432`)은 `~/guard/prod_tunnel_enabled` 파일이 있을 때만 겁니다. 입구 허용과 방화벽은 [GPU 터널 네트워크](../../docs/gpu-worker-network.md)를 따릅니다.
-- 기본 모델과 어댑터를 읽는 데 약 3분이 걸립니다. 그동안 워커는 프로필의 판정 모델로 대체합니다.
+- 지금 서비스는 무례 전용 LoRA가 아니라 의도·사건·무례를 한 번에 판정하는 `/v1/judge`(`JUDGE_GPU_MODEL=Qwen/Qwen3.8-27B`, `JUDGE_GUARD=true`)용 기본 모델을 FP8로 띄웁니다(약 40GB, 이전 LoRA 구성은 71GB). LoRA 어댑터는 `~/guard/models`에 남아 있어 `supervise.sh`의 명령을 되돌리면 다시 쓸 수 있습니다.
+- 기본 모델을 읽는 데 약 1분, 처음 한 번은 컴파일까지 약 4분이 걸립니다. 그동안 워커는 프로필의 판정 모델로 대체합니다.
 - Jupyter 서버가 다시 시작되면 [`ai/gpu_autostart`](../gpu_autostart/README.md) 훅이 감시 스크립트를 다시 띄웁니다.
