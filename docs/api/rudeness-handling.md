@@ -1,6 +1,6 @@
 # 무례 처리 합의안 (Spring)
 
-학습자가 NPC에게 무례한 말을 했을 때 Spring이 할 일을 정리한 **합의안**입니다. AI 워커는 판정값과 감점량(`/v1/guard`의 `guard`·`affinity_delta`)만 돌려주고, 횟수를 세고 호감도를 깎고 대화를 끝내는 일은 Spring 규칙이 합니다([AI API 명세](ai-worker.md) 0.1절, 2.2.1절).
+학습자가 NPC에게 무례한 말을 했을 때 Spring이 할 일을 정리한 **합의안**입니다. AI 워커는 판정값과 감점량(`/v1/judge`의 `guard`·`guard_affinity_delta`, 없으면 `/v1/guard`의 `guard`·`affinity_delta`)만 돌려주고, 횟수를 세고 호감도를 깎고 대화를 끝내는 일은 Spring 규칙이 합니다([AI API 명세](ai-worker.md) 0.1절, 2.2.1절).
 
 - 규칙과 지시문은 웹 프로토타입(`prototype/mvp_web`)에서 플레이로 다듬은 것을 그대로 옮겼습니다.
 - Unity·백엔드가 쓰는 응답 칸과 DB 칸은 [MVP API 명세](mvp-api.md) CONV-03과 [ERD](../erd.dbml) v3.2에 있습니다(6절). 이 문서는 그 두 문서를 고치지 않습니다.
@@ -10,8 +10,8 @@
 ## 1. 한 턴의 흐름 (CONV-03)
 
 ```
-학습자 말 ─┬▶ POST /v1/guard  (무례 판정)
-           └▶ POST /v1/judge  (의도·번역)      ← 같은 text·history로 동시에
+학습자 말 ──▶ POST /v1/judge  (의도·번역, JUDGE_GUARD면 무례 판정 guard도)
+              └▶ guard가 없을 때만 POST /v1/guard  (무례 판정, 같은 text·history)
               │
               ├ dropped: true      → 행동 묘사만 있음. 턴으로 세지 않고 notice만 보여 줌
               ├ guard.abusive true → 2절 "무례". 의도는 적용하지 않음
@@ -35,9 +35,9 @@
 
 - 무례한 말에 주문이 섞여 있어도(예: "latte 내놔 이 멍청아") 그 턴은 주문으로 처리하지 않습니다. NPC는 먼저 말투를 짚습니다. 학습자는 같은 주문을 정중하게 다시 말해야 합니다.
 - 무례한 말은 번역 카드("영어로는 이렇게 말해요")를 띄우지 않습니다. 욕을 영어로 가르치는 꼴이 되기 때문입니다.
-- 무례로 센 턴(`rude: true`)은 그 턴을 저장하는 같은 트랜잭션에서 `/v1/guard`의 `affinity_delta`만큼 호감을 깎습니다(`max(-100, affinity + affinity_delta)`). 크기는 NPC 성격에 따라 워커가 정하고, 비어 있으면 공통 규칙의 `rudeAffinityFallback`을 씁니다. `false`·`null`은 깎지 않습니다([AI 워커 명세](ai-worker.md) 2.2.1절).
+- 무례로 센 턴(`rude: true`)은 그 턴을 저장하는 같은 트랜잭션에서 무례 감점량(`guard_affinity_delta` 또는 `/v1/guard`의 `affinity_delta`)만큼 호감을 깎습니다(`max(-100, affinity + affinity_delta)`). 크기는 NPC 성격에 따라 워커가 정하고, 비어 있으면 공통 규칙의 `rudeAffinityFallback`을 씁니다. `false`·`null`은 깎지 않습니다([AI 워커 명세](ai-worker.md) 2.2.1절).
 - `null`은 판정 모델의 빈 답·거절, 시간 초과, 공급자 장애입니다. 무례로 세면 정상 학습자가 억울하게 쫓겨나고, 정상으로 단정하면 번역 카드에 욕이 나올 수 있습니다. 그래서 횟수에는 넣지 않고 번역 카드도 띄우지 않습니다(`userTurn.translation: null`).
-- Spring이 AI 워커에 닿지 못해 `/v1/guard` 응답을 받지 못한 경우도 `null`로 다루고 `guard_error_code`에 `worker_unavailable`을 남깁니다. 무례 판정 때문에 턴을 실패시키지 않습니다.
+- Spring이 AI 워커에 닿지 못해 `/v1/guard` 응답을 받지 못한 경우(의도 판정에 `guard`가 없어 따로 부른 때)도 `null`로 다루고 `guard_error_code`에 `worker_unavailable`을 남깁니다. 무례 판정 때문에 턴을 실패시키지 않습니다.
 
 ## 3. 누적과 퇴장
 

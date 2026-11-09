@@ -63,7 +63,7 @@ AI_WORKER_TOKEN=<Spring과 같은 값> .venv/Scripts/python -m uvicorn app.main:
 | `GUARD_LOCAL_T_LO`, `GUARD_LOCAL_T_HI` | (모델을 주면 필수) | 로컬 점수 ≤ T_LO → 아님, ≥ T_HI → 무례, 그 사이는 LLM. 학습에 쓰지 않은 보정용 데이터에서 고른 값 |
 | `GUARD_GPU_MODEL` | (없음, 꺼짐) | SSAFY GPU 서버 vLLM에 올린 자체 학습 무례 판정 모델 이름(예: `guard-qwen3.8-27b-r16`). 주면 이 모델을 먼저 한 번 부르고, 실패·시간 초과면 구성의 `guard` 모델로 넘김. 한글 낱자모가 섞인 말(오타 "같ㅊ아", "ㄱㅅ")은 이 모델이 욕 줄임말로 잘못 읽어 처음부터 구성의 `guard` 모델로 |
 | `JUDGE_GPU_MODEL` | (없음, 꺼짐) | GPU 서버 vLLM의 의도 판정 모델 이름(예: `Qwen/Qwen3.8-27B`). 주면 의도 판정을 이 모델로 먼저 한 번 부르고, 실패·시간 초과(`JUDGE_GPU_TIMEOUT_S` 2초)·JSON이 아닌 답이면 구성의 `intent` 모델로. 주소·키는 아래 `GUARD_GPU_*`를 같이 씀 |
-| `JUDGE_GUARD` | `false` | `true`면 의도 판정(`/v1/judge`) 한 번이 무례도 함께 판정해 응답에 `guard`·`guard_affinity_delta`를 붙임(시험 중, API 명세 2.2절). Spring이 이 칸을 쓰도록 바뀌기 전에는 켜지 않음 |
+| `JUDGE_GUARD` | `false` | `true`면 의도 판정(`/v1/judge`) 한 번이 무례도 함께 판정해 응답에 `guard`·`guard_affinity_delta`를 붙임(API 명세 2.2절). Spring은 이 칸이 있으면 `/v1/guard`를 따로 부르지 않음 |
 | `GUARD_GPU_BASE_URL` / `GUARD_GPU_TOKEN` | (`GUARD_GPU_MODEL`·`JUDGE_GPU_MODEL`을 주면 필수) | GPU 서버 vLLM의 주소와 키. STT처럼 GPU 서버가 거는 역방향 SSH 터널 입구(STT와 다른 포트, 개발 예: `http://172.19.0.1:18432/v1`, 운영은 `172.30.0.1`) |
 | `GUARD_GPU_TIMEOUT_S` | 3 | GPU 서버 판정 한 번의 상한. vLLM이 처음 보는 동시 요청 수에서 한 번 2.4~2.7초가 걸려 그보다 길게 잡음. 넘으면 재시도 없이 구성의 `guard` 모델로 |
 | `GUARD_BREAKER_FAILURES` / `GUARD_BREAKER_SKIP_S` | 3 / 60 | GPU 서버 판정이 연속으로 이만큼 실패하면 이 시간(초) 동안 건너뛰고 구성의 `guard` 모델로 바로 감. 횟수가 0이면 끔 |

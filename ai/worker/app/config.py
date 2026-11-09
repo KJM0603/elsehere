@@ -119,7 +119,7 @@ class Settings:
     words_budget_s: float = 3.0  # NPC 대답 스트림 안 추천 단어(words)의 상한. 넘으면 words: null(timeout)로 넘기고 done을 보낸다
     judge_budget_s: float = 5.0  # 판정 요청의 의도·무례·번역 각각의 상한 (재시도·대체 모델 포함). 웹 프로토타입 실측 1.2~2.9초
     # 의도 판정이 무례도 함께 판정한다(응답의 guard). 무례 전용 모델(GUARD_GPU_MODEL의 vLLM)을 따로 띄우지 않아도 되게.
-    # 켜도 /v1/guard는 그대로 남는다. Spring이 judge의 guard를 쓰도록 바뀐 뒤에 켤 것
+    # Spring은 응답에 guard가 있으면 /v1/guard를 부르지 않는다. 켜도 /v1/guard는 그대로 남는다(이전 Spring·평가용)
     judge_guard: bool = False
     judge_gpu_model: str = ""  # GPU 서버 의도 판정 모델(gpu_llm 공급자). 있으면 먼저 부르고 실패하면 구성의 intent 모델. 비면 끔
     # GPU 서버 의도 판정 한 번의 상한. 넘으면 바로 구성의 intent 모델로 (JUDGE_BUDGET_S 안에서 그 판정까지 끝나야 한다)

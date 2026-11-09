@@ -30,18 +30,14 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 발화 전송(CONV-03). 의도·번역 판정(/v1/judge)과 무례 판정(/v1/guard)을 함께 부른 뒤 → NPC 대답(/v1/npc/reply) → 턴 전체 음성
- * 저장 순서로 처리한다.
+ * 발화 전송(CONV-03). 의도·번역 판정(/v1/judge) → (워커가 무례를 함께 판정하지 않았으면) 무례 판정(/v1/guard) → NPC 대답
+ * (/v1/npc/reply) → 턴 전체 음성 저장 순서로 처리한다.
  *
  * <p>첫날 연계 미션을 시작한 사용자는 현재 단계의 의도를 판정한다. 성공한 대답과 턴을 저장할 때만 미션을 진행한다. 무례한 말은 미션에 반영하지 않고 횟수를 세며 그
  * NPC의 호감도를 깎고, 한도에 닿으면 NPC가 대화를 끝낸다(docs/api/rudeness-handling.md). 무례가 아닌 말은 의도 판정이 고른 대화
@@ -66,8 +62,6 @@ public class TurnService {
 
   // 워커에 닿지 못해 판정하지 못한 경우. 워커가 돌려주는 이유 코드(timeout 등)와 구분한다.
   static final String GUARD_WORKER_UNAVAILABLE = "worker_unavailable";
-
-  private static final Executor GUARD_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
   // 장면별 상태·의도 규칙을 정하기 전까지 쓰는 자유 대화 상태. 의도는 상태를 바꾸지 않는다.
   private static final WorkerState FREE_TALK =
@@ -158,7 +152,6 @@ public class TurnService {
             && missionState.isEmpty()
             && PoliceDesk.serves(context.npc().summary().npcCode());
 
-    CompletableFuture<GuardResult> guarding = guardAsync(trace, context, request.text());
     JudgeResult judge =
         aiGateway.judge(
             trace,
@@ -175,7 +168,9 @@ public class TurnService {
           judge.notice() == null ? null : Map.of("notice", judge.notice()));
     }
 
-    GuardResult guard = guarding.join();
+    // 워커가 의도 판정에서 무례도 함께 판정했으면(JUDGE_GUARD) 그 결과를 쓰고, 아니면 무례 판정을 따로 부른다.
+    GuardResult guard =
+        judge.guardResult().orElseGet(() -> guardSeparately(trace, context, request.text()));
     boolean rude = Boolean.TRUE.equals(guard.abusive());
     boolean leaving = rude && context.rudeCount() + 1 >= Conversation.RUDE_LIMIT;
     Optional<PoliceDesk.Dispatch> dispatch =
@@ -339,25 +334,13 @@ public class TurnService {
     }
   }
 
-  // 의도 판정과 같은 문장으로 동시에 부른다. 워커에 닿지 못해도 턴을 막지 않고 판정하지 못한 것으로 둔다.
-  private CompletableFuture<GuardResult> guardAsync(
-      WorkerTrace trace, TurnContext context, String text) {
-    Map<String, String> logContext = MDC.getCopyOfContextMap();
-    return CompletableFuture.supplyAsync(
-        () -> {
-          if (logContext != null) {
-            MDC.setContextMap(logContext);
-          }
-          try {
-            return aiGateway.guard(trace, context.npc().workerNpc(), context.history(), text);
-          } catch (BusinessException exception) {
-            return new GuardResult(
-                new GuardResult.Guard(null, GUARD_WORKER_UNAVAILABLE), List.of());
-          } finally {
-            MDC.clear();
-          }
-        },
-        GUARD_EXECUTOR);
+  // 워커에 닿지 못해도 턴을 막지 않고 판정하지 못한 것으로 둔다.
+  private GuardResult guardSeparately(WorkerTrace trace, TurnContext context, String text) {
+    try {
+      return aiGateway.guard(trace, context.npc().workerNpc(), context.history(), text);
+    } catch (BusinessException exception) {
+      return new GuardResult(new GuardResult.Guard(null, GUARD_WORKER_UNAVAILABLE), List.of());
+    }
   }
 
   private Optional<TurnResponse> replay(Long userId, Long conversationId, TurnRequest request) {

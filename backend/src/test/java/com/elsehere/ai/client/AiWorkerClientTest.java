@@ -373,6 +373,36 @@ class AiWorkerClientTest {
   }
 
   @Test
+  @DisplayName("의도 판정이 무례도 함께 판정하면(워커 JUDGE_GUARD) 판정과 감점량을 읽고, 주지 않으면 null이다")
+  void judge_readsGuardAndGuardAffinityDelta() {
+    respond(
+        "/v1/judge",
+        200,
+        "application/json",
+        """
+        {"text": "you idiot", "dropped": false, "events": [], "affinity_delta": 0,
+         "guard": {"abusive": true, "error": null, "error_code": null},
+         "guard_affinity_delta": -6, "usage": []}
+        """);
+    JudgeResult withGuard =
+        client.judge(TRACE, NPC, new WorkerState("free_talk", "", List.of()), List.of(), "Hi");
+    respond(
+        "/v1/judge",
+        200,
+        "application/json",
+        """
+        {"text": "Hi", "dropped": false, "usage": []}
+        """);
+    JudgeResult withoutGuard =
+        client.judge(TRACE, NPC, new WorkerState("free_talk", "", List.of()), List.of(), "Hi");
+
+    assertThat(withGuard.guard()).isEqualTo(new GuardResult.Guard(true, null));
+    assertThat(withGuard.guardAffinityDelta()).isEqualTo(-6);
+    assertThat(withoutGuard.guard()).isNull();
+    assertThat(withoutGuard.guardAffinityDelta()).isNull();
+  }
+
+  @Test
   @DisplayName("무례 판정은 앞선 대화의 무례 표시와 함께 보내고 판정값·사용량을 읽는다")
   void guard_sendsHistoryAndReadsAbusive() {
     respond(

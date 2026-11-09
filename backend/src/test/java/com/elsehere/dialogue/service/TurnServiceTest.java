@@ -805,6 +805,51 @@ class TurnServiceTest {
   }
 
   @Test
+  @DisplayName("의도 판정이 무례 판정까지 주면 무례 판정을 따로 부르지 않고 그 판정과 감점량을 쓴다")
+  void send_judgeIncludesGuard_usesItWithoutCallingGuard() {
+    judgesWithGuard("you idiot", new GuardResult.Guard(true, null), -8);
+    given(
+            aiGateway.reply(
+                any(), any(), any(), any(), eq("you idiot"), anyString(), anyInt(), any()))
+        .willReturn(reply("That's not okay to say.", null));
+
+    TurnResponse response = send("you idiot");
+
+    assertThat(response.conversation().rudeCount()).isEqualTo(1);
+    assertThat(affinity()).isEqualTo(-8);
+    then(aiGateway).should(never()).guard(any(), any(), any(), any());
+  }
+
+  @Test
+  @DisplayName("의도 판정이 무례가 아니라고 함께 판정하면 무례 판정을 부르지 않고 번역 카드를 보여 준다")
+  void send_judgeIncludesPoliteGuard_showsTranslationWithoutCallingGuard() {
+    judgesWithGuard("네 맑아요", new GuardResult.Guard(false, null), null);
+    repliesTo("네 맑아요", reply("Great!", null));
+
+    send("네 맑아요");
+
+    Turn saved = turnRepository.findByRequestId(lastRequestId).orElseThrow();
+    assertThat(saved.getGuardAbusive()).isFalse();
+    assertThat(saved.getTranslationEn()).isEqualTo("Yes, it's sunny.");
+    then(aiGateway).should(never()).guard(any(), any(), any(), any());
+  }
+
+  @Test
+  @DisplayName("의도 판정이 함께 한 무례 판정을 하지 못했으면 이유 코드를 남기고 무례로 세지 않는다")
+  void send_judgeIncludesUndecidedGuard_keepsReasonWithoutCounting() {
+    judgesWithGuard("네 맑아요", new GuardResult.Guard(null, "timeout"), null);
+    repliesTo("네 맑아요", reply("Great!", null));
+
+    TurnResponse response = send("네 맑아요");
+
+    Turn saved = turnRepository.findByRequestId(lastRequestId).orElseThrow();
+    assertThat(saved.getGuardAbusive()).isNull();
+    assertThat(saved.getGuardErrorCode()).isEqualTo("timeout");
+    assertThat(response.conversation().rudeCount()).isZero();
+    then(aiGateway).should(never()).guard(any(), any(), any(), any());
+  }
+
+  @Test
   @DisplayName("무례로 센 말은 의도 판정의 사건 변화량을 더하지 않고 무례 감점만 한다")
   void send_rudeWithEvents_onlyDeductsForRudeness() {
     rudeTo("you idiot, nice town though", -7);
@@ -936,6 +981,23 @@ class TurnServiceTest {
         .willReturn(
             new JudgeResult(
                 text, false, null, null, List.of(usage("intent")), null, List.of(events), 0));
+  }
+
+  // 무례도 함께 판정한 의도 판정(워커 JUDGE_GUARD). 번역은 "Yes, it's sunny."로 둔다.
+  private void judgesWithGuard(String text, GuardResult.Guard guard, Integer guardAffinityDelta) {
+    given(aiGateway.judge(any(), any(), any(), any(), eq(text)))
+        .willReturn(
+            new JudgeResult(
+                text,
+                false,
+                null,
+                new JudgeResult.Translation("Yes, it's sunny.", null),
+                List.of(usage("intent")),
+                null,
+                List.of(),
+                0,
+                guard,
+                guardAffinityDelta));
   }
 
   // 같은 문장에 다시 부르면 마지막 판정값으로 바뀐다.

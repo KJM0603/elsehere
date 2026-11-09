@@ -19,7 +19,7 @@ AI API의 칸 이름은 snake_case이고, 백엔드 API의 camelCase로 바꾸�
 | CONV-01 대화 시작 · 첫 인사 | `/v1/npc/reply` | 이 NPC가 곧 건네기로 한 것(2.7.3절)이 준비됐으면 건네는 지시로 AI가 만듦. 말걸기 대사가 있는 NPC가 먼저 말을 걸면 그 대사(AI 호출 없음). 그 밖에는 인사 지시(`instruction`)로 AI가 만듦. `relationship`도 실으면 알아보는 인사가 됨(2.3절) |
 | CONV-12 추천 단어 | `POST /v1/suggest` | `suggestWords` ← `words`. NPC 대답 응답(CONV-01·03)을 기다리게 하지 않도록 `/v1/npc/reply`는 `suggest_words: false`로 부르고, 대사를 받은 뒤 클라이언트가 CONV-12로 따로 요청함. 끝난 대화의 턴은 요청하지 않음 |
 | CONV-02 음성 인식 | `POST /v1/stt` | `sttRawText` ← `text`, `durationMs` ← `audio_s`×1000. `text: ""`이면 `STT_NO_SPEECH`. 413 `audio_too_large` → `AUDIO_TOO_LARGE`, 415 `audio_format_unsupported` → `AUDIO_FORMAT_UNSUPPORTED` |
-| CONV-03 발화 전송 | `POST /v1/judge`와 `POST /v1/guard`를 동시에 → (Spring 규칙) → `POST /v1/npc/reply` | 판정의 `intent.ids`를 Spring 규칙이 검증해 상태·미션을 확정(`ai_candidates`). 무례 판정은 `/v1/guard`(2.2.1절). 판정의 `events`는 그 학습자 턴에 저장해 이후 `history[].events`로 보냄. 무례가 아닌 턴이면 판정의 `affinity_delta`를 호감에 더함(2.2절). `npcTurn.text` ← `done.text` |
+| CONV-03 발화 전송 | `POST /v1/judge` → (응답에 `guard`가 없을 때만) `POST /v1/guard` → (Spring 규칙) → `POST /v1/npc/reply` | 판정의 `intent.ids`를 Spring 규칙이 검증해 상태·미션을 확정(`ai_candidates`). 무례 판정은 판정의 `guard`(`JUDGE_GUARD`, 2.2절), 없으면 `/v1/guard`(2.2.1절). 판정의 `events`는 그 학습자 턴에 저장해 이후 `history[].events`로 보냄. 무례가 아닌 턴이면 판정의 `affinity_delta`를 호감에 더함(2.2절). `npcTurn.text` ← `done.text` |
 | CONV-03 `npcTurn.speech` | `done.audio_full_id` → `GET /v1/audio/{id}` | 턴 전체 음성 하나를 받아 저장(`npc_audio_key`). `null`이면 `speech.status: FAILED` |
 | CONV-03 스트리밍(`Accept: text/event-stream`) | `/v1/npc/reply`를 `stream_chunks: true`로 | `delta` → `delta` 그대로, `audio`의 `audio_id` → `GET /v1/audio/{id}`로 받은 조각 WAV를 base64로 실어 `audio`(`audio_id: null`이면 `wav: null`), `done` → 턴 저장 뒤 `turn`. 판정까지는 JSON 응답과 같음 |
 | CONV-04 뜻 보기 | `POST /v1/meaning` | `meaningKo` ← `meaning_ko`, `glossary[].meaningKo` ← `glossary[].meaning_ko` |
@@ -34,8 +34,8 @@ AI API의 칸 이름은 snake_case이고, 백엔드 API의 camelCase로 바꾸�
 
 ## 0.1 AI 쪽 규칙 (백엔드 명세에 없는 것)
 
-- **무례 판정**: `/v1/guard`의 `guard.abusive`가 `true`면 무례, `false`면 정상, **`null`이면 판정 못 함**(무례로 세지 않음, 2.2.1절). 무례를 몇 번에 어떻게 제재할지는 Spring 규칙이 정합니다. 누적·퇴장 규칙과 NPC 지시문은 [무례 처리 합의안](rudeness-handling.md)에 있습니다. NPC가 먼저 잘못한 장면의 맞대응(정당방위)은 MVP 장소에 그런 장면이 없어 MVP에서 제외합니다(합의안 4절).
-- **번역 카드**: 학습자 말에 한글이 섞이면 `/v1/judge`가 `translation.english`를 줍니다. 화면에는 `english`가 있고 `/v1/guard`의 `abusive`가 `false`(무례가 아님이 확정)일 때만 보여 줍니다. 무례하거나 판정 못 한(`null`) 말은 보여 주지 않습니다(욕을 영어로 가르치지 않도록).
+- **무례 판정**: 무례 판정 결과(`/v1/judge`의 `guard`, 없으면 `/v1/guard`의 `guard`)의 `abusive`가 `true`면 무례, `false`면 정상, **`null`이면 판정 못 함**(무례로 세지 않음, 2.2.1절). 무례를 몇 번에 어떻게 제재할지는 Spring 규칙이 정합니다. 누적·퇴장 규칙과 NPC 지시문은 [무례 처리 합의안](rudeness-handling.md)에 있습니다. NPC가 먼저 잘못한 장면의 맞대응(정당방위)은 MVP 장소에 그런 장면이 없어 MVP에서 제외합니다(합의안 4절).
+- **번역 카드**: 학습자 말에 한글이 섞이면 `/v1/judge`가 `translation.english`를 줍니다. 화면에는 `english`가 있고 무례 판정의 `abusive`가 `false`(무례가 아님이 확정)일 때만 보여 줍니다. 무례하거나 판정 못 한(`null`) 말은 보여 주지 않습니다(욕을 영어로 가르치지 않도록).
 - **행동 묘사**: `*...*`는 지우고 말만 판정합니다. 행동 묘사만 있으면 `dropped: true`이고 턴으로 세지 않습니다.
 - **난이도**: 1.1절 `level` 표. 판정에는 영향이 없습니다.
 - **한 턴 구조**: NPC 한 턴은 `turnId` 하나, 대답 한 줄(난이도에 따라 1~3문장)입니다. 문장으로 쪼개 저장하지 않습니다(뜻 보기·힌트·추천 단어가 턴 단위).
@@ -144,7 +144,7 @@ Spring 쪽의 턴 전체 제한(STT + 판정 + 대답)은 Spring이 정합니다
 
 ### 2.2 `POST /v1/judge` — 의도·번역
 
-학습자 한 줄을 받아 의도와 번역(한글이 있을 때만)을 **동시에** 돌립니다. 무례 판정은 하지 않습니다. 같은 줄로 `/v1/guard`(2.2.1절)를 동시에 불러 주세요.
+학습자 한 줄을 받아 의도와 번역(한글이 있을 때만)을 **동시에** 돌립니다. `JUDGE_GUARD`를 켜면 의도 판정이 무례도 함께 판정해 응답에 `guard`가 붙습니다(아래). 응답에 `guard`가 없으면 Spring은 같은 줄로 `/v1/guard`(2.2.1절)를 이어서 부릅니다.
 
 요청: `npc`, `scene`(비면 `npc.scene`), `state`(지금 상태: `id`, `desc`, `intents`, `slots`, `current`, `more_intents`, `accumulate_history`), `history`(최대 40줄), `text`(최대 500자, 공백만이면 400 `invalid_request`).
 
@@ -173,7 +173,7 @@ Spring 쪽의 턴 전체 제한(STT + 판정 + 대답)은 Spring이 정합니다
 | `intent.ids` | 말한 순서대로 최대 3개. Spring이 **하나씩 현재 상태에서 다시 검증**해 적용. `id`는 `ids[0]` |
 | `intent.slots` | 요청 `state.slots`에 있는 칸만. 상품은 `catalog` 안의 이름만, `iced`는 `iced_ok`에 있을 때만. 선택 칸(`option`)은 `labels` 중 하나, 말하지 않았으면 `"none"`. 경찰서 창구는 이 칸(`place`)으로 신고 장소를 고름(백엔드 `PoliceDesk`, 평가 `ai/tools/police_report_eval.py`) |
 | `intent.error` | 의도 판정 실패 시 메시지, 이때 `id`는 `unclear`. **상태·금액을 바꾸지 말고 다시 물을 것** |
-| `translation` | 한글이 섞였을 때만 `{"english", "error"}`. 화면에 보여 줄지는 `/v1/guard` 결과로 Spring이 정함(0.1절 번역 카드) |
+| `translation` | 한글이 섞였을 때만 `{"english", "error"}`. 화면에 보여 줄지는 무례 판정 결과로 Spring이 정함(0.1절 번역 카드) |
 | `events` | 이 줄에서 학습자가 한 대화 사건. `GREETING`·`SMALL_TALK`·`PERSONAL_QUESTION`·`APOLOGY`·`COMPLIMENT`·`HELP`·`TASK_DONE`·`LEAVE` 중 0개 이상. 의도 판정과 같은 호출에서 고름. 의도 판정이 실패하면 `[]`, `dropped`면 `null`. **이 줄에 저장해 다음 요청의 `history[].events`로 보냄** |
 | `affinity_delta` | 이 줄의 사건으로 바로 올릴 호감(정수, 0 이상). 의도 판정이 실패하면 `0`, `dropped`면 `null`. 아래 설명 |
 
@@ -181,7 +181,7 @@ Spring 쪽의 턴 전체 제한(STT + 판정 + 대답)은 Spring이 정합니다
 
 **`affinity_delta` — 사건으로 오르는 호감**
 
-- 백엔드는 무례로 세지 않은 턴(`/v1/guard`의 `abusive`가 `true`가 아닌 턴)을 저장하는 **같은 트랜잭션**에서 `affinity = min(100, affinity + affinity_delta)`로 적용합니다. 무례로 센 턴에는 쓰지 않고 `/v1/guard`의 감점만 씁니다(무례 줄의 다른 사건은 버림). 그래서 그 턴의 CONV-03 응답 `conversation.affinity`에 오른 값이 바로 보입니다.
+- 백엔드는 무례로 세지 않은 턴(무례 판정의 `abusive`가 `true`가 아닌 턴)을 저장하는 **같은 트랜잭션**에서 `affinity = min(100, affinity + affinity_delta)`로 적용합니다. 무례로 센 턴에는 쓰지 않고 무례 감점(`guard_affinity_delta` 또는 `/v1/guard`의 `affinity_delta`)만 씁니다(무례 줄의 다른 사건은 버림). 그래서 그 턴의 CONV-03 응답 `conversation.affinity`에 오른 값이 바로 보입니다.
 - 크기는 `사건 인상 × affinityFollowRate(0.75) × NPC 사건 반응 크기`입니다. 인상은 공통 규칙 `world-rules.json`의 `conversationEvents`입니다(인사 +1, 용건 끝냄 +2, 사과 +5, 칭찬 +9, 잡담·사적인 질문·작별 0). 카드 없는 NPC에게 칭찬 한 번은 호감 +7입니다. 반응 크기는 `npc.profile`의 성격 5축과 행동 조각으로 정하고, 카드가 없으면 1입니다.
 - 이번 대화의 앞선 학습자 줄(`history`, 최대 40줄)에서 센 사건은 다시 세지 않습니다(칭찬을 반복해도 한 번). 무례 줄(`rude: true`)의 사건은 센 적 없는 것으로 봅니다.
 - 앞선 줄까지와 이 줄까지의 몫을 각각 반올림해 차이를 돌려줍니다. 그래서 한 대화에서 더한 합은 대화 전체 인상을 한 번에 반올림한 값과 같습니다. 예: 카드 없는 NPC에게 인사 → 칭찬 → 용건 끝냄이면 `1`, `7`, `1`로 합 `9`입니다(줄마다 반올림하므로 용건 끝냄 몫이 `2`가 아니라 `1`).
@@ -191,14 +191,14 @@ Spring 쪽의 턴 전체 제한(STT + 판정 + 대답)은 Spring이 정합니다
 
 **GPU 서버 의도 판정 (`JUDGE_GPU_MODEL`)** — 주면 의도 판정을 SSAFY GPU 서버 vLLM의 그 모델로 먼저 한 번 부릅니다(무례 판정과 같은 `gpu_llm` 공급자 `GUARD_GPU_BASE_URL`·`GUARD_GPU_TOKEN`). 오류·시간 초과(`JUDGE_GPU_TIMEOUT_S`, 2초)·JSON이 아닌 답이면 재시도 없이 구성의 의도 모델로 넘기고, 연속으로 `JUDGE_BREAKER_FAILURES`(3)번 실패하면 `JUDGE_BREAKER_SKIP_S`(60초) 동안 GPU를 건너뜁니다. 넘겼으면 `usage`의 `intent` 단계에 `fallback: true`가 남습니다. 기본은 비어 있어 꺼져 있습니다.
 
-**무례도 함께 판정 (`JUDGE_GUARD`, 시험 중)** — `true`면 의도 판정 한 번이 무례도 함께 판정합니다. 무례 판정 전용 모델(2.2.1절 `GUARD_GPU_MODEL`의 vLLM)을 따로 띄우지 않아 GPU 서버 메모리를 줄이려는 설정입니다. 지시문에 `/v1/guard`와 같은 무례 기준과 앞 대화 4줄을 더하고, 출력 형식에 `abusive`(불)를 더합니다. 응답에는 두 칸이 붙습니다.
+**무례도 함께 판정 (`JUDGE_GUARD`)** — `true`면 의도 판정 한 번이 무례도 함께 판정합니다. 무례 판정 전용 모델(2.2.1절 `GUARD_GPU_MODEL`의 vLLM)을 따로 띄우지 않아 GPU 서버 메모리를 줄이려는 설정입니다. 지시문에 `/v1/guard`와 같은 무례 기준과 앞 대화 4줄을 더하고, 출력 형식에 `abusive`(불)를 더합니다. 응답에는 두 칸이 붙습니다.
 
 | 칸 | 규칙 |
 |---|---|
 | `guard` | `/v1/guard`의 `guard`와 같은 `{"abusive", "error", "error_code"}`. 모델 답의 `abusive`가 참/거짓이 아니면 `abusive: null`·`error_code: "unparsed"`, 의도 판정 호출이 실패하면 `abusive: null`과 그 오류 코드. `dropped`면 `null` |
 | `guard_affinity_delta` | `/v1/guard`의 `affinity_delta`와 같음. `abusive`가 `true`일 때만 정수(음수), 아니면 `null` |
 
-기본은 `false`이고, 그때 응답에는 두 칸이 없습니다(지금 응답 그대로). Spring은 아직 `/v1/guard`를 따로 부르므로, Spring이 이 칸을 쓰도록 바뀌기 전에는 켜지 않습니다. 정확도·지연 측정은 `ai/tools/guard_eval.py --judge`(무례 개발셋)와 `ai/tools/event_eval.py --variant combined`(사건·의도 개발셋, 무례 오탐)로 합니다.
+기본은 `false`이고, 그때 응답에는 두 칸이 없습니다. Spring은 응답에 `guard`가 있으면 그것을 무례 판정으로 쓰고 `/v1/guard`를 부르지 않습니다. 없으면(이 칸을 모르는 이전 워커, 또는 꺼짐) `/v1/guard`를 이어서 부르므로, 워커 설정만 바꿔도 양쪽이 함께 바뀝니다. GPU 서버 판정 vLLM은 이때 무례 전용 LoRA 대신 `Qwen/Qwen3.8-27B`를 FP8로 띄웁니다(`ai/guard/supervise.sh`, 메모리 약 40GB). 개발셋 측정(2026-11-09): 무례 F1 0.884~0.899(GMS Luna 따로 판정 0.889), 사건 완전 일치 96%, 의도 일치 94%, 지연 단건 0.41초·동시 10 1.18초. 정확도·지연 측정은 `ai/tools/guard_eval.py --judge`(무례 개발셋)와 `ai/tools/event_eval.py --variant combined`(사건·의도 개발셋, 무례 오탐)로 합니다.
 
 ### 2.2.1 `POST /v1/guard` — 무례 판정만
 
