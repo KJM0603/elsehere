@@ -178,6 +178,9 @@ namespace A305.Dialogue
         /// <param name="npcOffDuty">
         /// 교대 밖이라 일하지 않는 직원과의 대화인지. 서버 대화 시작(CONV-01)에 보내 응대 대신 일상 상황으로 대화하게 한다.
         /// </param>
+        /// <param name="placeCode">
+        /// 대화가 열린 장소 코드(CONV-01). 비우면 플레이어가 있는 곳으로 정한다. 택시처럼 플레이어 위치와 다른 곳이면 넘긴다.
+        /// </param>
         /// <returns>대화를 시작했으면 true. 이미 대화 중이면 false.</returns>
         public bool TryStart(
             string npcCode,
@@ -187,7 +190,8 @@ namespace A305.Dialogue
             bool npcOffDuty = false,
             long? reviewCardId = null,
             Func<string, Task<ConversationStart>> reviewStart = null,
-            NpcTravelContext npcTravelContext = null
+            NpcTravelContext npcTravelContext = null,
+            string placeCode = null
         )
         {
             if (
@@ -226,7 +230,8 @@ namespace A305.Dialogue
                     npcOffDuty,
                     reviewCardId,
                     reviewStart,
-                    npcTravelContext
+                    npcTravelContext,
+                    placeCode ?? PlayerPlaceCode()
                 );
             }
             else
@@ -456,6 +461,16 @@ namespace A305.Dialogue
             Application.OpenURL(VoiceConsent.DocumentUrl);
         }
 
+        // 말을 거는 플레이어가 NPC 바로 옆에 있으므로 플레이어가 있는 곳이 NPC가 지금 있는 곳이다.
+        private string PlayerPlaceCode()
+        {
+            ShopInterior shop = ShopInterior.Occupied;
+            return PlaceScenes.CodeOf(
+                player.gameObject.scene.name,
+                shop != null ? shop.PlaceCode : null
+            );
+        }
+
         private void StartServerConversation(
             string npcCode,
             string npcName,
@@ -463,7 +478,8 @@ namespace A305.Dialogue
             bool npcOffDuty,
             long? reviewCardId = null,
             Func<string, Task<ConversationStart>> reviewStart = null,
-            NpcTravelContext npcTravelContext = null
+            NpcTravelContext npcTravelContext = null,
+            string placeCode = null
         )
         {
             serverConversation = new ServerConversation(
@@ -474,6 +490,7 @@ namespace A305.Dialogue
                 initiatedBy,
                 npcOffDuty: npcOffDuty,
                 npcTravelContext: npcTravelContext,
+                placeCode: placeCode,
                 reviewCardId: reviewCardId,
                 reviewStart: reviewStart
             );
