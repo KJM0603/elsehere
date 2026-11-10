@@ -65,7 +65,7 @@ class DialogueTravelContextTest {
       assertThat(
               validator.validate(
                   new StartConversationRequest(
-                      UUID.randomUUID(), "CAFE_STAFF", InitiatedBy.USER, true, invalid)))
+                      UUID.randomUUID(), "CAFE_STAFF", InitiatedBy.USER, true, invalid, null)))
           .hasSize(4);
       assertThat(
               validator.validate(

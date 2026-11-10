@@ -105,6 +105,7 @@ Understand what they mean, and always reply in English.
 
 # 마을 전체 안내. 모든 NPC가 일하는 곳과 마을을 아는 사람처럼 답하고 길을 알려 주며, 3D 마을에 없는 곳은 지어내지 않게 한다.
 # Unity TownScene·HotelScene에 실제로 있는 곳과 자리만 적는다 (장소를 더하거나 옮기면 여기도 고친다).
+# 매장 이름을 바꾸면 백엔드 ConversationPlace(NPC가 지금 있는 곳)도 같이 고친다.
 # 본길은 남북으로 뻗고 집에서 나오면 북쪽을 본다. 왼쪽·오른쪽은 걷는 방향마다 달라지므로 끝·교차로·맞은편·옆으로 적는다
 TOWN_GUIDE = """## Town
 Maple Town is small, and everyone who works here knows the whole main street and can give simple directions.
