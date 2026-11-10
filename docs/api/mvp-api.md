@@ -534,14 +534,14 @@ AI 제한 오류는 화면 19의 "계속 쓸 수 있어요" 목록에 쓸 기능
   "levelTest": { "testId": 9, "status": "DONE" },
   "levels": [
     { "level": 1, "name": "초급", "available": true, "description": "천천히, 쉬운 단어와 짧은 문장으로 말해요." },
-    { "level": 2, "name": "중급", "available": false, "description": null },
+    { "level": 2, "name": "중급", "available": true, "description": "자연스러운 일상 영어로, 관용구를 섞어 조금 더 길게 말해요." },
     { "level": 3, "name": "고급", "available": false, "description": null }
   ]
 }
 ```
 
 - 화면 05의 "레벨 테스트 추천" 배지는 `recommendedLevel`이 있을 때만 보여줍니다.
-- 난이도는 초급·중급·고급 3단계이고 MVP는 초급만 고를 수 있습니다. `available: false`인 단계는 "추후 제공" 카드입니다. 단계 이름과 설명은 서버 설정값이며, 중급·고급의 설명과 단계별 차이는 `[미정]`입니다.
+- 난이도는 초급·중급·고급 3단계이고 초급·중급을 고를 수 있습니다. 고급은 잠가 둡니다. `available: false`인 단계는 "추후 제공" 카드입니다. 단계 이름과 설명은 서버 설정값이며, 중급·고급의 설명과 단계별 차이는 `[미정]`입니다.
 - `levelTest`는 마지막으로 시작하거나 건너뛴 테스트(`last_test_id`)입니다. BOOT-01의 `onboardingStep: LEVEL` 사용자는 이 상태가 `DONE`, `QUIT`, `SKIPPED`면 화면 05, 없거나 `IN_PROGRESS`면 화면 04로 갑니다.
 - `selectedLevel`은 ONB-09 전까지 `null`입니다. DB에는 `selected_level`이 필수라 프로필을 만들 때 1로 저장하고, ONB-09 처리 여부는 `onboardingStep`으로 판단합니다. `[제안]`
 - 레벨 테스트 기록이 없으면 `levelTest`는 응답에 담지 않습니다.
@@ -553,7 +553,8 @@ AI 제한 오류는 화면 19의 "계속 쓸 수 있어요" 목록에 쓸 기능
 { "selectedLevel": 1 }
 ```
 
-- MVP는 1단계만 허용합니다. 다른 값은 `VALIDATION_FAILED`입니다.
+- 1(초급)·2(중급)만 허용합니다. 다른 값은 `VALIDATION_FAILED`입니다.
+- 고른 난이도는 이후 시작하는 대화의 `levelApplied`가 되어 NPC 대답·힌트·뜻 보기·피드백 난이도로 쓰입니다.
 - 처음 설정하면 `onboardingStep`이 `TUTORIAL`로 넘어가고 응답에 `onboardingStep`을 담습니다. 응답은 `{ "languageCode": "en-US", "selectedLevel": 1, "onboardingStep": "TUTORIAL" }`입니다.
 - 튜토리얼 단계 이후에 다시 설정하면 난이도만 바꾸고 `onboardingStep`은 그대로 둡니다. 고른 적 없는 언어면 `404 NOT_FOUND`입니다.
 
@@ -904,7 +905,7 @@ AI 제한 오류는 화면 19의 "계속 쓸 수 있어요" 목록에 쓸 기능
 - 화면 11의 튜토리얼에서는 결과를 대본의 대사와 비교하는 데 씁니다. 튜토리얼 음성 인식은 사용자 한도에서 차감하지 않습니다(1.4).
 - 무음·인식 실패는 `STT_NO_SPEECH`입니다.
 - 인식 대상은 영어입니다. 한국어로 말하면 거르거나 번역하지 않고 한글 그대로 전사합니다. 그 문장의 번역은 CONV-03이 맡습니다.
-- 서버는 인식에 철자 힌트를 함께 보냅니다. 학습자 닉네임(게스트 제외), `TURN`이면 대화 NPC 이름과 그 NPC 장소의 메뉴·상품 이름(예: 카페의 `Iced Americano`), 직전 NPC 대사입니다. 장소별 단어는 [`content/speech-words.json`](../../backend/src/main/resources/content/speech-words.json)에 둡니다.
+- 서버는 인식에 철자 힌트를 함께 보냅니다. 학습자 닉네임(게스트 제외), `TURN`이면 대화 NPC 이름·같은 장소 NPC 이름·그 장소의 메뉴·상품 이름(예: 카페의 `Iced Americano`)과 직전 NPC 대사, 그리고 늘 마을·가게 이름(`Maple Town`, `Maple Bakery` 등)입니다. 장소별 단어와 마을 단어는 [`content/speech-words.json`](../../backend/src/main/resources/content/speech-words.json)에 둡니다.
 - 녹음 형식은 `webm`, `ogg`, `mp4`, `wav`, `mpeg`이며 Unity는 16kHz 모노 16비트 WAV로 보냅니다. `audio` 파일 부분에 `Content-Type`(예: `audio/wav`)을 붙입니다.
 - 녹음은 최대 3MB입니다. 서버는 AI를 호출하기 전에 크기와 형식을 확인해 `AUDIO_TOO_LARGE`(413), `AUDIO_FORMAT_UNSUPPORTED`(415)로 거절합니다. 녹음 길이(최대 15초, 무음이 3초 넘게 이어지면 자동 종료)는 클라이언트 녹음 규칙으로 지킵니다. `durationMs`는 인식 뒤에 알 수 있으므로 거절 기준으로 쓰지 않습니다.
 - 받은 음성은 전사 후 보관하지 않습니다. 녹음 음성 활용(`TRAINING_VOICE`)에 동의한 사용자의 녹음만 인식 결과와 함께 학습용으로 보관합니다(`training_recordings`, [AI 개선 데이터 활용 기준](../ai-training-data.md)). 무음·인식 실패는 보관하지 않고, 보관에 실패해도 전사 응답은 그대로 돌려줍니다.
