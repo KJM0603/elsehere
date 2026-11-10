@@ -941,7 +941,8 @@ AI 제한 오류는 화면 19의 "계속 쓸 수 있어요" 목록에 쓸 기능
   },
   "conversation": { "status": "ACTIVE", "endReason": null, "rudeCount": 0, "rudeLimit": 3, "affinity": 12, "timeLimitAt": "2026-11-05T14:05:00+09:00", "graceUntil": "2026-11-05T14:05:30+09:00", "closing": false, "finalTurnsRemaining": 0 },
   "missionUpdates": [],
-  "policeDispatch": null
+  "policeDispatch": null,
+  "taxiDestination": null
 }
 ```
 
@@ -957,6 +958,8 @@ AI 제한 오류는 화면 19의 "계속 쓸 수 있어요" 목록에 쓸 기능
 - 서버는 한 턴에서 무례 판정과 의도·번역 판정을 같은 문장으로 동시에 요청하고 둘 다 기다린 뒤 NPC 대답을 만듭니다.
 
 **경찰 신고** — 경찰서 창구의 경찰관(`POLICE_OFFICER`·`POLICE_SERGEANT`·`POLICE_PATROL_OFFICER`·`POLICE_ROOKIE`)에게 한 말은 의도 판정이 정해진 단어가 아니라 문맥으로 출동할 일(도난·분실·사고·싸움·수상한 사람 등)인지와 장소를 고릅니다. 출동할 일과 장소가 나오면(본길이나 장소를 모르면 본길 순찰) `policeDispatch`에 `{ "placeCode": "BAKERY" }`처럼 출동할 곳을 담고, 경찰관이 직접 순찰차로 간다고 말하며 그 턴에 대화를 마칩니다(`ENDED_BY_NPC`). `placeCode`는 마을 장소 코드(`HOME`·`HOTEL`·`CAFE`·`SHOP`·`POST_OFFICE`·`DINER`·`BANK`·`LAUNDROMAT`·`FLOWER_SHOP`·`BARBER`·`BAKERY`·`PARK`·`ARCADE`·`HOME_STORE`·`ICE_CREAM_PLAZA`)이고, `null`이면 본길 순찰입니다. 신고만 하고 장소를 말하지 않았으면 출동하지 않고 경찰관이 장소를 묻습니다. 비번(`npcOffDuty`) 경찰관과의 대화, 출동하지 않는 턴, 무례로 센 턴에서는 `policeDispatch`가 `null`입니다. 접수 여부와 장소는 사용자 턴에 저장하므로 같은 `requestId`로 다시 보내도 동일한 출동 정보를 돌려줍니다. 클라이언트는 `userTurn.turnId`로 중복 접수를 막고 추가 신고를 순서대로 보관합니다. 경찰관은 앞선 출동이 끝난 뒤 차례로 출동하므로 정확한 출발 시각은 약속하지 않습니다. 판정 상태는 백엔드 `PoliceDesk`, 평가는 `ai/tools/police_report_eval.py`입니다.
+
+**택시 목적지** — 택시 기사(`TAXI_DRIVER`)에게 한 말은 의도 판정이 정해진 단어가 아니라 최근 대화 6줄까지 보고 목적지를 고릅니다. "거기 가 주세요"처럼 앞에서 말한 장소를 가리키거나 "The first one."처럼 기사가 말한 곳에 답해도 알아듣습니다. 택시가 가는 곳으로 가자고 하면 `taxiDestination`에 `{ "placeCode": "DINER" }`처럼 갈 곳을 담고, 기사가 지금 그곳으로 간다고 말합니다. `placeCode`는 택시 목적지 코드(`HOME`·`HOTEL`·`CAFE`·`SHOP`·`POST_OFFICE`·`DINER`·`BANK`·`LAUNDROMAT`·`FLOWER_SHOP`·`BARBER`·`POLICE_STATION`)입니다. 가는 도중에 다른 곳을 말하면 새 목적지를 보냅니다. 택시가 가지 않는 곳(북쪽 빵집·오락실 등, 마을 밖)이거나 어느 곳인지 모르면 출발하지 않고 기사가 갈 수 있는 곳을 알려 주며 묻습니다. 택시에서는 대화가 끝나면 승객이 내리므로 작별·용건 끝냄(`LEAVE`·`TASK_DONE`)으로 대화를 마치지 않고, 도착하면 클라이언트가 대화를 끝냅니다. 쉬는 중(`npcOffDuty`)인 기사와의 대화, 목적지를 말하지 않은 턴, 무례로 센 턴에서는 `taxiDestination`이 `null`입니다. 목적지는 사용자 턴에 저장하므로 같은 `requestId`로 다시 보내도 같은 값을 돌려줍니다. 판정 상태는 백엔드 `TaxiRide`, 평가는 `ai/tools/taxi_destination_eval.py`입니다.
 
 **스트리밍** — 요청 헤더에 `Accept: text/event-stream, application/json`을 붙이면 NPC 대사 글자와 문장 조각 음성을 만들어지는 대로 SSE(`text/event-stream`)로 받습니다. 요청 본문, 판정 → 대답 순서, 턴 저장, 같은 `requestId` 처리는 위와 같습니다. Accept에 `text/event-stream`이 없으면 지금처럼 JSON 한 번으로 응답합니다. 전송→첫 글자·첫 음성이 대답 전체를 기다리는 것보다 짧습니다.
 
