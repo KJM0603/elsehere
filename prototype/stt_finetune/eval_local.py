@@ -105,6 +105,7 @@ def main():
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--compute-type", default="float16")
     ap.add_argument("--beam", type=int, default=5)
+    ap.add_argument("--language", default="en", help="서비스는 ko 고정 (S15P31A305-791 한국어 섞은 모델 비교용)")
     a = ap.parse_args()
 
     from faster_whisper import WhisperModel
@@ -117,7 +118,7 @@ def main():
     out = []
     for i, r in enumerate(rows, 1):
         t = time.time()
-        segs, _ = model.transcribe(load_wav(split_dir / r["audio"]), language="en", beam_size=a.beam,
+        segs, _ = model.transcribe(load_wav(split_dir / r["audio"]), language=a.language, beam_size=a.beam,
                                    condition_on_previous_text=False, vad_filter=False)
         hyp = " ".join(s.text.strip() for s in segs)
         first, last = edges(r["text"], hyp)
