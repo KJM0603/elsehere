@@ -758,6 +758,17 @@ namespace A305.Dialogue
                 return;
             }
 
+            // 벤의 대본 힌트는 현재 연습 문장을 입력칸에 넣어 정해진 흐름을 이어 간다.
+            if (content.IsGuided)
+            {
+                if (string.IsNullOrEmpty(content.HintText))
+                    HintRequested?.Invoke();
+                string guidedHint = content?.HintText;
+                if (!string.IsNullOrEmpty(guidedHint))
+                    inputField.text = guidedHint;
+                return;
+            }
+
             hintVisible = !hintVisible;
             if (hintVisible && string.IsNullOrEmpty(content.HintText) && !awaitingHint)
             {
