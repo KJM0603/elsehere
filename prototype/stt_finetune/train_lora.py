@@ -137,7 +137,7 @@ def main():
     ap.add_argument("--warmup", type=int, default=200)
     ap.add_argument("--rank", type=int, default=32)
     ap.add_argument("--eval-every", type=int, default=500)
-    ap.add_argument("--eval-per-level", type=int, default=30)
+    ap.add_argument("--eval-per-level", type=int, default=30, help="0이면 학습 중 평가를 건너뜀 (서버 CPU가 붐비면 greedy 생성이 CPU에 묶여 수 분씩 걸림)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--language", default="en", help="언어 토큰 (행에 language가 있으면 그것). 서비스는 ko 고정")
@@ -187,7 +187,8 @@ def main():
     note(event="start", name=name, base=a.base, train_segments=len(train), train_hours=round(sum(r["duration"] for r in train) / 3600, 1),
          steps=steps, batch=a.batch, grad_accum=a.grad_accum, lr=a.lr, rank=a.rank, eval_segments=len(ev),
          sources=sources, missing_audio=missing, language=a.language, prompt_prob=a.prompt_prob)
-    w, by = evaluate(model, proc, ev, a.language); note(event="eval", step=0, wer=w, by_level=by)
+    if ev:
+        w, by = evaluate(model, proc, ev, a.language); note(event="eval", step=0, wer=w, by_level=by)
 
     step, micro, t0, run_loss = 0, 0, time.time(), []
     while step < steps:
@@ -207,7 +208,8 @@ def main():
                      eta_min=round((time.time() - t0) / step * (steps - step) / 60, 1))
                 run_loss = []
             if step % a.eval_every == 0 or step == steps:
-                w, by = evaluate(model, proc, ev, a.language); note(event="eval", step=step, wer=w, by_level=by)
+                if ev:
+                    w, by = evaluate(model, proc, ev, a.language); note(event="eval", step=step, wer=w, by_level=by)
                 model.save_pretrained(out_dir / "adapter")
             if step >= steps: break
 
