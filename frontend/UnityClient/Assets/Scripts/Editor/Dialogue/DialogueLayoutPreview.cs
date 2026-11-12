@@ -73,6 +73,49 @@ namespace A305.EditorTools.Dialogue
             );
         }
 
+        // 길게 주고받아 대사 칸이 커지고 영어 표현 카드까지 뜬 화면에서도 단어와 펼친 추천 문장이 보이는지 본다.
+        public static void CaptureSuggestionsWithLongLines()
+        {
+            DialoguePanelView view = OpenCafe(out Camera camera, out Vector3 eye, out Vector3 face);
+            view.Show(
+                new WordPreviewContent
+                {
+                    PreviewLines = new[]
+                    {
+                        DialogueLine.FromUser("저도 여기서 일하면서 꿀 빨고 싶습니다"),
+                        DialogueLine.FromNpc(
+                            "I'm passing that on to the manager now. They ask, 'What work experience do you have?'",
+                            null
+                        ),
+                        DialogueLine.FromUser(
+                            "저도 저금통에 저축하고 저금통 깨서 돈을 뺀 경험이 있습니다. 지금 은행 업무와 연관성이 매우 높습니다"
+                        ),
+                        DialogueLine.FromNpc(
+                            "That is a start, but bank work needs more care. What experience do you have helping customers?",
+                            "그건 시작이지만, 은행 일에는 더 세심한 주의가 필요해요. 고객을 도와본 경험이 있으세요?"
+                        ),
+                    },
+                    UserTranslation =
+                        "I also have experience saving money in a piggy bank and breaking it open to "
+                        + "take the money out. That's very relevant to banking work now.",
+                }
+            );
+            Invoke(view, "ToggleMeaning");
+            Invoke(view, "PressHint");
+            string output = OutputFolder();
+            RenderThemes(camera, view, eye, face, output, "suggestions-long-lines");
+            Render(
+                camera,
+                view,
+                eye,
+                face,
+                Path.Combine(output, "suggestions-long-lines-short.png"),
+                1280,
+                720,
+                showLatest: true
+            );
+        }
+
         public static void CaptureFourLines()
         {
             DialoguePanelView view = OpenCafe(out Camera camera, out Vector3 eye, out Vector3 face);

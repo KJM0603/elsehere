@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using A305.Player;
 using A305.Theme;
+using A305.World;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -1380,6 +1381,14 @@ namespace A305.Dialogue
         private const float HelpMargin = 40;
         private const float HelpWidth = 390;
 
+        // 단어·추천 문장 카드 자리. 오른쪽 위 스피커 왼쪽으로 비켜, 화면 위 여백부터 쓴다.
+        private const float SuggestionsTop = HudTopBarLayout.Margin;
+        private const float SuggestionsRight = HudTopBarLayout.PhoneRight;
+
+        // 대사가 길어도 지키는 두 카드의 높이와, 대사가 짧을 때 커지는 상한
+        private const float MinSuggestionsHeight = 454;
+        private const float MaxSuggestionsHeight = 534;
+
         [SerializeField]
         private TMP_Text vehicleStatusText;
 
@@ -1467,7 +1476,12 @@ namespace A305.Dialogue
                 nameWidth,
                 hasEarlierLines,
                 hasTranslation,
-                TranslationCardHeight(DialogueCinemaLayout.TranslationWidth(column))
+                TranslationCardHeight(DialogueCinemaLayout.TranslationWidth(column)),
+                // 대사 칸이 끝까지 커지면 단어·추천 문장 카드가 제목만 남으므로 카드 자리를 먼저 잡는다.
+                suggestions != null
+                && reviewReference == null
+                    ? SuggestionsTop + 2 * DialogueCinemaLayout.Gap + MinSuggestionsHeight
+                    : 0
             );
             frame.anchorMin = Vector2.zero;
             frame.anchorMax = new Vector2(1, 0);
@@ -1539,10 +1553,15 @@ namespace A305.Dialogue
                 lastCanvasSize.y - HelpTop - layout.Name.yMax - 2 * DialogueCinemaLayout.Gap;
             if (suggestions != null && reviewReference == null)
             {
+                float suggestionsRoom =
+                    lastCanvasSize.y
+                    - SuggestionsTop
+                    - layout.Name.yMax
+                    - 2 * DialogueCinemaLayout.Gap;
                 suggestions.SetBounds(
-                    new Vector2(-HelpMargin, -HelpTop),
-                    Mathf.Min(HelpWidth, lastCanvasSize.x - 2 * HelpMargin),
-                    Mathf.Clamp(helpRoom, 0, 440)
+                    new Vector2(-SuggestionsRight, -SuggestionsTop),
+                    Mathf.Min(HelpWidth, lastCanvasSize.x - 2 * SuggestionsRight),
+                    Mathf.Clamp(suggestionsRoom, 0, MaxSuggestionsHeight)
                 );
                 PlaceVehicleStatus(layout);
                 return;

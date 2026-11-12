@@ -46,13 +46,17 @@ namespace A305.Dialogue
         /// <param name="hasEarlierLines">
         /// 보이는 대사 위에 지난 대사가 있는지. 있으면 최소 높이를 두지 않고 대사 칸을 보이는 대사에 딱 맞춰, 지난 대사가 반쯤 비치지 않게 한다.
         /// </param>
+        /// <param name="roomAbove">
+        /// 이름 줄 위로 비워 둘 높이. 오른쪽 위 단어·추천 문장 카드가 내용을 보일 자리로, 대사 칸은 그 아래까지만 커진다.
+        /// </param>
         public static DialogueCinemaLayout Compute(
             Vector2 canvasSize,
             float linesHeight,
             float nameWidth,
             bool hasEarlierLines = false,
             bool hasTranslation = false,
-            float translationHeight = TranslationHeight
+            float translationHeight = TranslationHeight,
+            float roomAbove = 0
         )
         {
             float width = Mathf.Min(ColumnWidth, canvasSize.x - 2 * SideMargin);
@@ -86,6 +90,15 @@ namespace A305.Dialogue
             if (stackedTranslation)
                 reservedHeight += cardHeight + Gap;
             float maxLines = Mathf.Min(MaxLinesHeight, Mathf.Max(0, canvasSize.y - reservedHeight));
+            // 이름 줄 위를 비워 두되, 낮은 화면에서도 대사 칸은 최소 높이까지만 양보한다.
+            if (roomAbove > 0)
+            {
+                float stackWithoutLines = reservedHeight - FadeHeight;
+                maxLines = Mathf.Min(
+                    maxLines,
+                    Mathf.Max(MinLinesHeight, canvasSize.y - roomAbove - stackWithoutLines)
+                );
+            }
             layout.Lines = new Rect(
                 left,
                 layout.Status.yMax + 10,

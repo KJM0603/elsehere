@@ -243,5 +243,41 @@ namespace A305.Dialogue.Tests
                     .Within(.01f)
             );
         }
+
+        // 대사 칸이 끝까지 커지면 오른쪽 위 단어·추천 문장 카드가 제목만 남는다. 카드 자리만큼은 이름 줄 위를 비워 둔다.
+        [Test]
+        public void LongLines_LeaveTheRoomAboveTheNameRow()
+        {
+            const float roomAbove = 520;
+
+            DialogueCinemaLayout layout = DialogueCinemaLayout.Compute(
+                Wide,
+                linesHeight: 2000,
+                nameWidth: 120,
+                hasEarlierLines: true,
+                roomAbove: roomAbove
+            );
+
+            Assert.That(layout.Name.yMax, Is.LessThanOrEqualTo(Wide.y - roomAbove + .01f));
+            Assert.That(
+                layout.Lines.height,
+                Is.GreaterThan(DialogueCinemaLayout.MinLinesHeight),
+                "남는 높이는 대사 칸이 씁니다."
+            );
+        }
+
+        [Test]
+        public void ShortScreen_KeepsTheMinimumLinesBeforeTheRoomAbove()
+        {
+            DialogueCinemaLayout layout = DialogueCinemaLayout.Compute(
+                new Vector2(1920, 720),
+                linesHeight: 2000,
+                nameWidth: 120,
+                hasEarlierLines: true,
+                roomAbove: 520
+            );
+
+            Assert.That(layout.Lines.height, Is.EqualTo(DialogueCinemaLayout.MinLinesHeight));
+        }
     }
 }

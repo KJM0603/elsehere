@@ -219,6 +219,45 @@ namespace A305.Dialogue.PlayModeTests
             Assert.That(card.rect.size, Is.EqualTo(size));
         }
 
+        // 길게 주고받아 대사 칸이 커져도 오른쪽 위 카드가 제목만 남지 않고 단어와 문장을 보인다.
+        [UnityTest]
+        public IEnumerator LongConversation_KeepsRoomForWordsAndTheSentence()
+        {
+            var scaler = panelObject.GetComponentInChildren<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = Screen.height / 1080f;
+            const string longLine =
+                "I also have experience saving money in a piggy bank and breaking it open to take "
+                + "the money out. That is very relevant to banking work now, so please hire me.";
+            content.EarlierLines = new[]
+            {
+                DialogueLine.FromNpc(longLine, null),
+                DialogueLine.FromUser(longLine),
+                DialogueLine.FromNpc(longLine, null),
+                DialogueLine.FromUser(longLine),
+            };
+            content.CurrentLine = DialogueLine.FromNpc(longLine, null);
+            content.HintText = HintSentence;
+            view.Refresh();
+            yield return null;
+            view.UpdateLayout();
+            Canvas.ForceUpdateCanvases();
+
+            TMP_Text words = FindChild("SuggestedWordsBody").GetComponent<TMP_Text>();
+            TMP_Text sentence = FindChild("HintSentence").GetComponent<TMP_Text>();
+            float twoLines = 2 * sentence.fontSize;
+            Assert.That(
+                ((RectTransform)words.transform.parent).rect.height,
+                Is.GreaterThanOrEqualTo(twoLines),
+                "단어 카드의 내용 칸"
+            );
+            Assert.That(
+                ((RectTransform)sentence.transform.parent).rect.height,
+                Is.GreaterThanOrEqualTo(twoLines),
+                "추천 문장 카드의 내용 칸"
+            );
+        }
+
         [UnityTest]
         public IEnumerator ReviewReference_KeepsExistingTargetsWithoutGeneralSuggestionCards()
         {
@@ -291,7 +330,9 @@ namespace A305.Dialogue.PlayModeTests
             public string UserTranslation { get; set; }
             public string NpcName => "Alex";
             public DialogueLine CurrentLine { get; set; } = Opening;
-            public IReadOnlyList<DialogueLine> Lines => new[] { CurrentLine };
+            public DialogueLine[] EarlierLines { get; set; } = new DialogueLine[0];
+            public IReadOnlyList<DialogueLine> Lines =>
+                new List<DialogueLine>(EarlierLines) { CurrentLine };
             public DialogueLine LastNpcLine => CurrentLine;
             public bool IsGuided { get; set; }
             public bool IsGuidedCompleted => false;
