@@ -474,6 +474,16 @@ namespace A305.EditorTools.World
                     EditorUtility.CopySerialized(component, copy);
                     replacements[component] = copy;
                 }
+                // NPC 인스턴스에서 제거한 플레이어 전용 보정 컴포넌트도 유지한다.
+                foreach (Component copy in target.GetComponents<Component>().Reverse())
+                {
+                    if (copy == null || copy is Transform)
+                        continue;
+                    Type type = copy.GetType();
+                    int retained = copiedCounts.TryGetValue(type, out int count) ? count : 0;
+                    if (Array.IndexOf(target.GetComponents(type), copy) >= retained)
+                        Object.DestroyImmediate(copy);
+                }
             }
         }
 
@@ -520,6 +530,10 @@ namespace A305.EditorTools.World
                 else if (preserveAppearance)
                     CloneHierarchy(child, target, replacements);
             }
+            if (preserveAppearance)
+                foreach (Transform child in target.Cast<Transform>().ToArray())
+                    if (!replacements.ContainsValue(child))
+                        Object.DestroyImmediate(child.gameObject);
         }
 
         private static void Remap(Component component, Dictionary<Object, Object> replacements)

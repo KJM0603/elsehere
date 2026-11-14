@@ -42,11 +42,8 @@ namespace A305.EditorTools.World
                     && (
                         type == LogType.Error || type == LogType.Exception || type == LogType.Assert
                     )
-                    && (
-                        message.Contains("CollisionMeshData")
-                        || message.Contains("TownStreaming")
-                        || stack.Contains("A305.World.Town")
-                    )
+                    // 로컬 검수에서는 서버를 띄우지 않는다. 연결 실패 외의 실행 오류는 모두 실패다.
+                    && !message.StartsWith("Curl error 7:", StringComparison.Ordinal)
                 )
                     errors.Add("FAIL " + message);
             };
