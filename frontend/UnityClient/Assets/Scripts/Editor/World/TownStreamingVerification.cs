@@ -45,7 +45,13 @@ namespace A305.EditorTools.World
                     // 로컬 검수에서는 서버를 띄우지 않는다. 연결 실패 외의 실행 오류는 모두 실패다.
                     && !message.StartsWith("Curl error 7:", StringComparison.Ordinal)
                 )
-                    errors.Add("FAIL " + message);
+                {
+                    // Editor 검색 인덱스 초기화 오류는 게임 실행 오류와 구분해 원문을 기록한다.
+                    if (stack.Contains("UnityEditor.Search.SearchInit.IndexationOnStartup"))
+                        records.Add("EDITOR_SEARCH_INDEX " + message + "\n" + stack);
+                    else
+                        errors.Add("FAIL " + message + "\n" + stack);
+                }
             };
             EditorApplication.update += Update;
             EditorApplication.playModeStateChanged += change =>
@@ -221,6 +227,7 @@ namespace A305.EditorTools.World
         {
             records.AddRange(errors);
             passed = passed && errors.Count == 0;
+            records.Add(passed ? "PASS" : "FAIL");
             Directory.CreateDirectory(Output);
             File.WriteAllLines(Path.Combine(Output, "verification.txt"), records);
             SessionState.SetInt(Key, passed ? 2 : 3);
