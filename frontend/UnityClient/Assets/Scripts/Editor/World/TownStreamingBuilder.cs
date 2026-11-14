@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using A305.EditorTools.Common;
+using A305.Npc;
 using A305.Player;
 using A305.World;
 using TMPro;
@@ -398,6 +399,27 @@ namespace A305.EditorTools.World
             Dictionary<Object, Object> replacements
         )
         {
+            if (
+                source.GetComponentInParent<NpcIdentity>() != null
+                && PrefabUtility.IsAnyPrefabInstanceRoot(source.gameObject)
+            )
+            {
+                string prefabPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(
+                    source.gameObject
+                );
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                var instance = (GameObject)
+                    PrefabUtility.InstantiatePrefab(prefab, source.gameObject.scene);
+                SceneManager.MoveGameObjectToScene(instance, SceneManager.GetActiveScene());
+                instance.name = source.name;
+                instance.transform.SetParent(parent, false);
+                PrefabUtility.SetPropertyModifications(
+                    instance,
+                    PrefabUtility.GetPropertyModifications(source.gameObject)
+                );
+                MapHierarchy(source, instance.transform, replacements, true);
+                return instance.transform;
+            }
             var target =
                 source is RectTransform
                     ? new GameObject(source.name, typeof(RectTransform))
@@ -458,11 +480,20 @@ namespace A305.EditorTools.World
         private static void MapHierarchy(
             Transform source,
             Transform target,
-            Dictionary<Object, Object> replacements
+            Dictionary<Object, Object> replacements,
+            bool preserveAppearance = false
         )
         {
             replacements[source] = target;
             replacements[source.gameObject] = target.gameObject;
+            if (preserveAppearance)
+            {
+                target.localPosition = source.localPosition;
+                target.localRotation = source.localRotation;
+                target.localScale = source.localScale;
+                target.gameObject.SetActive(source.gameObject.activeSelf);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(target);
+            }
             var ordinals = new Dictionary<Type, int>();
             foreach (Component component in source.GetComponents<Component>())
             {
@@ -485,7 +516,9 @@ namespace A305.EditorTools.World
                     .Where(item => item.name == child.name)
                     .ElementAtOrDefault(ordinal);
                 if (match != null)
-                    MapHierarchy(child, match, replacements);
+                    MapHierarchy(child, match, replacements, preserveAppearance);
+                else if (preserveAppearance)
+                    CloneHierarchy(child, target, replacements);
             }
         }
 
@@ -510,6 +543,8 @@ namespace A305.EditorTools.World
                 )
                     property.objectReferenceValue = replacement;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            if (PrefabUtility.IsPartOfPrefabInstance(component))
+                PrefabUtility.RecordPrefabInstancePropertyModifications(component);
         }
 
         private static void EnsureFolder(string path)
