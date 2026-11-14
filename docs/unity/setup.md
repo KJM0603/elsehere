@@ -26,6 +26,8 @@ Editor 버전은 `ProjectSettings/ProjectVersion.txt`, 패키지 버전은 `Pack
 
 협업 브랜치와 Git 훅 설정은 [개발 및 협업 규칙](../development.md)을 따릅니다.
 
+마을의 상세 자산은 [마을 스트리밍 기준](town-streaming.md)에 따라 별도 번들로 관리합니다. 건물·거리 디자인은 보존된 제작 원본에서 수정하고 제작 도구로 `TownScene`을 갱신합니다. 다른 작업 환경에서 처음 Play할 때 Editor용 번들을 자동으로 준비하며, 웹 빌드에는 PC용·모바일용 번들이 함께 포함됩니다.
+
 ## 실행과 Web 빌드
 
 Play를 실행하면 방에서 시작하고, 문으로 마을과 카페·숙소를 오갈 수 있습니다. 영업시간이 아닌 장소는 문이 열리지 않습니다. 조작은 [Player 모듈](../../frontend/UnityClient/Assets/Scripts/Player/README.md), 공간과 출입구는 [World 모듈](../../frontend/UnityClient/Assets/Scripts/World/README.md)을 따릅니다. 개발 환경 확인용 샘플 `Assets/Scenes/SampleScene`(`DemoCube` 회전)은 Scene List에 넣지 않습니다.
