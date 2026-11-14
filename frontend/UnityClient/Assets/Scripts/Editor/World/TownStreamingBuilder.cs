@@ -267,7 +267,8 @@ namespace A305.EditorTools.World
                 "TownMainstreet/StreetLife/Sedan",
                 "TownMainstreet/PoliceParking",
             };
-            return !resident.Any(prefix =>
+            return item.name != "ResidencePaving"
+                && !resident.Any(prefix =>
                     path == prefix || path.StartsWith(prefix + "/", StringComparison.Ordinal)
                 )
                 && item.GetComponent<TMP_Text>() == null;
