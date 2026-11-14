@@ -104,7 +104,7 @@ namespace A305.World
             if (released)
                 await loader.ReleaseUnusedAssetsAsync();
 
-            for (int index = 0; index < paths.Length; index++)
+            for (int index = 0; index < paths.Length && !stopped; index++)
             {
                 string path = paths[index];
                 if (

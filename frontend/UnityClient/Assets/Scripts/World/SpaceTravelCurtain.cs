@@ -169,6 +169,11 @@ namespace A305.World
             {
                 if (scene.IsValid() && scene.isLoaded)
                 {
+                    var releasing = TownStreaming.ReleaseSceneAsync(scene);
+                    while (!releasing.IsCompleted)
+                        yield return null;
+                    if (releasing.IsFaulted)
+                        Debug.LogException(releasing.Exception);
                     Deactivate(scene);
                     yield return SceneManager.UnloadSceneAsync(scene);
                 }
@@ -194,6 +199,13 @@ namespace A305.World
             {
                 yield return null;
             }
+            foreach (
+                TownStreaming streaming in FindObjectsByType<TownStreaming>(
+                    FindObjectsSortMode.None
+                )
+            )
+                while (streaming != null && !streaming.IsReady)
+                    yield return null;
             Application.backgroundLoadingPriority = usualLoadingPriority;
 
             for (int frame = 0; frame < SettleFrames; frame++)
