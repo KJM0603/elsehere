@@ -47,13 +47,15 @@ namespace A305.World
                 await WaitAsync(request);
                 TownChunkData data = request.allAssets.OfType<TownChunkData>().Single();
                 beforeChange?.Invoke();
-                chunks[path].Apply(data);
+                if (chunks[path] != null)
+                    chunks[path].Apply(data);
                 afterChange?.Invoke();
                 loaded.Add(path, bundle);
             }
             catch
             {
-                chunks[path].Release();
+                if (chunks[path] != null)
+                    chunks[path].Release();
                 afterChange?.Invoke();
                 await WaitAsync(bundle.UnloadAsync(true));
                 throw;
@@ -65,7 +67,8 @@ namespace A305.World
             if (!loaded.TryGetValue(path, out AssetBundle bundle))
                 return;
             beforeChange?.Invoke();
-            chunks[path].Release();
+            if (chunks[path] != null)
+                chunks[path].Release();
             afterChange?.Invoke();
             await WaitAsync(bundle.UnloadAsync(true));
             loaded.Remove(path);

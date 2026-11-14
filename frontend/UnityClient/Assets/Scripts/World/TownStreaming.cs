@@ -13,6 +13,8 @@ namespace A305.World
     /// <summary>씬에는 논리·충돌 연결과 빈 렌더러만 두고, 근처 구역의 상세 자산을 별도로 불러온다.</summary>
     public sealed class TownStreaming : MonoBehaviour
     {
+        private static Task previousSceneRelease = Task.CompletedTask;
+
         [SerializeField]
         private TownStreamingSettings settings;
 
@@ -46,6 +48,9 @@ namespace A305.World
         {
             // SpaceArrival.Start가 출입구 앞으로 옮긴 뒤 그 위치 주변을 준비한다.
             yield return null;
+            // 외부의 LoadScene(Single)·Editor 중단으로 먼저 파괴된 마을의 비동기 정리를 기다린다.
+            while (!previousSceneRelease.IsCompleted)
+                yield return null;
             if (stopping != null)
                 yield break;
             WeatherPresenter weather = gameObject
@@ -128,9 +133,11 @@ namespace A305.World
 
         private async void OnDestroy()
         {
+            Task release = StopAsync();
+            previousSceneRelease = Task.WhenAll(previousSceneRelease, release);
             try
             {
-                await StopAsync();
+                await release;
             }
             catch (Exception error)
             {
