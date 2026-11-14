@@ -76,6 +76,43 @@ namespace A305.Weather.PlayModeTests
         private Renderer houseWindow;
         private WeatherPresenter presenter;
 
+        [UnityTest]
+        public IEnumerator StreamedAssets_ReloadingAtNight_DoesNotMultiplyLampIntensity()
+        {
+            presenter.ShowTime(Midnight);
+            presenter.BeforeStreamedAssetsChange();
+            presenter.AfterStreamedAssetsChange();
+            presenter.BeforeStreamedAssetsChange();
+            presenter.AfterStreamedAssetsChange();
+            yield return null;
+            Assert.That(
+                shopLamp.intensity,
+                Is.EqualTo(ShopLampIntensity * daylight.NightShopLampScale).Within(.001f)
+            );
+            Assert.That(
+                fixture.intensity,
+                Is.EqualTo(FixtureIntensity * daylight.NightLampScale).Within(.001f)
+            );
+        }
+
+        [UnityTest]
+        public IEnumerator StreamedGlow_AfterMaterialReload_ReceivesNightLightingAndReleasesCopies()
+        {
+            presenter.ShowTime(Midday);
+            presenter.BeforeStreamedAssetsChange();
+            var streamed = Keep(new Material(designedGlow) { name = designedGlow.name });
+            glow.sharedMaterial = streamed;
+            presenter.AfterStreamedAssetsChange();
+            presenter.ShowTime(Midnight);
+            yield return null;
+            Assert.That(
+                glow.sharedMaterial.GetColor("_EmissionColor").r,
+                Is.EqualTo(GlowEmission.r * daylight.NightGlowScale).Within(.001f)
+            );
+            presenter.BeforeStreamedAssetsChange();
+            Assert.That(glow.sharedMaterial, Is.SameAs(streamed));
+        }
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {

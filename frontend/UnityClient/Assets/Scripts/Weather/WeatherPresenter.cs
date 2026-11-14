@@ -99,6 +99,25 @@ namespace A305.Weather
 
         public WeatherSettings Settings => settings;
 
+        // 청크 재질을 교체하기 전에 날씨 사본과 원본 참조를 모두 돌려준다.
+        public void BeforeStreamedAssetsChange()
+        {
+            nightLights?.Restore();
+            nightLights = null;
+            foreach (NightLights lights in buildingLights.Values)
+                lights.Restore();
+            buildingLights.Clear();
+        }
+
+        public void AfterStreamedAssetsChange()
+        {
+            if (!prepared || daylight == null)
+                return;
+            PrepareLighting();
+            if (shownMinutes.HasValue)
+                WriteScene();
+        }
+
         public override void ShowTime(double gameMinutes)
         {
             if (daylight == null)
@@ -226,6 +245,25 @@ namespace A305.Weather
             designedLook = ReadDesignedLook();
             shownLook = designedLook;
             designedSunRotation = sun.transform.rotation;
+            PrepareLighting();
+
+            if (designedSky != null)
+            {
+                sky = new Material(designedSky);
+                RenderSettings.skybox = sky;
+            }
+            // 하늘을 덮는 구름도 같은 색으로 물들도록 모든 구름이 사본 하나를 함께 쓴다.
+            if (designedCloud != null)
+            {
+                cloud = new Material(designedCloud);
+                foreach (Renderer cloudRenderer in cloudRenderers)
+                    cloudRenderer.sharedMaterial = cloud;
+            }
+            overcastClouds.SetActive(false);
+        }
+
+        private void PrepareLighting()
+        {
             if (daylight != null)
             {
                 // 입점 건물 안의 실내등은 마을의 어두운 밤 환경광을 그대로 받는 방을 밝히므로 따로 배율을 둔다.
@@ -258,20 +296,6 @@ namespace A305.Weather
                     );
                 }
             }
-
-            if (designedSky != null)
-            {
-                sky = new Material(designedSky);
-                RenderSettings.skybox = sky;
-            }
-            // 하늘을 덮는 구름도 같은 색으로 물들도록 모든 구름이 사본 하나를 함께 쓴다.
-            if (designedCloud != null)
-            {
-                cloud = new Material(designedCloud);
-                foreach (Renderer cloudRenderer in cloudRenderers)
-                    cloudRenderer.sharedMaterial = cloud;
-            }
-            overcastClouds.SetActive(false);
         }
 
         private void ChangeWeather(WeatherDefinition weather)
