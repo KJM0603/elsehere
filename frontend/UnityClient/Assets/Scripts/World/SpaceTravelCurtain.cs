@@ -11,7 +11,7 @@ namespace A305.World
 {
     /// <summary>
     /// 공간을 옮기는 동안 화면을 검게 덮었다가 새 공간에 서면 걷는다.
-    /// 다음 씬은 덮는 동안 미리 불러오고 화면이 다 덮인 뒤에 바꿔, 씬이 바뀌는 순간의 끊김을 가린다.
+    /// 화면이 다 덮이면 이전 씬과 미사용 자산을 정리한 뒤 다음 씬을 불러온다.
     /// 덮여 있는 동안에는 프레임이 끊겨도 보이지 않으므로 불러오기에 프레임 시간을 더 쓴다.
     /// 씬이 바뀌어도 남도록 처음 이동할 때 만들어 둔다.
     /// </summary>
@@ -162,26 +162,24 @@ namespace A305.World
         {
             Application.backgroundLoadingPriority = ThreadPriority.High;
             List<Scene> leavingScenes = LoadedScenes();
-            // 씬을 통째로 바꾸면 이전 씬 에셋 정리와 GC가 함께 돌아 마을처럼 큰 씬은 1초 넘게 더 걸린다.
-            // 새 씬을 겹쳐 불러오고 이전 씬은 따로 내린다. 이전 씬 에셋은 비우지 않아 다시 들어올 때 다시 읽지 않는다.
-            AsyncOperation loading = SceneManager.LoadSceneAsync(
-                destinationScene,
-                LoadSceneMode.Additive
-            );
-            loading.allowSceneActivation = false;
             yield return FadeTo(1f, CloseSeconds);
-
-            // 새 씬이 깨어날 때 이전 공간의 플레이어·카메라·출입구를 찾지 않도록 먼저 끈다.
-            // 화면을 덮는 동안 다른 작업이 이전 씬을 이미 내렸을 수 있다.
+            // 마지막 씬은 내릴 수 없으므로 가벼운 전환 씬을 남긴다. 덮개와 검은 카메라는 DontDestroyOnLoad에 있다.
+            Scene transition = SceneManager.CreateScene("SpaceTravelTransition");
             foreach (Scene scene in leavingScenes)
             {
                 if (scene.IsValid() && scene.isLoaded)
                 {
                     Deactivate(scene);
+                    yield return SceneManager.UnloadSceneAsync(scene);
                 }
             }
+            yield return Resources.UnloadUnusedAssets();
+
             SceneManager.sceneLoaded += MakeActive;
-            loading.allowSceneActivation = true;
+            AsyncOperation loading = SceneManager.LoadSceneAsync(
+                destinationScene,
+                LoadSceneMode.Additive
+            );
             while (!loading.isDone)
             {
                 // 씬을 읽는 동안은 0.9까지 오르고, 마지막 깨우기는 한 프레임에 끝난다.
@@ -189,13 +187,7 @@ namespace A305.World
                 yield return null;
             }
             ShowProgress(1f);
-            foreach (Scene scene in leavingScenes)
-            {
-                if (scene.IsValid() && scene.isLoaded)
-                {
-                    yield return SceneManager.UnloadSceneAsync(scene);
-                }
-            }
+            yield return SceneManager.UnloadSceneAsync(transition);
 
             float deadline = Time.realtimeSinceStartup + ArrivalTimeoutSeconds;
             while (SpaceTravel.IsTraveling && Time.realtimeSinceStartup < deadline)
