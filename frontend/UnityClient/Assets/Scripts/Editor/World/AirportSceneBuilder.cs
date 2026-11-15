@@ -3,6 +3,7 @@ using System.Linq;
 using A305.EditorTools.Common;
 using A305.EditorTools.ObjectHover;
 using A305.EditorTools.Weather;
+using A305.Npc;
 using A305.ObjectHover;
 using A305.Player;
 using A305.World;
@@ -394,10 +395,88 @@ namespace A305.EditorTools.World
             {
                 if (!notice.text.Contains("공항"))
                     continue;
-                notice.text = notice.text.Replace("개발 중", "입구").Replace("개발중", "입구");
+                notice.text = "공항 개발 중";
                 PrefabUtility.RecordPrefabInstancePropertyModifications(notice);
             }
             BuilderTools.SaveScene(scene, TownProductionBuilder.ScenePath);
+        }
+
+        [MenuItem("Tools/A305/World/Apply Airport Development Notice")]
+        public static void ApplyDevelopmentNotice()
+        {
+            if (!BuilderTools.CanBuild())
+                return;
+            GameObject board = BuilderTools.CreatePrefabIfMissing(
+                Folder + "/DevelopmentNotice.prefab",
+                () =>
+                {
+                    var root = new GameObject("DevelopmentNotice");
+                    Label(root.transform, "공항 개발 중", Vector3.zero);
+                    TMP_Text text = root.GetComponentInChildren<TMP_Text>();
+                    var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                        "Assets/Art/UI/Fonts/Jua-Regular SDF.asset"
+                    );
+                    text.font = font;
+                    text.fontSize = 3;
+                    return root;
+                }
+            );
+            foreach (string room in Rooms)
+            {
+                string path = Scenes + "/" + room + "Scene.unity";
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path);
+                var groups = BuilderTools.EnsureGroups(scene);
+                if (groups.Environment.Find("DevelopmentNotice") == null)
+                    BuilderTools.InstantiatePrefab(
+                        board,
+                        groups.Environment,
+                        new Vector3(0, room == "AircraftCabin" ? 2.2f : 3, 5),
+                        Quaternion.identity
+                    );
+                if (room == "AirportTerminal" && groups.Characters.Find("AirportGuide") == null)
+                {
+                    GameObject guide = BuilderTools.InstantiatePrefab(
+                        AssetDatabase.LoadAssetAtPath<GameObject>(
+                            Folder + "/FlightAttendant.prefab"
+                        ),
+                        groups.Characters,
+                        new Vector3(2, 0, 6),
+                        Quaternion.Euler(0, 180, 0)
+                    );
+                    guide.name = "AirportGuide";
+                }
+                foreach (
+                    Transform person in scene
+                        .GetRootGameObjects()
+                        .SelectMany(root => root.GetComponentsInChildren<Transform>())
+                        .Where(item =>
+                            item.name == "Captain"
+                            || item.name == "FlightAttendant"
+                            || item.name == "AirportGuide"
+                        )
+                )
+                {
+                    var npc = BuilderTools.GetOrAddComponent<AirportNoticeNpc>(person.gameObject);
+                    BuilderTools.SetReference(
+                        npc,
+                        "player",
+                        BuilderTools.FindSingleInScene<PlayerMover>(scene)
+                    );
+                    BuilderTools.SetReference(
+                        npc,
+                        "offer",
+                        BuilderTools.FindSingleInScene<PasserbyOfferView>(scene)
+                    );
+                    BuilderTools.SetReference(
+                        npc,
+                        "notice",
+                        BuilderTools.FindSingleInScene<HudNoticeView>(scene)
+                    );
+                }
+                BuilderTools.SaveScene(scene, path);
+            }
+            ConnectTown();
+            AssetDatabase.SaveAssets();
         }
 
         private static void Prepare(string path)

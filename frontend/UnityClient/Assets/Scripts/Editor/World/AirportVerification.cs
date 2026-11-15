@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using A305.Npc;
 using A305.Player;
 using A305.Tutorial;
 using A305.World;
@@ -183,6 +184,17 @@ namespace A305.EditorTools.World
 
         private static void CaptureScene(int index)
         {
+            if (index == 2)
+            {
+                var guide = Object.FindFirstObjectByType<AirportNoticeNpc>();
+                if (guide == null)
+                    throw new InvalidOperationException("공항 고정 안내원 누락");
+                guide.ShowNotice();
+                var notice = Object.FindFirstObjectByType<HudNoticeView>();
+                if (!notice.IsShowing || notice.Message != AirportNoticeNpc.Message)
+                    throw new InvalidOperationException("공항 고정 안내 표시 실패");
+                records.Add("PASS fixed airport notice without AI dialogue");
+            }
             var rig = Object.FindFirstObjectByType<PlayerCameraRig>();
             rig.enabled = false;
             Camera camera = rig.GetComponent<Camera>();
