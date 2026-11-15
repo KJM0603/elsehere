@@ -14,6 +14,7 @@ namespace A305.EditorTools.World
     public static class TownAirportRoadBuilder
     {
         public const float TerminalDoorX = -91.8f;
+        private const float ShopBackX = -14.6f;
         private static readonly Color Cream = new Color(.88f, .85f, .75f);
         private static readonly Color Teal = new Color(.12f, .28f, .31f);
 
@@ -235,15 +236,33 @@ namespace A305.EditorTools.World
             west.GetComponent<BoxCollider>().size = new Vector3(.5f, 6, 8.5f);
 
             ReplaceGroup(ground, "AccessBoundaries", out Transform walls);
-            // 북쪽은 숙소 앞마당 서쪽 끝에서, 남쪽은 마을 서쪽 경계에서 시작한다.
+            // 북쪽은 숙소 앞마당 서쪽 끝에서, 남쪽은 가게 뒷벽에서 시작해 가게 뒤편 통로까지 닫는다.
             foreach (int side in new[] { -1, 1 })
             {
-                float start = side > 0 ? -30.25f : -19.6f;
+                float start = side > 0 ? -30.25f : ShopBackX;
                 float near = 10 + side * 10;
                 float far = 10 + side * 14.2f;
                 Edge(walls, dressing, new Vector2(start, near), new Vector2(-74, near));
                 Edge(walls, dressing, new Vector2(-74, near), new Vector2(-74, far));
                 Edge(walls, dressing, new Vector2(-74, far), new Vector2(-93, far));
+            }
+            // 숙소 앞마당의 서쪽·북쪽 경계는 생울타리로 보이게 하고, 북쪽은 가게 뒷벽까지 잇는다.
+            Hedge(dressing, new Vector2(-30, 20), new Vector2(-30, 28));
+            Edge(walls, dressing, new Vector2(-30, 28), new Vector2(ShopBackX, 28));
+            // 가게 뒤편 띠는 마을 남북 끝에서 생울타리로 막고, 가게 사이 틈은 뒷벽 선의 벽으로 막는다.
+            foreach (Vector2 strip in new[] { new Vector2(28, 61.2f), new Vector2(0, -24.3f) })
+            {
+                Wall(
+                    walls,
+                    new Vector2(ShopBackX - .7f, strip.x),
+                    new Vector2(ShopBackX - .7f, strip.y)
+                );
+                Edge(
+                    walls,
+                    dressing,
+                    new Vector2(-19.6f, strip.y),
+                    new Vector2(ShopBackX, strip.y)
+                );
             }
             // 터미널 정면 뒤쪽은 건물 안이므로 벽만 둔다.
             Wall(walls, new Vector2(-92.6f, -4.5f), new Vector2(-92.6f, 24.5f));
@@ -252,6 +271,11 @@ namespace A305.EditorTools.World
         private static void Edge(Transform walls, Transform dressing, Vector2 from, Vector2 to)
         {
             Wall(walls, from, to);
+            Hedge(dressing, from, to);
+        }
+
+        private static void Hedge(Transform dressing, Vector2 from, Vector2 to)
+        {
             bool alongX = Mathf.Approximately(from.y, to.y);
             float length = (to - from).magnitude + 1.2f;
             Vector2 middle = (from + to) / 2;
@@ -463,7 +487,8 @@ namespace A305.EditorTools.World
             foreach (
                 Vector2 section in new[]
                 {
-                    new Vector2(minimumZ, Mathf.Min(4.4f, maximumZ)),
+                    // 남쪽은 생울타리 선까지 열어 잔디 띠와 마을 포장이 이어지게 한다.
+                    new Vector2(minimumZ, Mathf.Min(.25f, maximumZ)),
                     new Vector2(Mathf.Max(15, minimumZ), maximumZ),
                 }
             )

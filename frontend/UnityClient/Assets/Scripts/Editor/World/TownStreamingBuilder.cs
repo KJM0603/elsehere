@@ -282,6 +282,8 @@ namespace A305.EditorTools.World
                 "TownMainstreet/StreetLife/Taxi",
                 "TownMainstreet/StreetLife/Sedan",
                 "TownMainstreet/PoliceParking",
+                // 긴 직선 도로 끝에서 계속 보이므로 상자 대체 형상 없이 상주시킨다.
+                "TownAirportTerminalBuilding",
             };
             return item.name != "ResidencePaving"
                 && !resident.Any(prefix =>

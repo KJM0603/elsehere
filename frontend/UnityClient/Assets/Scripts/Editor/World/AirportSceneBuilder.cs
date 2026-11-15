@@ -480,10 +480,25 @@ namespace A305.EditorTools.World
                         BuilderTools.FindSingleInScene<HudNoticeView>(scene)
                     );
                 }
+                FitTwoLineNotice(BuilderTools.FindSingleInScene<HudNoticeView>(scene));
                 BuilderTools.SaveScene(scene, path);
             }
             ConnectTown();
             AssetDatabase.SaveAssets();
+        }
+
+        // 공용 안내판은 한 줄 높이라 두 줄인 공항 안내가 최소 크기로 줄어든다. 공항 씬에서만 판과 글자를 키운다.
+        private static void FitTwoLineNotice(HudNoticeView notice)
+        {
+            if (notice == null)
+                return;
+            var plate = (RectTransform)notice.transform.Find("Plate");
+            plate.sizeDelta = new Vector2(820, 124);
+            TMP_Text label = plate.Find("Label").GetComponent<TMP_Text>();
+            label.fontSizeMin = 26;
+            label.fontSizeMax = 32;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(plate);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(label);
         }
 
         private static void Prepare(string path)
