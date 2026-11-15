@@ -4,6 +4,16 @@ namespace A305.World.Tests
 {
     public class PlaceScenesTests
     {
+        [TestCase("AirportApproachScene")]
+        [TestCase("AirportTerminalScene")]
+        [TestCase("AirportConcourseScene")]
+        [TestCase("AircraftCabinScene")]
+        public void AirportScene_UsesTownForExistingServerPlaceContract(string scene)
+        {
+            Assert.That(PlaceScenes.CodeOf(scene), Is.EqualTo("TOWN"));
+            Assert.That(PlaceScenes.ServerCodeOf(scene), Is.EqualTo("TOWN"));
+        }
+
         [TestCase("HOME", "HomeScene")]
         [TestCase("TOWN", "TownScene")]
         [TestCase("CAFE", "CafeScene")]

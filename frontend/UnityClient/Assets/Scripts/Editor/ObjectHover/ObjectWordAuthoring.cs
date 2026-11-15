@@ -48,13 +48,18 @@ namespace A305.EditorTools.ObjectHover
 
         // 마을 매장 실내 씬. 서버는 매장을 마을의 일부로 보므로 사물 카드는 마을(TOWN) 단어로 받는다.
         private static string[] TownInteriorScenePaths() =>
-            A305.EditorTools.World.TownShopSceneBuilder.ScenePaths();
+            A305
+                .EditorTools.World.TownShopSceneBuilder.ScenePaths()
+                .Concat(
+                    A305.World.PlaceScenes.AirportScenes.Select(PlaceScenePath).Where(File.Exists)
+                )
+                .ToArray();
 
         internal static bool IsTownInterior(string path) =>
             path.StartsWith(
                 A305.EditorTools.World.TownShopSceneBuilder.Folder + "/",
                 StringComparison.Ordinal
-            );
+            ) || A305.World.PlaceScenes.AirportScenes.Any(name => path == PlaceScenePath(name));
 
         public static void EnsureIdentity(ObjectWordDefinition definition)
         {

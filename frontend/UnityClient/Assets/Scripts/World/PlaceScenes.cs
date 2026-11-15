@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace A305.World
 {
@@ -9,6 +10,16 @@ namespace A305.World
     /// </summary>
     public static class PlaceScenes
     {
+        public static IReadOnlyList<string> AirportScenes { get; } =
+            System.Array.AsReadOnly(
+                new[]
+                {
+                    "AirportApproachScene",
+                    "AirportTerminalScene",
+                    "AirportConcourseScene",
+                    "AircraftCabinScene",
+                }
+            );
         private const string Town = "TOWN";
 
         // 서버 장소. 서버 시드(world.sql)의 장소와 같아야 한다.
@@ -88,6 +99,8 @@ namespace A305.World
         {
             if (unitySceneName == null)
                 return null;
+            if (AirportScenes.Contains(unitySceneName))
+                return Town;
             if (UpperFloorShopCodesByScene.TryGetValue(unitySceneName, out string upperFloor))
                 return upperFloor;
             return CodeIn(ServerScenesByCode, unitySceneName)
@@ -100,7 +113,7 @@ namespace A305.World
         /// </summary>
         public static string ServerCodeOf(string unitySceneName)
         {
-            if (IsTownShop(unitySceneName))
+            if (IsTownShop(unitySceneName) || AirportScenes.Contains(unitySceneName))
                 return Town;
             return unitySceneName == null ? null : CodeIn(ServerScenesByCode, unitySceneName);
         }

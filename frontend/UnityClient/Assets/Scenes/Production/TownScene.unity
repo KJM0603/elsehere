@@ -408,6 +408,77 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e8d0ed29a4549447a78e6c971e54f69, type: 3}
   m_Name: 
   m_EditorClassIdentifier: A305.Learning::A305.Learning.FeedbackView
+--- !u!1 &137614746
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 137614747}
+  - component: {fileID: 137614749}
+  - component: {fileID: 137614748}
+  m_Layer: 0
+  m_Name: AirportDoor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &137614747
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 137614746}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -16, y: 1, z: 10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1863166832}
+  m_Father: {fileID: 818073357}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &137614748
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 137614746}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4c94f1bbd3e0e4588da8e065c14066, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.World::A305.World.SpaceDoorway
+  doorwayId: AirportDoor
+  destinationScene: AirportApproachScene
+  destinationDoorwayId: BackDoor
+  arrivalPoint: {fileID: 1863166832}
+--- !u!65 &137614749
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 137614746}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.8, y: 2, z: 2.5}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &156513014
 GameObject:
   m_ObjectHideFlags: 0
@@ -1857,6 +1928,7 @@ Transform:
   - {fileID: 1934119479}
   - {fileID: 1278468406}
   - {fileID: 407280924}
+  - {fileID: 137614747}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &831445370
@@ -3383,6 +3455,37 @@ MonoBehaviour:
   m_FirstSelected: {fileID: 0}
   m_sendNavigationEvents: 1
   m_DragThreshold: 10
+--- !u!1 &1863166831
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1863166832}
+  m_Layer: 0
+  m_Name: ArrivalPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1863166832
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1863166831}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 2.5, y: -1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 137614747}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1885910214
 GameObject:
   m_ObjectHideFlags: 0
@@ -4098,6 +4201,10 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 739269365}
+    - target: {fileID: 623705426926671088, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
+      propertyPath: m_text
+      value: "\uACF5\uD56D\n\uC785\uAD6C"
+      objectReference: {fileID: 0}
     - target: {fileID: 673839795907681024, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
       propertyPath: player
       value: 
@@ -4142,6 +4249,10 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 739269364}
+    - target: {fileID: 1791389528443445904, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
+      propertyPath: m_text
+      value: "\uACF5\uD56D\n\uC785\uAD6C"
+      objectReference: {fileID: 0}
     - target: {fileID: 1827122352965330594, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
       propertyPath: player
       value: 
@@ -4310,6 +4421,10 @@ PrefabInstance:
       propertyPath: offerView
       value: 
       objectReference: {fileID: 377048710}
+    - target: {fileID: 8721900306632859266, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
+      propertyPath: m_text
+      value: "\uACF5\uD56D\n\uC785\uAD6C"
+      objectReference: {fileID: 0}
     - target: {fileID: 8921304137675377999, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
       propertyPath: player
       value: 
