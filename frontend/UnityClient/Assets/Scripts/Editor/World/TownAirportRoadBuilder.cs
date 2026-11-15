@@ -232,20 +232,63 @@ namespace A305.EditorTools.World
 
         private static void OpenBoundary(Transform boundary)
         {
+            BoxCollider original = boundary.GetComponent<BoxCollider>();
+            float centerZ = boundary.TransformPoint(original.center).z;
+            float halfLength = original.size.z * Mathf.Abs(boundary.lossyScale.z) * .5f;
+            float minimumZ = centerZ - halfLength;
+            float maximumZ = centerZ + halfLength;
             foreach (BoxCollider collider in boundary.GetComponents<BoxCollider>())
             {
                 collider.enabled = false;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
             }
             ReplaceGroup(boundary, "AirportRoadOpening", out Transform split);
+            // 숙소 앞마당을 위해 기존 경계가 끝나는 곳은 유지하고 공항 도로 폭만 연다.
             foreach (
-                Vector3 section in new[] { new Vector3(-13.5f, 37, 0), new Vector3(42.5f, 55, 0) }
+                Vector2 section in new[]
+                {
+                    new Vector2(minimumZ, Mathf.Min(5, maximumZ)),
+                    new Vector2(Mathf.Max(15, minimumZ), maximumZ),
+                }
             )
             {
+                if (section.y <= section.x)
+                    continue;
                 var collider = new GameObject("BoundarySection").AddComponent<BoxCollider>();
                 collider.transform.SetParent(split, false);
-                collider.center = new Vector3(0, 0, section.x - boundary.position.z);
-                collider.size = new Vector3(.5f, 6, section.y);
+                collider.center = boundary.InverseTransformPoint(
+                    new Vector3(
+                        boundary.position.x,
+                        boundary.position.y,
+                        (section.x + section.y) / 2
+                    )
+                );
+                collider.size = new Vector3(
+                    original.size.x,
+                    original.size.y,
+                    (section.y - section.x) / Mathf.Abs(boundary.lossyScale.z)
+                );
+            }
+        }
+
+        [MenuItem("Tools/A305/World/Repair Airport Road Boundary Opening")]
+        public static void RepairBoundaryOpening()
+        {
+            foreach (
+                string path in new[]
+                {
+                    TownStreamingBuilder.AuthoringScene,
+                    TownStreamingBuilder.ProductionScene,
+                }
+            )
+            {
+                var scene = EditorSceneManager.OpenScene(path);
+                Transform boundary = BuilderTools
+                    .EnsureGroups(scene)
+                    .Environment.GetComponentsInChildren<Transform>(true)
+                    .First(item => item.name == "SideBoundary" && item.position.x < 0);
+                OpenBoundary(boundary);
+                BuilderTools.SaveScene(scene, path);
             }
         }
 

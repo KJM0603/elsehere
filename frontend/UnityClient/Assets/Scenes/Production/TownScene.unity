@@ -295,6 +295,11 @@ MonoBehaviour:
   blendDistance: 0
   weight: 1
   sharedProfile: {fileID: 11400000, guid: b66051ab57f712b4ca90305af1414b13, type: 2}
+--- !u!4 &29960745 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1183973203949936009, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
+  m_PrefabInstance: {fileID: 1571193568640125425}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &58535815
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2895,6 +2900,59 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 7066671943987565922, guid: 57b9804501aaa1240ac5b28296154638, type: 3}
   m_PrefabInstance: {fileID: 1376224789}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1382922101
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1382922102}
+  - component: {fileID: 1382922103}
+  m_Layer: 0
+  m_Name: BoundarySection
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1382922102
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1382922101}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1632924051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1382922103
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1382922101}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 6, z: 37}
+  m_Center: {x: 0, y: 0, z: -4.5}
 --- !u!1001 &1404699663
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3226,6 +3284,38 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 243182837079562794, guid: eef3b421d11c950448ba7e90d91ec48a, type: 3}
   m_PrefabInstance: {fileID: 1617242403}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1632924050
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1632924051}
+  m_Layer: 0
+  m_Name: AirportRoadOpening
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1632924051
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1632924050}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1382922102}
+  m_Father: {fileID: 29960745}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1638731975
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4710,8 +4800,12 @@ PrefabInstance:
     - {fileID: 7662596923754847396, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
     - {fileID: 4427446372242967064, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
     - {fileID: 5025312166616848229, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 3991144208287495318, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 1183973203949936009, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1632924051}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 6580634660441481216, guid: 2a865dec8ee94c14eb5444c1654d90cc, type: 3}
       insertIndex: -1
