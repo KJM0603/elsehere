@@ -29,6 +29,22 @@ namespace A305.EditorTools.World
             "Assets/Prefabs/World/TownStreaming/Environment.prefab";
         public override int callbackOrder => 100;
 
+        [InitializeOnLoadMethod]
+        private static void RegisterPlayerBuild()
+        {
+            BuildPlayerWindow.RegisterBuildPlayerHandler(options =>
+            {
+                PrepareBundles(options.target);
+                BuildPlayerWindow.DefaultBuildMethods.BuildPlayer(options);
+            });
+        }
+
+        public static void PrepareBundles(BuildTarget target)
+        {
+            if (File.Exists(SettingsPath))
+                BuildBundles(target);
+        }
+
         public static Mesh CreateCollisionCopy(Mesh mesh)
         {
             Mesh readable = Object.Instantiate(mesh);
@@ -632,8 +648,24 @@ namespace A305.EditorTools.World
             if (!File.Exists(SettingsPath))
                 return;
             BuildTarget target = context.BuildPlayerOptions.target;
-            string folder = BuildBundles(target);
             var settings = AssetDatabase.LoadAssetAtPath<TownStreamingSettings>(SettingsPath);
+            string folder = Path.GetFullPath(
+                "Library/TownStreaming/" + PlatformFolder(target) + "/" + settings.Revision
+            );
+            // 이 버전의 Editor에서는 중첩 번들 빌드가 BuildReport를 손상시킨다.
+            // 플레이어 빌드 진입 전에 생성하고, 여기서는 파일 등록만 한다.
+            if (
+                !Directory.Exists(folder)
+                || !Directory
+                    .GetFiles(ChunkFolder, "*.asset")
+                    .All(path =>
+                        File.Exists(Path.Combine(folder, Path.GetFileNameWithoutExtension(path)))
+                    )
+                || (settings.SharedBundle && !File.Exists(Path.Combine(folder, "town_shared")))
+            )
+                throw new BuildFailedException(
+                    "플레이어 빌드 전에 Town 상세 번들을 준비해야 합니다."
+                );
             context.AddAdditionalPathToStreamingAssets(
                 folder,
                 "TownStreaming/" + PlatformFolder(target) + "/" + settings.Revision

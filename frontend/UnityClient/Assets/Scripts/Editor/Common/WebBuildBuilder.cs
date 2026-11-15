@@ -1,5 +1,6 @@
 using System;
 using A305.EditorTools.Deployment;
+using A305.EditorTools.World;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -26,8 +27,10 @@ namespace A305.EditorTools.Common
                 EditorBuildSettings.scenes
             );
             BuildReport report = WebGlBuild.BuildWithDesktopPipeline(() =>
-                BuildPipeline.BuildPlayer(options)
-            );
+            {
+                TownStreamingBuilder.PrepareBundles(options.target);
+                return BuildPipeline.BuildPlayer(options);
+            });
             if (report.summary.result != BuildResult.Succeeded)
             {
                 throw new InvalidOperationException($"Web 빌드 실패: {report.summary.result}");

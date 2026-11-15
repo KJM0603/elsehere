@@ -29,13 +29,17 @@ NPC가 플레이어와 떨어진 곳에서도 걸어 다니므로 주거 입구�
 
 건물 추가·층수·거리 배치는 디자인 원본에서 수정하고 **Tools → A305 → World → Build Town Streaming**을 실행한다. 도구는 환경을 분리하고 배포 씬의 현재 플레이어·카메라·시스템·UI 연결을 유지한다. 환경 밖의 조명·시스템 변경은 배포 씬에서 관리한다. 생성된 환경 프리팹과 상세·충돌 데이터는 직접 디자인하는 원본으로 사용하지 않는다.
 
+건물 전체를 같은 구역으로 묶으려면 `Environment` 바로 아래에 이름이 `Building`으로 끝나는 루트를 두거나 `BackgroundBuildings`의 자식으로 배치한다. 기존 `DrugstoreFront`도 건물 단위로 취급한다. 새 건물을 추가한 뒤 생성 결과의 구역 Bounds와 원거리 형상, 문 앞 보행 바닥을 함께 확인한다.
+
 원본을 처음 보존할 때만 현재 배포 씬을 복사한다. 재생성할 때는 원본의 환경과 배포 씬의 기능 참조를 다시 연결하며, 배포 프리팹을 Unpack하지 않는다. 새로 배치한 사물의 공용 단어·부분 영역은 원본에서 기존 에셋으로 연결한다. 원거리 형상은 같은 건물의 표시용 대체 모습이며 별도의 학습 사물을 추가하지 않는다.
 
 ## 실행과 빌드
 
 Editor용 번들은 `Library/TownStreaming/StandaloneWindows64/<콘텐츠 해시>/`에 생성한다. 저장소에 바이너리 캐시를 넣지 않으며, 다른 작업 환경에서 처음 Play할 때 누락된 캐시를 준비한다. **Tools → A305 → World → Verify Town Streaming**으로 실제 마을 구역 이동과 카페 왕복을 확인할 수 있다. 검수 캡처와 구역·번들 기록은 저장소 루트의 `artifacts/town-streaming/`에 로컬로 보관한다.
 
-플레이어 빌드 전 처리기가 대상 플랫폼용 번들을 만들고, 결과물의 `StreamingAssets/TownStreaming/`에 포함한다. 웹은 PC용 Generic과 모바일 GPU용 ASTC를 구분하고 웹 로더와 같은 GPU 지원 조건으로 선택한다. 두 형식의 웹 빌드는 기존 `WebGlBuild.BuildBothTextureFormats` 흐름을 사용한다. 원격 파일은 `UnityWebRequestAssetBundle`로 읽으며, 콘텐츠 해시가 바뀌면 별도 URL을 사용한다. 새 패키지나 외부 유료 서비스는 필요하지 않다.
+대상 플랫폼용 번들은 플레이어 빌드에 진입하기 전에 별도 단계로 생성한다. 빌드 전 처리기는 준비한 파일을 결과물의 `StreamingAssets/TownStreaming/`에 등록한다. 기본 Editor 빌드와 프로젝트의 웹 빌드 도구는 이 순서를 함께 적용한다. 다른 스크립트에서 `BuildPipeline.BuildPlayer`를 직접 호출한다면 먼저 `TownStreamingBuilder.PrepareBundles`를 호출한다.
+
+웹은 PC용 Generic과 모바일 GPU용 ASTC를 구분하고 웹 로더와 같은 GPU 지원 조건으로 선택한다. 두 형식의 웹 빌드는 기존 `WebGlBuild.BuildBothTextureFormats` 흐름을 사용한다. 원격 파일은 `UnityWebRequestAssetBundle`로 읽으며, 콘텐츠 해시가 바뀌면 별도 URL을 사용한다. 새 패키지나 외부 유료 서비스는 필요하지 않다.
 
 ## 장소 이동과 메모리 확인
 

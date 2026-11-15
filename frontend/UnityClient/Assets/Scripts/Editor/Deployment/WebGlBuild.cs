@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
+using A305.EditorTools.World;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -145,6 +146,7 @@ namespace A305.EditorTools.Deployment
             {
                 EditorUserBuildSettings.webGLBuildSubtarget = textures;
                 options.subtarget = (int)textures;
+                TownStreamingBuilder.PrepareBundles(options.target);
                 BuildReport report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded)
                 {
