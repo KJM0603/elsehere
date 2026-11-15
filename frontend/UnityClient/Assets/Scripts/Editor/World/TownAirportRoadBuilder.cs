@@ -27,7 +27,7 @@ namespace A305.EditorTools.World
                 AirportSceneBuilder.Folder + "/TownAirportTerminalBuilding.prefab",
                 Terminal
             );
-            var scene = EditorSceneManager.OpenScene(TownStreamingBuilder.AuthoringScene);
+            var scene = EditorSceneManager.OpenScene(TownProductionBuilder.ScenePath);
             var groups = BuilderTools.EnsureGroups(scene);
             Transform environment = groups.Environment;
             foreach (Transform item in environment.GetComponentsInChildren<Transform>(true))
@@ -161,8 +161,7 @@ namespace A305.EditorTools.World
                 Quaternion.Euler(0, 270, 0)
             );
             ObjectWordRegistration.PrepareSource();
-            BuilderTools.SaveScene(scene, TownStreamingBuilder.AuthoringScene);
-            TownStreamingBuilder.Build();
+            BuilderTools.SaveScene(scene, TownProductionBuilder.ScenePath);
             BuilderTools.UpdatePrefabIfExists(
                 AirportSceneBuilder.Folder + "/AirportTerminal.prefab",
                 root =>
@@ -187,23 +186,12 @@ namespace A305.EditorTools.World
                 AirportSceneBuilder.Folder + "/TownAirportTerminalBuilding.prefab",
                 root => CloseFacadeGaps(root.transform)
             );
-            foreach (
-                string path in new[]
-                {
-                    TownStreamingBuilder.AuthoringScene,
-                    TownStreamingBuilder.ProductionScene,
-                }
-            )
+            var scene = EditorSceneManager.OpenScene(TownProductionBuilder.ScenePath);
+            var groups = BuilderTools.EnsureGroups(scene);
+            Transform clouds = groups.Environment.Find("FutureDistrictClouds");
+            if (clouds != null)
             {
-                var scene = EditorSceneManager.OpenScene(path);
-                Transform clouds = BuilderTools
-                    .EnsureGroups(scene)
-                    .Environment.Find("FutureDistrictClouds");
-                if (clouds == null)
-                    continue;
-                CloseFacadeGaps(
-                    BuilderTools.EnsureGroups(scene).Environment.Find("TownAirportTerminalBuilding")
-                );
+                CloseFacadeGaps(groups.Environment.Find("TownAirportTerminalBuilding"));
                 foreach (TMP_Text text in clouds.GetComponentsInChildren<TMP_Text>(true))
                 {
                     if (!text.text.Contains("공항"))
@@ -212,9 +200,8 @@ namespace A305.EditorTools.World
                     sign.SetActive(false);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(sign);
                 }
-                if (path == TownStreamingBuilder.ProductionScene)
-                    DaylightBuilder.ConnectToScene(BuilderTools.EnsureGroups(scene));
-                BuilderTools.SaveScene(scene, path);
+                DaylightBuilder.ConnectToScene(groups);
+                BuilderTools.SaveScene(scene, TownProductionBuilder.ScenePath);
             }
             AirportSceneBuilder.ApplyDevelopmentNotice();
         }
@@ -504,22 +491,13 @@ namespace A305.EditorTools.World
         [MenuItem("Tools/A305/World/Repair Airport Road Boundary Opening")]
         public static void RepairBoundaryOpening()
         {
-            foreach (
-                string path in new[]
-                {
-                    TownStreamingBuilder.AuthoringScene,
-                    TownStreamingBuilder.ProductionScene,
-                }
-            )
-            {
-                var scene = EditorSceneManager.OpenScene(path);
-                Transform boundary = BuilderTools
-                    .EnsureGroups(scene)
-                    .Environment.GetComponentsInChildren<Transform>(true)
-                    .First(item => item.name == "SideBoundary" && item.position.x < 0);
-                OpenBoundary(boundary);
-                BuilderTools.SaveScene(scene, path);
-            }
+            var scene = EditorSceneManager.OpenScene(TownProductionBuilder.ScenePath);
+            Transform boundary = BuilderTools
+                .EnsureGroups(scene)
+                .Environment.GetComponentsInChildren<Transform>(true)
+                .First(item => item.name == "SideBoundary" && item.position.x < 0);
+            OpenBoundary(boundary);
+            BuilderTools.SaveScene(scene, TownProductionBuilder.ScenePath);
         }
 
         private static GameObject Terminal()

@@ -123,7 +123,7 @@ namespace A305.EditorTools.World
                         )
                         {
                             records.Add(
-                                $"PASS continuous TownScene road x={walkingPlayer.transform.position.x:F1} loadedChunks={Object.FindFirstObjectByType<TownStreaming>().LoadedPaths.Count}"
+                                $"PASS continuous TownScene road x={walkingPlayer.transform.position.x:F1}"
                             );
                             Capture(Camera.main, "TownAirportRoad-" + roadCheckpoint, 1920, 1080);
                             roadCheckpoint++;
@@ -138,18 +138,10 @@ namespace A305.EditorTools.World
                         );
                     return;
                 }
-                var streaming = Object.FindFirstObjectByType<TownStreaming>();
-                if (streaming != null && !streaming.IsReady)
-                    return;
-                if (streaming != null && streaming.LastError != null)
-                    throw new InvalidOperationException(streaming.LastError);
                 if (SceneManager.sceneCount != 1)
                     throw new InvalidOperationException("이전 씬이 남아 있습니다.");
-                int bundles = AssetBundle.GetAllLoadedAssetBundles().Count();
-                if (stage > 0 && stage < Tour.Length - 1 && bundles != 0)
-                    throw new InvalidOperationException("공항 진입 후 Town 번들이 남아 있습니다.");
                 records.Add(
-                    $"{Tour[stage]} scenes=1 bundles={bundles} editorAllocatedBytes={Profiler.GetTotalAllocatedMemoryLong()}"
+                    $"{Tour[stage]} scenes=1 editorAllocatedBytes={Profiler.GetTotalAllocatedMemoryLong()}"
                 );
                 if (stage == 0)
                 {

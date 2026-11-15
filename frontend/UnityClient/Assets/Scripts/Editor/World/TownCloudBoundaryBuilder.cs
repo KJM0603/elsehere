@@ -111,7 +111,7 @@ namespace A305.EditorTools.World
         {
             if (!BuilderTools.CanBuild())
                 return;
-            var scene = EditorSceneManager.OpenScene(TownStreamingBuilder.AuthoringScene);
+            var scene = EditorSceneManager.OpenScene(TownProductionBuilder.ScenePath);
             Transform environment = BuilderTools.EnsureGroups(scene).Environment;
             Transform root = environment.Find(RootName);
             foreach (Transform item in root.GetComponentsInChildren<Transform>(true))
@@ -135,8 +135,7 @@ namespace A305.EditorTools.World
             EditorUtility.SetDirty(sign);
             PrefabUtility.RecordPrefabInstancePropertyModifications(sign);
             PrefabUtility.RecordPrefabInstancePropertyModifications(notice);
-            BuilderTools.SaveScene(scene, TownStreamingBuilder.AuthoringScene);
-            TownStreamingBuilder.Build();
+            BuilderTools.SaveScene(scene, TownProductionBuilder.ScenePath);
         }
 
         // 경계선을 1m 간격으로 나눈 지점마다, 중심 거리와 경계선 사이에서 시야를 가리는 건물의 지붕 높이와 마을 쪽 벽까지의 거리.

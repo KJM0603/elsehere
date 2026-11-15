@@ -42,50 +42,6 @@ namespace A305.World.PlayModeTests
         }
 
         [UnityTest]
-        public IEnumerator TryTravel_ReleasesPreviousAssetsBeforeActivatingDestination()
-        {
-            yield return LoadSpace("HomeScene");
-            const string marker = "TownStreaming_PreviousSpaceOwnedMaterial";
-            CreateOwnedMaterial(marker);
-            bool retainedAtArrival = true;
-            UnityAction<Scene, LoadSceneMode> arrived = (scene, mode) =>
-            {
-                if (scene.name == "CafeScene")
-                    retainedAtArrival = Resources
-                        .FindObjectsOfTypeAll<Material>()
-                        .Any(item => item.name == marker);
-            };
-            SceneManager.sceneLoaded += arrived;
-            try
-            {
-                Assert.That(SpaceTravel.TryTravel("CafeScene", "TownDoor"), Is.True);
-                yield return WaitForArrival("CafeScene");
-                yield return WaitUntilCurtainOpens();
-                Assert.That(
-                    retainedAtArrival,
-                    Is.False,
-                    "다음 장소를 깨우기 전에 이전 장소의 미사용 자산을 해제해야 합니다."
-                );
-                Assert.That(LoadedSceneNames(), Is.EqualTo(new[] { "CafeScene" }));
-            }
-            finally
-            {
-                SceneManager.sceneLoaded -= arrived;
-            }
-        }
-
-        private static void CreateOwnedMaterial(string marker)
-        {
-            var owner = new GameObject("PreviousSpaceOwnedAsset", typeof(MeshRenderer));
-            owner.GetComponent<MeshRenderer>().sharedMaterial = new Material(
-                Shader.Find("Universal Render Pipeline/Lit")
-            )
-            {
-                name = marker,
-            };
-        }
-
-        [UnityTest]
         public IEnumerator ReviewReturn_RestoresSavedStandingAndViewAndUnlocksMovement()
         {
             yield return LoadSpace("HomeScene");

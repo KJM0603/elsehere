@@ -64,34 +64,15 @@ namespace A305.Weather
             var windowMaterials = new HashSet<Material>(
                 settings.WindowMaterials.Where(item => item != null)
             );
-            var originals = new HashSet<Material>(
-                glowMaterials
-                    .Concat(streetLampGlowMaterials)
-                    .Concat(windowMaterials)
-                    .Concat(settings.LitWindowMaterials)
-                    .Where(item => item != null)
-            );
-            Material OriginalOf(Material material)
-            {
-                if (originals.Contains(material))
-                    return material;
-                // 번들에서 읽은 재질은 인스턴스가 달라도 같은 제작 이름·셰이더·배색을 유지한다.
-                return originals.FirstOrDefault(original =>
-                    original.name == material.name
-                    && original.shader.name == material.shader.name
-                    && SurfaceColor(original) == SurfaceColor(material)
-                );
-            }
             var copyOf = new Dictionary<Material, Material>();
             foreach (Renderer renderer in renderers)
                 SwapMaterials(
                     renderer,
                     designed =>
                     {
-                        Material original = OriginalOf(designed);
-                        bool isGlow = glowMaterials.Contains(original);
-                        bool isStreetLampGlow = streetLampGlowMaterials.Contains(original);
-                        if (!isGlow && !isStreetLampGlow && !windowMaterials.Contains(original))
+                        bool isGlow = glowMaterials.Contains(designed);
+                        bool isStreetLampGlow = streetLampGlowMaterials.Contains(designed);
+                        if (!isGlow && !isStreetLampGlow && !windowMaterials.Contains(designed))
                             return null;
                         return CopyOnce(
                             designed,
@@ -118,7 +99,7 @@ namespace A305.Weather
                 SwapMaterials(
                     renderer,
                     designed =>
-                        litWindowMaterials.Contains(OriginalOf(designed))
+                        litWindowMaterials.Contains(designed)
                             ? CopyOnce(
                                 designed,
                                 litCopyOf,
@@ -165,12 +146,6 @@ namespace A305.Weather
 
         public void Restore()
         {
-            for (int index = 0; index < lamps.Length; index++)
-                if (lamps[index] != null)
-                    lamps[index].intensity = lampIntensities[index];
-            for (int index = 0; index < shopLamps.Length; index++)
-                if (shopLamps[index] != null)
-                    shopLamps[index].intensity = shopLampIntensities[index];
             for (int index = 0; index < streetLamps.Length; index++)
             {
                 if (streetLamps[index] == null)
@@ -191,11 +166,6 @@ namespace A305.Weather
                     Object.DestroyImmediate(copy);
             }
         }
-
-        private static Color SurfaceColor(Material material) =>
-            material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor")
-            : material.HasProperty("_Color") ? material.GetColor("_Color")
-            : Color.white;
 
         /// <summary>렌더러의 재질 가운데 copyFor가 사본을 주는 것만 바꾸고, 처음 바꿀 때 원본 재질 목록을 기억한다.</summary>
         private void SwapMaterials(Renderer renderer, Func<Material, Material> copyFor)
