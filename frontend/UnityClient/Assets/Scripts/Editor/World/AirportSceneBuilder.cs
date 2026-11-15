@@ -22,6 +22,8 @@ namespace A305.EditorTools.World
         {
             "AirportApproach",
             "AirportTerminal",
+            "AirportSecurity",
+            "AirportGateLounge",
             "AirportConcourse",
             "AircraftCabin",
         };
@@ -95,8 +97,57 @@ namespace A305.EditorTools.World
                 material.enableInstancing = true;
                 EditorUtility.SetDirty(material);
             }
+            ConnectAirportDoors();
             ConnectTown();
             AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Tools/A305/World/Rebuild Airport Terminal Flow")]
+        public static void RebuildTerminalFlow()
+        {
+            if (!BuilderTools.CanBuild())
+                return;
+            // 사용자가 요청한 수속·검색·대기 공간만 재배치한다. 접근로·유리 통로·기내 디자인은 보존한다.
+            foreach (
+                string name in new[] { "AirportTerminal", "AirportSecurity", "AirportGateLounge" }
+            )
+                BuilderTools.SavePrefab(Room(name), Folder + "/" + name + ".prefab");
+            Build();
+            var terminal = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+                Scenes + "/AirportTerminalScene.unity"
+            );
+            Transform fixtures = BuilderTools
+                .EnsureGroups(terminal)
+                .Lighting.Find("AirportFixtures");
+            if (fixtures != null)
+                UnityEngine.Object.DestroyImmediate(fixtures.gameObject);
+            BuilderTools.SaveScene(terminal, Scenes + "/AirportTerminalScene.unity");
+            ApplyLighting();
+        }
+
+        private static void ConnectAirportDoors()
+        {
+            for (int index = 0; index < Rooms.Length; index++)
+            {
+                int order = index;
+                BuilderTools.UpdatePrefabIfExists(
+                    Folder + "/" + Rooms[index] + ".prefab",
+                    root =>
+                    {
+                        BuilderTools.SetText(
+                            root.transform.Find("BackDoor").GetComponent<SpaceDoorway>(),
+                            "destinationScene",
+                            order == 0 ? "TownScene" : Rooms[order - 1] + "Scene"
+                        );
+                        if (order < Rooms.Length - 1)
+                            BuilderTools.SetText(
+                                root.transform.Find("NextDoor").GetComponent<SpaceDoorway>(),
+                                "destinationScene",
+                                Rooms[order + 1] + "Scene"
+                            );
+                    }
+                );
+            }
         }
 
         private static void ConfigureSecurityOpening(GameObject root)
@@ -194,18 +245,6 @@ namespace A305.EditorTools.World
                     new Vector3(width, 2.7f, .15f),
                     new Color(.92f, .89f, .81f)
                 );
-            else if (root.name == "AirportTerminal")
-            {
-                Prop("AirportGatePodium", root.transform, new Vector3(8, 0, 24), 1.25f);
-                Label(root.transform, "GATE 2 / CLOSED", new Vector3(8, 2.6f, 26));
-                Block(
-                    "LowerWall",
-                    root.transform,
-                    new Vector3(8, .5f, 26),
-                    new Vector3(4, 1, .2f),
-                    new Color(.2f, .34f, .4f)
-                );
-            }
         }
 
         [MenuItem("Tools/A305/World/Apply Airport Lighting")]
@@ -229,27 +268,35 @@ namespace A305.EditorTools.World
                     var fixtures = new GameObject("AirportFixtures").transform;
                     fixtures.SetParent(groups.Lighting, false);
                     GameObject prefab = CeilingFixture();
-                    foreach (float distance in new[] { 5f, 15f, 25f })
-                    foreach (
-                        float across in name == "AirportTerminal" ? new[] { -6f, 6f } : new[] { 0f }
-                    )
-                    {
-                        bool cabin = name == "AircraftCabin";
-                        var instance = BuilderTools.InstantiatePrefab(
-                            prefab,
-                            fixtures,
-                            new Vector3(
-                                across,
-                                cabin ? 2.62f : 4.02f,
-                                cabin ? distance * .75f : distance
-                            ),
-                            Quaternion.identity
-                        );
-                        var light = instance.GetComponentInChildren<Light>();
-                        light.intensity = cabin ? 2.3f : 4;
-                        light.range = cabin ? 8 : 14;
-                        PrefabUtility.RecordPrefabInstancePropertyModifications(light);
-                    }
+                    Transform floor = groups
+                        .Environment.GetComponentsInChildren<Transform>()
+                        .First(item => item.name == "Floor");
+                    float width = floor.localScale.x;
+                    float depth = floor.localScale.z;
+                    bool cabin = name == "AircraftCabin";
+                    int rows = Mathf.CeilToInt(depth / 10f);
+                    for (int row = 0; row < rows; row++)
+                        foreach (
+                            float across in width >= 18
+                                ? new[] { -width / 4, width / 4 }
+                                : new[] { 0f }
+                        )
+                        {
+                            var instance = BuilderTools.InstantiatePrefab(
+                                prefab,
+                                fixtures,
+                                new Vector3(
+                                    across,
+                                    cabin ? 2.62f : 4.02f,
+                                    depth * (row + .5f) / rows
+                                ),
+                                Quaternion.identity
+                            );
+                            var light = instance.GetComponentInChildren<Light>();
+                            light.intensity = cabin ? 2.3f : 4;
+                            light.range = cabin ? 8 : 14;
+                            PrefabUtility.RecordPrefabInstancePropertyModifications(light);
+                        }
                 }
                 DaylightBuilder.ConnectToScene(groups);
                 BuilderTools.SaveScene(scene, path);
@@ -432,9 +479,12 @@ namespace A305.EditorTools.World
             float width =
                 cabin ? 6
                 : name == "AirportConcourse" ? 7
+                : name == "AirportSecurity" ? 14
                 : 24;
             float depth =
                 approach ? 80
+                : name == "AirportTerminal" || name == "AirportSecurity" ? 18
+                : name == "AirportGateLounge" ? 24
                 : cabin ? 24
                 : 30;
             Block(
@@ -489,53 +539,11 @@ namespace A305.EditorTools.World
                 }
             }
             if (name == "AirportTerminal")
-            {
-                Label(root.transform, "CHECK-IN", new Vector3(0, 3.3f, 8));
-                Label(root.transform, "SECURITY", new Vector3(0, 3.3f, 15));
-                Label(root.transform, "GATES 1-2", new Vector3(0, 3.3f, 26));
-                for (int index = 0; index < 3; index++)
-                {
-                    Prop(
-                        "AirportCheckInCounter",
-                        root.transform,
-                        new Vector3(-8 + index * 3, 0, 8),
-                        1.25f
-                    );
-                    Prop(
-                        "AirportCheckInKiosk",
-                        root.transform,
-                        new Vector3(5 + index * 2, 0, 6),
-                        1.5f
-                    );
-                    Prop(
-                        "AirportThreeSeatBench",
-                        root.transform,
-                        new Vector3(-7 + index * 7, 0, 23),
-                        1.05f
-                    );
-                }
-                Prop("AirportBaggageScanner", root.transform, new Vector3(-3, 0, 15), 1.6f);
-                Prop("AirportSecurityGate", root.transform, new Vector3(2, 0, 15), 2.6f);
-                Prop("AirportLuggageCart", root.transform, new Vector3(-10, 0, 3), 1.1f);
-                Prop("CarryOnSuitcase", root.transform, new Vector3(-7, 0, 5.5f), .65f);
-                foreach (int side in new[] { -1, 1 })
-                foreach (float distance in new[] { 3f, 12f, 26f })
-                    BuilderTools.InstantiatePrefab(
-                        AssetDatabase.LoadAssetAtPath<GameObject>(
-                            "Assets/Prefabs/World/TinyTreats/HousePlants/Monstera.prefab"
-                        ),
-                        root.transform,
-                        new Vector3(side * 10.5f, 0, distance),
-                        Quaternion.identity
-                    );
-                Block(
-                    "ConveyorBelt",
-                    root.transform,
-                    new Vector3(-2, .55f, 9),
-                    new Vector3(1.3f, .3f, 4),
-                    new Color(.17f, .23f, .26f)
-                );
-            }
+                CheckInHall(root.transform);
+            if (name == "AirportSecurity")
+                SecurityRoom(root.transform);
+            if (name == "AirportGateLounge")
+                GateLounge(root.transform);
             if (name == "AirportConcourse")
             {
                 Label(root.transform, "GATE 1", new Vector3(0, 3.1f, 24));
@@ -638,6 +646,104 @@ namespace A305.EditorTools.World
             return root;
         }
 
+        private static void CheckInHall(Transform room)
+        {
+            Label(room, "CHECK-IN", new Vector3(-6, 3.2f, 11));
+            Label(room, "BAG DROP", new Vector3(7, 3.2f, 11));
+            Label(room, "TO SECURITY", new Vector3(0, 3.2f, 17.4f));
+            for (int index = 0; index < 2; index++)
+            {
+                Prop("AirportCheckInCounter", room, new Vector3(-8 + index * 4, 0, 11), 1.25f);
+                Prop("AirportCheckInKiosk", room, new Vector3(-7 + index * 3, 0, 5), 1.5f);
+            }
+            Prop("AirportCheckInCounter", room, new Vector3(6, 0, 11), 1.25f);
+            Block(
+                "ConveyorBelt",
+                room,
+                new Vector3(8.5f, .55f, 12),
+                new Vector3(1.2f, .3f, 5),
+                new Color(.17f, .23f, .26f)
+            );
+            Prop("CarryOnSuitcase", room, new Vector3(8.5f, .7f, 10.5f), .65f);
+            Prop("AirportLuggageCart", room, new Vector3(10, 0, 3), 1.1f);
+            AddPlants(room, 10.5f, new[] { 2f, 15f });
+        }
+
+        private static void SecurityRoom(Transform room)
+        {
+            Label(room, "SECURITY SCREENING", new Vector3(0, 3.2f, 7));
+            Label(room, "TO GATES", new Vector3(0, 3.2f, 17.4f));
+            Prop("AirportBaggageScanner", room, new Vector3(-2, 0, 7), 1.6f);
+            Prop("AirportSecurityGate", room, new Vector3(2, 0, 9), 2.6f);
+            // 검색 구역을 옆으로 우회하지 못하도록 검색문 부분만 열어 둔다.
+            Block(
+                "LowerWall",
+                room,
+                new Vector3(-2.9f, .6f, 9),
+                new Vector3(8.2f, 1.2f, .2f),
+                new Color(.2f, .34f, .4f)
+            );
+            Block(
+                "LowerWall",
+                room,
+                new Vector3(4.9f, .6f, 9),
+                new Vector3(4.2f, 1.2f, .2f),
+                new Color(.2f, .34f, .4f)
+            );
+            foreach (float x in new[] { .7f, 3.3f })
+                Block(
+                    "LowerWall",
+                    room,
+                    new Vector3(x, .45f, 4.5f),
+                    new Vector3(.12f, .9f, 3),
+                    new Color(.2f, .34f, .4f)
+                );
+            AddPlants(room, 5.7f, new[] { 2f, 15f });
+        }
+
+        private static void GateLounge(Transform room)
+        {
+            Label(room, "DEPARTURES / GATES 1-2", new Vector3(0, 3.3f, 12));
+            Label(room, "GATE 1 / BOARDING", new Vector3(0, 3.1f, 23.3f));
+            Label(room, "GATE 2 / CLOSED", new Vector3(8, 3.1f, 21));
+            foreach (int side in new[] { -1, 1 })
+            foreach (float z in new[] { 7f, 11f, 15f })
+                Prop("AirportThreeSeatBench", room, new Vector3(side * 6, 0, z), 1.05f);
+            Prop("AirportGatePodium", room, new Vector3(-3, 0, 20.5f), 1.25f);
+            Prop("AirportGatePodium", room, new Vector3(8, 0, 20.5f), 1.25f);
+            Block(
+                "LowerWall",
+                room,
+                new Vector3(8, .6f, 22.5f),
+                new Vector3(5, 1.2f, .2f),
+                new Color(.2f, .34f, .4f)
+            );
+            Block(
+                "Apron",
+                room,
+                new Vector3(27, -.3f, 16),
+                new Vector3(30, .2f, 36),
+                new Color(.55f, .59f, .62f)
+            );
+            Prop("RegionalJet", room, new Vector3(25, -.7f, 16), 5);
+            AddPlants(room, 10.5f, new[] { 3f, 18f });
+        }
+
+        private static void AddPlants(Transform room, float across, float[] distances)
+        {
+            GameObject plant = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/World/TinyTreats/HousePlants/Monstera.prefab"
+            );
+            foreach (int side in new[] { -1, 1 })
+            foreach (float z in distances)
+                BuilderTools.InstantiatePrefab(
+                    plant,
+                    room,
+                    new Vector3(side * across, 0, z),
+                    Quaternion.identity
+                );
+        }
+
         private static void Label(Transform parent, string text, Vector3 position)
         {
             var sign = new GameObject("Sign_" + text).AddComponent<TextMeshPro>();
@@ -645,9 +751,19 @@ namespace A305.EditorTools.World
             sign.transform.localPosition = position;
             sign.text = text;
             sign.fontSize = 4;
+            sign.fontStyle = FontStyles.Bold;
             sign.alignment = TextAlignmentOptions.Center;
-            sign.color = new Color(.12f, .26f, .32f);
-            sign.rectTransform.sizeDelta = new Vector2(15, 1);
+            sign.color = new Color(1, .96f, .83f);
+            sign.textWrappingMode = TextWrappingModes.NoWrap;
+            float width = Mathf.Max(3, sign.GetPreferredValues(text).x + .8f);
+            sign.rectTransform.sizeDelta = new Vector2(width - .4f, .9f);
+            Block(
+                "AirportSignBoard",
+                parent,
+                position + Vector3.forward * .07f,
+                new Vector3(width, .9f, .1f),
+                new Color(.12f, .26f, .32f)
+            );
         }
 
         private static void Door(
@@ -832,6 +948,7 @@ namespace A305.EditorTools.World
                     unit.GetComponent<Renderer>().sharedMaterial = Paint(name, color);
                     string word =
                         name == "Floor" ? "floor"
+                        : name == "AirportSignBoard" ? "sign"
                         : name == "Ceiling" ? "ceiling"
                         : name == "Road" || name == "Apron" ? "road"
                         : name == "Glass" || name == "WindowFrame" || name == "CabinWindow"

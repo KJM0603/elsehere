@@ -6,6 +6,8 @@ namespace A305.World.Tests
     {
         [TestCase("AirportApproachScene")]
         [TestCase("AirportTerminalScene")]
+        [TestCase("AirportSecurityScene")]
+        [TestCase("AirportGateLoungeScene")]
         [TestCase("AirportConcourseScene")]
         [TestCase("AircraftCabinScene")]
         public void AirportScene_UsesTownForExistingServerPlaceContract(string scene)

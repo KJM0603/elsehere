@@ -23,9 +23,13 @@ namespace A305.EditorTools.World
             "TownScene",
             "AirportApproachScene",
             "AirportTerminalScene",
+            "AirportSecurityScene",
+            "AirportGateLoungeScene",
             "AirportConcourseScene",
             "AircraftCabinScene",
             "AirportConcourseScene",
+            "AirportGateLoungeScene",
+            "AirportSecurityScene",
             "AirportTerminalScene",
             "AirportApproachScene",
             "TownScene",
@@ -134,19 +138,26 @@ namespace A305.EditorTools.World
                     next = EditorApplication.timeSinceStartup + 1;
                     return;
                 }
-                if (stage == 2)
+                if (stage == 3)
                 {
                     var player = Object.FindFirstObjectByType<PlayerMover>();
-                    player.Teleport(new Vector3(2, .05f, 12), Quaternion.identity);
+                    player.Teleport(new Vector3(2, .05f, 6), Quaternion.identity);
                     Physics.SyncTransforms();
                     var controller = player.GetComponent<CharacterController>();
                     for (int step = 0; step < 60; step++)
                         controller.Move(new Vector3(0, -.01f, .1f));
-                    if (player.transform.position.z < 17.5f)
+                    if (player.transform.position.z < 11.5f)
                         throw new InvalidOperationException("보안 검색문 통행이 막혔습니다.");
                     records.Add("PASS security gate passage");
+                    player.Teleport(new Vector3(5, .05f, 7), Quaternion.identity);
+                    Physics.SyncTransforms();
+                    for (int step = 0; step < 40; step++)
+                        controller.Move(new Vector3(0, -.01f, .1f));
+                    if (player.transform.position.z > 8.9f)
+                        throw new InvalidOperationException("검색 구역 옆으로 우회할 수 있습니다.");
+                    records.Add("PASS security boundary blocks bypass");
                 }
-                if (stage > 0 && stage < 5)
+                if (stage > 0 && stage <= Tour.Length / 2)
                     CaptureScene(stage);
                 if (stage == Tour.Length - 1)
                 {
@@ -155,7 +166,7 @@ namespace A305.EditorTools.World
                 }
                 int destination = stage + 1;
                 string door =
-                    destination < 5 ? "BackDoor"
+                    destination <= Tour.Length / 2 ? "BackDoor"
                     : destination == Tour.Length - 1 ? "AirportDoor"
                     : "NextDoor";
                 if (!SpaceTravel.TryTravel(Tour[destination], door))
@@ -178,12 +189,16 @@ namespace A305.EditorTools.World
             Vector3 position =
                 index == 1 ? new Vector3(5, 4, 5)
                 : index == 2 ? new Vector3(8, 1.9f, 2)
-                : index == 3 ? new Vector3(1.7f, 2.5f, 4)
+                : index == 3 ? new Vector3(5, 2.2f, 2)
+                : index == 4 ? new Vector3(-8, 2.4f, 3)
+                : index == 5 ? new Vector3(1.7f, 2.5f, 4)
                 : new Vector3(0, 2.2f, 3);
             Vector3 target =
                 index == 1 ? new Vector3(0, 2, 70)
-                : index == 2 ? new Vector3(0, 1, 16)
-                : index == 3 ? new Vector3(7, 2, 20)
+                : index == 2 ? new Vector3(0, 1.4f, 11)
+                : index == 3 ? new Vector3(0, 1.4f, 10)
+                : index == 4 ? new Vector3(2, 1.4f, 18)
+                : index == 5 ? new Vector3(7, 2, 20)
                 : new Vector3(0, 1.5f, 20);
             camera.transform.SetPositionAndRotation(
                 position,
@@ -192,7 +207,7 @@ namespace A305.EditorTools.World
             camera.fieldOfView = 68;
             Capture(camera, Tour[index], 1920, 1080);
             Capture(camera, Tour[index] + "-mobile", 1280, 720);
-            if (index == 4)
+            if (index == 6)
             {
                 camera.fieldOfView = 50;
                 camera.transform.SetPositionAndRotation(

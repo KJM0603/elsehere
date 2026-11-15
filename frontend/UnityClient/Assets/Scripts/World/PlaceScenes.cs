@@ -16,6 +16,8 @@ namespace A305.World
                 {
                     "AirportApproachScene",
                     "AirportTerminalScene",
+                    "AirportSecurityScene",
+                    "AirportGateLoungeScene",
                     "AirportConcourseScene",
                     "AircraftCabinScene",
                 }
