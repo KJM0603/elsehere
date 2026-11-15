@@ -16,7 +16,7 @@ Production TownScene 플레이 시작 화면 (`artifacts/unity/production-town/0
 
 동서 미개발 공간은 `Environment/FutureDistrictClouds/DistrictCloudCoverage`의 구름으로 덮는다. 양쪽 경계(-32~70m)를 따라 구름을 이어 배치하고 바깥쪽에 한 겹 더 쌓아 건물 사이로 빈 지면이 드러나는 것을 줄인다. 기존 북쪽 거리와 경계 Collider는 유지한다.
 
-서쪽 공중 안내판은 `공항 개발중`, 동쪽 안내판은 `놀이공원 개발중`을 표시한다. 교차로와 집 앞, 북쪽 거리에서 해당 방향의 하늘을 보면 구름 위의 안내판을 볼 수 있다. 구간마다 안내판 높이를 달리해 주변 지붕 위로 보이게 한다. 가까운 건물이 화면을 가릴 때는 카메라를 위로 돌리거나 거리를 두고 본다.
+서쪽은 공항 연결 도로의 바리케이드 안내판이 `공항 개발중`을 표시한다. 동쪽은 공중 안내판 하나가 `놀이공원 개발중`을 표시한다. 이 안내판(`BoundaryFollowingSign`)은 동쪽 경계선을 따라 보는 사람 곁으로 옮겨 가며 정면을 보이고, 높이는 사이 건물의 지붕선 바로 위로 보이는 가장 낮은 곳에 맞춘다. 트인 곳에서는 구름 바로 위에, 건물 앞에서는 지붕 위에 보인다. 지붕선은 `Tools/A305/World/Unify Park Notice`가 마을 원본의 건물 크기에서 구워 넣으므로, 동쪽 건물 배치를 바꾸면 다시 실행한다.
 
 `Assets/Prefabs/World/CloudBoundaries/`의 `DistrictCloudTile`은 넓은 공간에 반복 배치하는 구름 타일이고, `CloudBank`는 교차도로 끝의 구름이다. `AirportBoundary`와 `ParkBoundary`는 공중 안내판과 도로 끝 구름의 조합이다. 다른 구간의 안내판은 `DistrictSkyNotices`에서 `AirportSkyNotice`와 `ParkSkyNotice` 프리팹을 재사용한다. 위치는 씬 인스턴스에서, 글씨·아이콘·구름 형태는 Prefab Mode에서 조정한다. 구역을 개방할 때는 해당 방향의 구름, 안내, `CrossStreetEnd14m`·`SideBoundary`를 함께 조정한다. 구름과 공중 안내판은 기존 공용 단어 `cloud`와 `sign`을 사용한다.
 

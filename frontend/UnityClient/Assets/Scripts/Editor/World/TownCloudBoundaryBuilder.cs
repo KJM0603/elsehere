@@ -16,6 +16,7 @@ namespace A305.EditorTools.World
     {
         private const string Folder = "Assets/Prefabs/World/CloudBoundaries";
         private const string RootName = "FutureDistrictClouds";
+        private const float SkyNoticeX = 21;
 
         [MenuItem("Tools/A305/World/Apply Cloud Boundaries")]
         public static void Build()
@@ -99,6 +100,84 @@ namespace A305.EditorTools.World
             Capture(new Vector3(0, 3.5f, -1), Vector3.forward, "north");
             Capture(new Vector3(0, 50, -44), new Vector3(0, -.75f, 1), "coverage");
             Debug.Log("확장 구름, 공중 안내판 한글 및 기존 경계 충돌 확인 완료.");
+        }
+
+        /// <summary>
+        /// 구간마다 띄운 놀이공원 안내판을 하나로 모은다. 남은 하나는 동쪽 경계를 따라 보는 사람 곁으로 옮겨 가며,
+        /// 사이 건물의 지붕선 바로 위로 보이는 높이에서 정면을 보인다.
+        /// </summary>
+        [MenuItem("Tools/A305/World/Unify Park Notice")]
+        public static void UnifyParkNotice()
+        {
+            if (!BuilderTools.CanBuild())
+                return;
+            var scene = EditorSceneManager.OpenScene(TownStreamingBuilder.AuthoringScene);
+            Transform environment = BuilderTools.EnsureGroups(scene).Environment;
+            Transform root = environment.Find(RootName);
+            foreach (Transform item in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (item.name != "ParkSkyNotice")
+                    continue;
+                item.gameObject.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(item.gameObject);
+            }
+            Transform notice = root.Find("ParkBoundary/FloatingNotice");
+            // 동쪽 경계 충돌체 바로 바깥, 구름 윗선 높이에서 마을의 남북 길이만큼 오간다.
+            var start = new Vector3(SkyNoticeX, 10.5f, -28);
+            var end = new Vector3(SkyNoticeX, 10.5f, 66);
+            notice.position = new Vector3(SkyNoticeX, 10.5f, 10);
+            notice.localScale = Vector3.one * 1.6f;
+            Roofline(environment, root, start, end, out float[] heights, out float[] distances);
+            var sign = BuilderTools.GetOrAddComponent<A305.World.BoundaryFollowingSign>(
+                notice.gameObject
+            );
+            sign.Configure(start, end, 40, 4.5f, heights, distances);
+            EditorUtility.SetDirty(sign);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(sign);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(notice);
+            BuilderTools.SaveScene(scene, TownStreamingBuilder.AuthoringScene);
+            TownStreamingBuilder.Build();
+        }
+
+        // 경계선을 1m 간격으로 나눈 지점마다, 중심 거리와 경계선 사이에서 시야를 가리는 건물의 지붕 높이와 마을 쪽 벽까지의 거리.
+        private static void Roofline(
+            Transform environment,
+            Transform clouds,
+            Vector3 start,
+            Vector3 end,
+            out float[] heights,
+            out float[] distances
+        )
+        {
+            int count = Mathf.RoundToInt(end.z - start.z) + 1;
+            heights = new float[count];
+            distances = new float[count];
+            foreach (
+                MeshRenderer renderer in environment.GetComponentsInChildren<MeshRenderer>()
+            )
+            {
+                Bounds bounds = renderer.bounds;
+                MeshFilter filter = renderer.GetComponent<MeshFilter>();
+                // 벽처럼 높은 부재만 본다. 구름과 가로수·가로등은 시야를 막는 건물이 아니다.
+                if (
+                    bounds.size.y < 2.5f
+                    || bounds.center.x < 2
+                    || bounds.max.x > start.x
+                    || renderer.transform.IsChildOf(clouds)
+                    || filter == null
+                    || filter.sharedMesh == null
+                    || filter.sharedMesh.name.StartsWith("GardenTree", StringComparison.Ordinal)
+                    || filter.sharedMesh.name.StartsWith("StreetLamp", StringComparison.Ordinal)
+                )
+                    continue;
+                int first = Mathf.Max(0, Mathf.CeilToInt(bounds.min.z - start.z));
+                int last = Mathf.Min(count - 1, Mathf.FloorToInt(bounds.max.z - start.z));
+                for (int index = first; index <= last; index++)
+                {
+                    heights[index] = Mathf.Max(heights[index], bounds.max.y);
+                    distances[index] = Mathf.Max(distances[index], start.x - bounds.min.x);
+                }
+            }
         }
 
         private static void AddDistrictCoverage(Transform root, Transform airport, Transform park)

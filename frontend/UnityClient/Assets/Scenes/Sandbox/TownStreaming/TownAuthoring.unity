@@ -22248,28 +22248,35 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8907026347350281860, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.4
+      value: 1.6
       objectReference: {fileID: 0}
     - target: {fileID: 8907026347350281860, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.4
+      value: 1.6
       objectReference: {fileID: 0}
     - target: {fileID: 8907026347350281860, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.4
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8907026347350281860, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.00000023841858
       objectReference: {fileID: 0}
     - target: {fileID: 8907026347350281860, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 9.3
+      value: 10.4
       objectReference: {fileID: 0}
     - target: {fileID: 8907026347350281860, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1
+      value: -2.5000002
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8673503785002630995, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 730437119}
     - targetCorrespondingSourceObject: {fileID: 7770208034656053481, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
@@ -22279,6 +22286,220 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7627645418558553479, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
   m_PrefabInstance: {fileID: 730437116}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &730437118 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8673503785002630995, guid: e916ff3741a500a479b40b6200f8e2ce, type: 3}
+  m_PrefabInstance: {fileID: 730437116}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &730437119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 730437118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6880cf9b0051534a8bb335ca68b407c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.World::A305.World.BoundaryFollowingSign
+  lineStart: {x: 21, y: 10.5, z: -28}
+  lineEnd: {x: 21, y: 10.5, z: 66}
+  maxHeight: 40
+  clearance: 4.5
+  riseSpeed: 30
+  roofHeights:
+  - 3.7988148
+  - 3.7988148
+  - 3.7988148
+  - 3.7988148
+  - 2.5
+  - 0
+  - 0
+  - 4.1
+  - 4.1
+  - 4.1
+  - 4.1
+  - 4.1
+  - 4.1
+  - 4.1
+  - 4.1
+  - 4.1
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 7.5
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 10.1
+  - 10.1
+  - 10.1
+  - 10.1
+  - 10.1
+  - 10.1
+  - 10.1
+  - 10.1
+  - 10.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 7.1
+  - 23.75
+  - 23.75
+  - 23.75
+  - 23.75
+  - 23.75
+  - 0
+  - 0
+  - 0
+  - 0
+  roofDistances:
+  - 11.653655
+  - 8.436834
+  - 8.436834
+  - 11.653655
+  - 11.653655
+  - 0
+  - 0
+  - 12
+  - 12
+  - 4.199999
+  - 12.000001
+  - 12.000001
+  - 12.000001
+  - 12.000001
+  - 12.000001
+  - 12.000001
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 14.920526
+  - 14.901064
+  - 14
+  - 14
+  - 14
+  - 14.33
+  - 14
+  - 14.33
+  - 14
+  - 14.33
+  - 14.095001
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 14
+  - 14
+  - 14
+  - 14.059999
+  - 14.165
+  - 14
+  - 14
+  - 14
+  - 14
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.059999
+  - 14.059999
+  - 14.059999
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.059999
+  - 14.059999
+  - 14.059999
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 14.059999
+  - 14.059999
+  - 14.059999
+  - 14.000001
+  - 14.000001
+  - 14.000001
+  - 13.200001
+  - 0
+  - 0
+  - 0
+  - 0
 --- !u!1001 &731096861
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -30873,13 +31094,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: ParkSkyNotice
       objectReference: {fileID: 0}
+    - target: {fileID: 8829828181166408688, guid: 553e6cdaf1f0d6d4baaa0dcbdd410dbf, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 594526015730474744, guid: 553e6cdaf1f0d6d4baaa0dcbdd410dbf, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 553e6cdaf1f0d6d4baaa0dcbdd410dbf, type: 3}
 --- !u!4 &1006722246 stripped
 Transform:
@@ -45540,13 +45762,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: ParkSkyNotice
       objectReference: {fileID: 0}
+    - target: {fileID: 8829828181166408688, guid: 553e6cdaf1f0d6d4baaa0dcbdd410dbf, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 594526015730474744, guid: 553e6cdaf1f0d6d4baaa0dcbdd410dbf, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 553e6cdaf1f0d6d4baaa0dcbdd410dbf, type: 3}
 --- !u!4 &1409603016 stripped
 Transform:
