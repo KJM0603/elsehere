@@ -9002,6 +9002,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 377243916198108840}
+  - component: {fileID: 1765751413109789944}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -9025,6 +9026,21 @@ Transform:
   - {fileID: 1089719005968610812}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1765751413109789944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 89435952777577329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &89941303054603102
 GameObject:
   m_ObjectHideFlags: 0
@@ -10600,6 +10616,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8421215384706614944}
+  - component: {fileID: 4224017685131827561}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -10625,6 +10642,21 @@ Transform:
   - {fileID: 7792391146406789218}
   m_Father: {fileID: 4812194882534148936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4224017685131827561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 103792739021546680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &104444881382964020
 GameObject:
   m_ObjectHideFlags: 0
@@ -14750,6 +14782,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5374468337047954885}
+  - component: {fileID: 8803035522448577529}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -14773,6 +14806,21 @@ Transform:
   - {fileID: 3601521773229611727}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8803035522448577529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 147135315566519945}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &147560173992356772
 GameObject:
   m_ObjectHideFlags: 0
@@ -15560,6 +15608,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2389683054270504850}
+  - component: {fileID: 1788432692404125748}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -15583,6 +15632,21 @@ Transform:
   - {fileID: 7748117917372212764}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1788432692404125748
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 156613552769149673}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &157313697613781423
 GameObject:
   m_ObjectHideFlags: 0
@@ -20763,6 +20827,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5864756763269474870}
+  - component: {fileID: 417287042457134998}
   m_Layer: 0
   m_Name: WindowShop2m
   m_TagString: Untagged
@@ -20787,6 +20852,21 @@ Transform:
   - {fileID: 918635994017269047}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &417287042457134998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 206050015666211379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &206775751549124284
 GameObject:
   m_ObjectHideFlags: 0
@@ -20949,6 +21029,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3648614689998795832}
+  - component: {fileID: 739593759683708947}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -20974,6 +21055,21 @@ Transform:
   - {fileID: 8069491885646301849}
   m_Father: {fileID: 8646919223946808013}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &739593759683708947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 209443921008679962}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &209657931349926959
 GameObject:
   m_ObjectHideFlags: 0
@@ -26833,6 +26929,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7040036722233443198}
+  - component: {fileID: 4469529052526053492}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -26858,6 +26955,21 @@ Transform:
   - {fileID: 7219246886069911376}
   m_Father: {fileID: 1777699438151908996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4469529052526053492
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 280300842292483072}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &283149327442138159
 GameObject:
   m_ObjectHideFlags: 0
@@ -27114,6 +27226,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 60999511717311547}
+  - component: {fileID: 997256713406682964}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -27139,6 +27252,21 @@ Transform:
   - {fileID: 7638231035178724361}
   m_Father: {fileID: 957432044075146551}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &997256713406682964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 285132756499125417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &285426682578507304
 GameObject:
   m_ObjectHideFlags: 0
@@ -27826,6 +27954,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8089858731751369590}
+  - component: {fileID: 7753419576930968008}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -27851,6 +27980,21 @@ Transform:
   - {fileID: 7449931698487820594}
   m_Father: {fileID: 797870227734301759}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7753419576930968008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291029887111929619}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &291113964288009752
 GameObject:
   m_ObjectHideFlags: 0
@@ -31870,6 +32014,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1136024056501419668}
+  - component: {fileID: 7238301338309011573}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -31895,6 +32040,21 @@ Transform:
   - {fileID: 5881438703896007030}
   m_Father: {fileID: 4592246707320324892}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7238301338309011573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 326155008541270716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &326266985192614232
 GameObject:
   m_ObjectHideFlags: 0
@@ -42225,6 +42385,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6963301487240893975}
+  - component: {fileID: 3318006022102022048}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -42248,6 +42409,21 @@ Transform:
   - {fileID: 2234017769415864138}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3318006022102022048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 446013983244414515}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &446039898073944206
 GameObject:
   m_ObjectHideFlags: 0
@@ -44665,6 +44841,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2727224165972439787}
+  - component: {fileID: 9045745335519063062}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -44688,6 +44865,21 @@ Transform:
   - {fileID: 3591440401933390463}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9045745335519063062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 469223435136618990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &469525798810874861
 GameObject:
   m_ObjectHideFlags: 0
@@ -54112,6 +54304,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6087058205404364023}
   - component: {fileID: 1360298560160269904}
+  - component: {fileID: 7294515151130299620}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -54156,6 +54349,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &7294515151130299620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 566659541727949038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &568151395109324087
 GameObject:
   m_ObjectHideFlags: 0
@@ -56828,6 +57036,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1910431743799080809}
+  - component: {fileID: 4676753268210606012}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -56851,6 +57060,21 @@ Transform:
   - {fileID: 1612759988654947440}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4676753268210606012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 595724680607808196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &595988834326510520
 GameObject:
   m_ObjectHideFlags: 0
@@ -63338,6 +63562,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6339323567347006377}
+  - component: {fileID: 5505039005605756078}
   m_Layer: 0
   m_Name: WindowUpper2m
   m_TagString: Untagged
@@ -63361,6 +63586,21 @@ Transform:
   - {fileID: 6314707471240906259}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5505039005605756078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 658153819887797235}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &658193896520940108
 GameObject:
   m_ObjectHideFlags: 0
@@ -76368,6 +76608,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1636507617479033000}
   - component: {fileID: 5504608592920822043}
+  - component: {fileID: 7664279123794648380}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -76412,6 +76653,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &7664279123794648380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 805213552981884409}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &805272933056157283
 GameObject:
   m_ObjectHideFlags: 0
@@ -88581,6 +88837,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5943943947660350134}
+  - component: {fileID: 5491008250216145880}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -88605,6 +88862,21 @@ Transform:
   - {fileID: 3525070333790981631}
   m_Father: {fileID: 24166022198064037}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5491008250216145880
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 929003910709938153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &929021174682424406
 GameObject:
   m_ObjectHideFlags: 0
@@ -90495,6 +90767,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8414826770506237682}
+  - component: {fileID: 77880177843234586}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -90518,6 +90791,21 @@ Transform:
   - {fileID: 3380788587427915063}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &77880177843234586
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 958045191000816234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &958464074413555856
 GameObject:
   m_ObjectHideFlags: 0
@@ -90877,6 +91165,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 676234796528285479}
+  - component: {fileID: 5534249204815955757}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -90901,6 +91190,21 @@ Transform:
   - {fileID: 1533111628338125598}
   m_Father: {fileID: 7532259864309980923}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5534249204815955757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964869062515568176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &965437680764700400
 GameObject:
   m_ObjectHideFlags: 0
@@ -94938,6 +95242,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5076028643246395227}
   - component: {fileID: 3400919543425424078}
+  - component: {fileID: 6013965632326091230}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -94982,6 +95287,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &6013965632326091230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000524987719755163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &1002070290428946811
 GameObject:
   m_ObjectHideFlags: 0
@@ -100406,6 +100726,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 597201254866784068}
+  - component: {fileID: 8389825905144290188}
   m_Layer: 0
   m_Name: WallLamp
   m_TagString: Untagged
@@ -100430,6 +100751,21 @@ Transform:
   - {fileID: 6664224259500919343}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8389825905144290188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1072497269883099080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 71f95e68df82d204398ac0ef10e5914f, type: 2}
+  parts: {fileID: 0}
+  unityKey: lamp
 --- !u!1 &1072709701617828761
 GameObject:
   m_ObjectHideFlags: 0
@@ -108817,6 +109153,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 53410862642843337}
+  - component: {fileID: 631254482405533741}
   m_Layer: 0
   m_Name: WindowUpper2m
   m_TagString: Untagged
@@ -108840,6 +109177,21 @@ Transform:
   - {fileID: 272795219633483636}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &631254482405533741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1168372313201100473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &1168582409070175044
 GameObject:
   m_ObjectHideFlags: 0
@@ -116027,6 +116379,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7189893556351792733}
+  - component: {fileID: 7793126846478121643}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -116050,6 +116403,21 @@ Transform:
   - {fileID: 4986150694220189254}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7793126846478121643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1251902644747517601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &1252946853332037784
 GameObject:
   m_ObjectHideFlags: 0
@@ -117951,6 +118319,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7810303496925227825}
+  - component: {fileID: 5126129061130761349}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -117976,6 +118345,21 @@ Transform:
   - {fileID: 193563084378173172}
   m_Father: {fileID: 995775023846696135}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5126129061130761349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1275288988424158343}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &1275796402397332605
 GameObject:
   m_ObjectHideFlags: 0
@@ -119494,6 +119878,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2707122323157377758}
+  - component: {fileID: 7314351099929719296}
   m_Layer: 0
   m_Name: WindowUpper2m
   m_TagString: Untagged
@@ -119517,6 +119902,21 @@ Transform:
   - {fileID: 6752714084520278356}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7314351099929719296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1289751123691692683}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &1290092101081801520
 GameObject:
   m_ObjectHideFlags: 0
@@ -122234,6 +122634,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1234051011522522725}
+  - component: {fileID: 6201627711005990478}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -122257,6 +122658,21 @@ Transform:
   - {fileID: 4927304454049849956}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6201627711005990478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1323122425869631130}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &1323737476941899515
 GameObject:
   m_ObjectHideFlags: 0
@@ -130018,6 +130434,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 115833502747788511}
+  - component: {fileID: 3601469907251874800}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -130042,6 +130459,21 @@ Transform:
   - {fileID: 5313036334741110975}
   m_Father: {fileID: 3888837695084149965}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3601469907251874800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1405240166880959494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &1405303371447679251
 GameObject:
   m_ObjectHideFlags: 0
@@ -133952,6 +134384,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6401887516492324491}
+  - component: {fileID: 7248176859331002393}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -133975,6 +134408,21 @@ Transform:
   - {fileID: 8723066696872553309}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7248176859331002393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1446985144996808284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &1450156614122069318
 GameObject:
   m_ObjectHideFlags: 0
@@ -137864,6 +138312,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1374352455158114729}
+  - component: {fileID: 8589079304728822203}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -137887,6 +138336,21 @@ Transform:
   - {fileID: 4795568636901858909}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8589079304728822203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1477349642250112122}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &1478843899375365132
 GameObject:
   m_ObjectHideFlags: 0
@@ -138028,6 +138492,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4732770692232036656}
+  - component: {fileID: 544927878824478618}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -138053,6 +138518,21 @@ Transform:
   - {fileID: 56143921659601660}
   m_Father: {fileID: 7207642515264553173}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &544927878824478618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1482055152888101839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &1483381276228370349
 GameObject:
   m_ObjectHideFlags: 0
@@ -138744,6 +139224,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2598984800018757584}
+  - component: {fileID: 1718438751933892738}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -138767,6 +139248,21 @@ Transform:
   - {fileID: 4326258537508174353}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1718438751933892738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1487152905756698396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &1488665981956851473
 GameObject:
   m_ObjectHideFlags: 0
@@ -144040,6 +144536,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4107995512022904673}
+  - component: {fileID: 585094039311797509}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -144063,6 +144560,21 @@ Transform:
   - {fileID: 3591835665446893262}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &585094039311797509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1547918416628575428}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &1548132133740357956
 GameObject:
   m_ObjectHideFlags: 0
@@ -162965,6 +163477,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4551111989753207399}
+  - component: {fileID: 3657322887668500287}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -162988,6 +163501,21 @@ Transform:
   - {fileID: 3660085585959602606}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3657322887668500287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1773653430399683799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &1773749244250075571
 GameObject:
   m_ObjectHideFlags: 0
@@ -165053,6 +165581,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5048882977853855408}
+  - component: {fileID: 5842453024916576444}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -165077,6 +165606,21 @@ Transform:
   - {fileID: 5314133974398971342}
   m_Father: {fileID: 67531626689289974}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5842453024916576444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1788365332218432085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &1789390775515193699
 GameObject:
   m_ObjectHideFlags: 0
@@ -181784,6 +182328,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 596444465659474042}
+  - component: {fileID: 1230279685427095602}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -181809,6 +182354,21 @@ Transform:
   - {fileID: 8698968047767238727}
   m_Father: {fileID: 7871088169824625918}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1230279685427095602
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1943709944183830998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &1944490044866550711
 GameObject:
   m_ObjectHideFlags: 0
@@ -182375,6 +182935,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6522362292585119834}
+  - component: {fileID: 6013062950208596619}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -182398,6 +182959,21 @@ Transform:
   - {fileID: 6156940739998167199}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6013062950208596619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1953053077493311466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &1955529029341298512
 GameObject:
   m_ObjectHideFlags: 0
@@ -184565,6 +185141,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3888837695084149965}
+  - component: {fileID: 2264492251377294432}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -184588,6 +185165,21 @@ Transform:
   - {fileID: 115833502747788511}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2264492251377294432
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1973291099088085050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &1974900001188025653
 GameObject:
   m_ObjectHideFlags: 0
@@ -187512,6 +188104,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8290450591373021338}
+  - component: {fileID: 3021916261623396909}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -187537,6 +188130,21 @@ Transform:
   - {fileID: 2204723384270747597}
   m_Father: {fileID: 4424318676055441056}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3021916261623396909
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2008658470568376915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2011013777916702311
 GameObject:
   m_ObjectHideFlags: 0
@@ -191872,6 +192480,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 67531626689289974}
+  - component: {fileID: 6385379791876800822}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -191895,6 +192504,21 @@ Transform:
   - {fileID: 5048882977853855408}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6385379791876800822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2048130700390131420}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &2048422928574003762
 GameObject:
   m_ObjectHideFlags: 0
@@ -197383,6 +198007,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1940788222835522417}
+  - component: {fileID: 2870691462930652468}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -197408,6 +198033,21 @@ Transform:
   - {fileID: 2179701214783402331}
   m_Father: {fileID: 797870227734301759}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2870691462930652468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2109204848735898491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2109247329998243785
 GameObject:
   m_ObjectHideFlags: 0
@@ -202661,6 +203301,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5201890791673839019}
+  - component: {fileID: 6180819435165790800}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -202686,6 +203327,21 @@ Transform:
   - {fileID: 4444167739526073183}
   m_Father: {fileID: 906616562130728610}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6180819435165790800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2166039402735302118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2166373426675114086
 GameObject:
   m_ObjectHideFlags: 0
@@ -203047,6 +203703,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6107512330797824772}
+  - component: {fileID: 3168559192622791504}
   m_Layer: 0
   m_Name: WallLamp
   m_TagString: Untagged
@@ -203071,6 +203728,21 @@ Transform:
   - {fileID: 4919107049444523087}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3168559192622791504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2168605635387295755}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 71f95e68df82d204398ac0ef10e5914f, type: 2}
+  parts: {fileID: 0}
+  unityKey: lamp
 --- !u!1 &2169056623341114505
 GameObject:
   m_ObjectHideFlags: 0
@@ -205790,6 +206462,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7386444892870628345}
+  - component: {fileID: 6900272227567468295}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -205815,6 +206488,21 @@ Transform:
   - {fileID: 4949296333062089077}
   m_Father: {fileID: 2195996054083419646}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6900272227567468295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2192580735902888114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2192794009477224540
 GameObject:
   m_ObjectHideFlags: 0
@@ -209550,6 +210238,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5023017694912902121}
+  - component: {fileID: 3171749675328659812}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -209573,6 +210262,21 @@ Transform:
   - {fileID: 6222765913401610809}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3171749675328659812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2237838383998032972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &2238707715921451959
 GameObject:
   m_ObjectHideFlags: 0
@@ -216560,6 +217264,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6348185373775244222}
+  - component: {fileID: 1760363126092125367}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -216585,6 +217290,21 @@ Transform:
   - {fileID: 392935574011543971}
   m_Father: {fileID: 2207874859025054674}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1760363126092125367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2318914301924220084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2319018858854717890
 GameObject:
   m_ObjectHideFlags: 0
@@ -218268,6 +218988,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9191106501920165336}
+  - component: {fileID: 1340149547742894915}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -218293,6 +219014,21 @@ Transform:
   - {fileID: 8657962295852583879}
   m_Father: {fileID: 8620945979085256876}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1340149547742894915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2336934575269081770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2337187848092283454
 GameObject:
   m_ObjectHideFlags: 0
@@ -224349,6 +225085,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2356271289409420121}
+  - component: {fileID: 4530643242866916816}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -224372,6 +225109,21 @@ Transform:
   - {fileID: 8758383473750934214}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4530643242866916816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2412736459761418667}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &2413948723866853303
 GameObject:
   m_ObjectHideFlags: 0
@@ -224592,6 +225344,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6293358859902991444}
   - component: {fileID: 6809488407394239341}
+  - component: {fileID: 7617620778505831009}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -224636,6 +225389,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &7617620778505831009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2417565648002220213}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &2418186958438987981
 GameObject:
   m_ObjectHideFlags: 0
@@ -234290,6 +235058,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 519734078894933112}
+  - component: {fileID: 7481764658806518898}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -234315,6 +235084,21 @@ Transform:
   - {fileID: 6199158480421286067}
   m_Father: {fileID: 7871088169824625918}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7481764658806518898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2508826689874838997}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2509565024054757657
 GameObject:
   m_ObjectHideFlags: 0
@@ -243556,6 +244340,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 24166022198064037}
+  - component: {fileID: 867656642670852296}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -243579,6 +244364,21 @@ Transform:
   - {fileID: 5943943947660350134}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &867656642670852296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2599993535268120185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &2601201167304033246
 GameObject:
   m_ObjectHideFlags: 0
@@ -248474,6 +249274,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6397649408603298617}
   - component: {fileID: 2975932786951352062}
+  - component: {fileID: 4315996546592167234}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -248518,6 +249319,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &4315996546592167234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658281182194055197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &2660336366789183677
 GameObject:
   m_ObjectHideFlags: 0
@@ -250258,6 +251074,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6046110824404380614}
+  - component: {fileID: 5556936525935525288}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -250282,6 +251099,21 @@ Transform:
   - {fileID: 402491686657032189}
   m_Father: {fileID: 8032797495385351719}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5556936525935525288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2676956648173116044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &2677263915839364973
 GameObject:
   m_ObjectHideFlags: 0
@@ -253607,6 +254439,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6596428331851426169}
+  - component: {fileID: 8957485479140058148}
   m_Layer: 0
   m_Name: WindowShop2m
   m_TagString: Untagged
@@ -253631,6 +254464,21 @@ Transform:
   - {fileID: 435893851777582012}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8957485479140058148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2715965706873624023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &2716230486122225517
 GameObject:
   m_ObjectHideFlags: 0
@@ -255235,6 +256083,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1371973374611911312}
+  - component: {fileID: 4776295401777602543}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -255260,6 +256109,21 @@ Transform:
   - {fileID: 1892948872774404478}
   m_Father: {fileID: 2195996054083419646}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4776295401777602543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2731993632319412866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2732161013914162857
 GameObject:
   m_ObjectHideFlags: 0
@@ -258124,6 +258988,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8776400912378657565}
+  - component: {fileID: 7494534210894595830}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -258147,6 +259012,21 @@ Transform:
   - {fileID: 5730611082401596436}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7494534210894595830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2770235881432833538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &2770357196253451649
 GameObject:
   m_ObjectHideFlags: 0
@@ -268092,6 +268972,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4716517570932626334}
+  - component: {fileID: 4550443002328136866}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -268117,6 +268998,21 @@ Transform:
   - {fileID: 2494215816270155621}
   m_Father: {fileID: 2207874859025054674}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4550443002328136866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2868636807787585858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2868725614662603762
 GameObject:
   m_ObjectHideFlags: 0
@@ -275842,6 +276738,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4883018028945358627}
+  - component: {fileID: 7360307453282051196}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -275865,6 +276762,21 @@ Transform:
   - {fileID: 7002559332755720509}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7360307453282051196
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2936150107428817535}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &2936468201341622180
 GameObject:
   m_ObjectHideFlags: 0
@@ -278649,6 +279561,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1779557908315835638}
+  - component: {fileID: 6817741345525052803}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -278674,6 +279587,21 @@ Transform:
   - {fileID: 6095595598246791882}
   m_Father: {fileID: 1708341819309245528}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6817741345525052803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2975382872997866027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &2976530225667227195
 GameObject:
   m_ObjectHideFlags: 0
@@ -279210,6 +280138,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3260004151949099092}
+  - component: {fileID: 6833187664022471205}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -279234,6 +280163,21 @@ Transform:
   - {fileID: 4371745627142011231}
   m_Father: {fileID: 3000794762890865553}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6833187664022471205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2980557255044283763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &2980762887156091585
 GameObject:
   m_ObjectHideFlags: 0
@@ -285271,6 +286215,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7861846930954709269}
+  - component: {fileID: 3275572525951370844}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -285296,6 +286241,21 @@ Transform:
   - {fileID: 3549701154938487878}
   m_Father: {fileID: 5296572125016013271}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3275572525951370844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3035989457895341609}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &3036449416643287943
 GameObject:
   m_ObjectHideFlags: 0
@@ -288221,6 +289181,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8467169280907860787}
+  - component: {fileID: 6899044038866548390}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -288244,6 +289205,21 @@ Transform:
   - {fileID: 1762007689217043926}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6899044038866548390
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3072090573855615360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &3072198264681317003
 GameObject:
   m_ObjectHideFlags: 0
@@ -290571,6 +291547,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3857744770989758235}
+  - component: {fileID: 1296337742035411978}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -290595,6 +291572,21 @@ Transform:
   - {fileID: 862192841332198114}
   m_Father: {fileID: 7421164125085554940}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1296337742035411978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3098651182257896170}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &3098916276644601784
 GameObject:
   m_ObjectHideFlags: 0
@@ -300596,6 +301588,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6095692595894632608}
+  - component: {fileID: 4642008803929759621}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -300619,6 +301612,21 @@ Transform:
   - {fileID: 3414808656917942637}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4642008803929759621
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3187477230453984503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &3188021299861999047
 GameObject:
   m_ObjectHideFlags: 0
@@ -302483,6 +303491,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 391779989070303680}
+  - component: {fileID: 6348407060125854839}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -302506,6 +303515,21 @@ Transform:
   - {fileID: 2750526820517784262}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6348407060125854839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3202527895660003108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &3202532699750457855
 GameObject:
   m_ObjectHideFlags: 0
@@ -303549,6 +304573,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8032797495385351719}
+  - component: {fileID: 2414414855077057304}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -303572,6 +304597,21 @@ Transform:
   - {fileID: 6046110824404380614}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2414414855077057304
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3217540830343024548}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &3221659125901069470
 GameObject:
   m_ObjectHideFlags: 0
@@ -307349,6 +308389,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8998213589666655024}
+  - component: {fileID: 8751559666423429242}
   m_Layer: 0
   m_Name: WindowUpper2m
   m_TagString: Untagged
@@ -307372,6 +308413,21 @@ Transform:
   - {fileID: 8069343299833140190}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8751559666423429242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3258303653182926648}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &3260672361612816077
 GameObject:
   m_ObjectHideFlags: 0
@@ -307791,6 +308847,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7915639284798883740}
+  - component: {fileID: 8696032530425029546}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -307816,6 +308873,21 @@ Transform:
   - {fileID: 1771369220850016864}
   m_Father: {fileID: 8620945979085256876}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8696032530425029546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3264871232792534311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &3264919393787888713
 GameObject:
   m_ObjectHideFlags: 0
@@ -307998,6 +309070,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7249100080722311722}
   - component: {fileID: 2873799900750322222}
+  - component: {fileID: 7671486475479311848}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -308042,6 +309115,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &7671486475479311848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3267311048530155730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &3268216938088280805
 GameObject:
   m_ObjectHideFlags: 0
@@ -308996,6 +310084,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6655637596070895920}
+  - component: {fileID: 2202670482290506228}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -309019,6 +310108,21 @@ Transform:
   - {fileID: 549879827832435439}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2202670482290506228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3279810741113669750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &3280153061999636523
 GameObject:
   m_ObjectHideFlags: 0
@@ -311552,6 +312656,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8633578050384881960}
   - component: {fileID: 7532722651474040788}
+  - component: {fileID: 59059163532683443}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -311596,6 +312701,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &59059163532683443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3303547045509221948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &3303746902336291589
 GameObject:
   m_ObjectHideFlags: 0
@@ -319126,6 +320246,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2647277923692573472}
   - component: {fileID: 9098933718181654596}
+  - component: {fileID: 1634024071610762995}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -319170,6 +320291,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &1634024071610762995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3370661718004876627}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &3371661068309400214
 GameObject:
   m_ObjectHideFlags: 0
@@ -322265,6 +323401,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1505776616738578934}
+  - component: {fileID: 907052674560013133}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -322288,6 +323425,21 @@ Transform:
   - {fileID: 8999942591624229665}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &907052674560013133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3401311119822560541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &3401808080632204477
 GameObject:
   m_ObjectHideFlags: 0
@@ -322966,6 +324118,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1991398151199550985}
+  - component: {fileID: 7361868879163865496}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -322989,6 +324142,21 @@ Transform:
   - {fileID: 465220949637665564}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7361868879163865496
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3406123883954371771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &3408515621395746030
 GameObject:
   m_ObjectHideFlags: 0
@@ -336021,6 +337189,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3407145838975300569}
+  - component: {fileID: 7144802597479812291}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -336044,6 +337213,21 @@ Transform:
   - {fileID: 7936075405735063790}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7144802597479812291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3557249063540657230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &3558302975967472293
 GameObject:
   m_ObjectHideFlags: 0
@@ -343044,6 +344228,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1772258596098339259}
+  - component: {fileID: 1684850976762082527}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -343067,6 +344252,21 @@ Transform:
   - {fileID: 6011898596838908180}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1684850976762082527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3641051828381864906}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &3641966093817901069
 GameObject:
   m_ObjectHideFlags: 0
@@ -343456,6 +344656,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6079675661239416149}
+  - component: {fileID: 127917578299387524}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -343481,6 +344682,21 @@ Transform:
   - {fileID: 7189255002365140662}
   m_Father: {fileID: 3969259669497400349}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &127917578299387524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3646853778587356571}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &3649559018971467256
 GameObject:
   m_ObjectHideFlags: 0
@@ -344039,6 +345255,7 @@ GameObject:
   m_Component:
   - component: {fileID: 581253029964797344}
   - component: {fileID: 8880524174980116788}
+  - component: {fileID: 6787671024633205822}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -344083,6 +345300,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &6787671024633205822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3655735572975361120}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &3655750196616392773
 GameObject:
   m_ObjectHideFlags: 0
@@ -347840,6 +349072,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7381291398867574516}
   - component: {fileID: 6368107300330585727}
+  - component: {fileID: 5277204909669476858}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -347884,6 +349117,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &5277204909669476858
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3697953563422628729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &3698795620540532412
 GameObject:
   m_ObjectHideFlags: 0
@@ -360103,6 +361351,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4268111170901188083}
+  - component: {fileID: 4587408034021800794}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -360128,6 +361377,21 @@ Transform:
   - {fileID: 8438553105136882409}
   m_Father: {fileID: 6022138134818628125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4587408034021800794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3835416178370564510}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &3835621996194082124
 GameObject:
   m_ObjectHideFlags: 0
@@ -364693,6 +365957,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1273323400953449087}
+  - component: {fileID: 4800129744300817583}
   m_Layer: 0
   m_Name: WindowShop2m
   m_TagString: Untagged
@@ -364717,6 +365982,21 @@ Transform:
   - {fileID: 9096582755287625565}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4800129744300817583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3886762867087812337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &3888588729425916382
 GameObject:
   m_ObjectHideFlags: 0
@@ -371069,6 +372349,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6275113694962165093}
+  - component: {fileID: 8162044478164441820}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -371092,6 +372373,21 @@ Transform:
   - {fileID: 4150605864111580113}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8162044478164441820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3950850998447635529}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &3951103120027324849
 GameObject:
   m_ObjectHideFlags: 0
@@ -375472,6 +376768,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6212147664492672849}
+  - component: {fileID: 416592914976363274}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -375497,6 +376794,21 @@ Transform:
   - {fileID: 3808085086994827428}
   m_Father: {fileID: 3969259669497400349}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &416592914976363274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4000679953151521985}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &4002054373714866877
 GameObject:
   m_ObjectHideFlags: 0
@@ -389980,6 +391292,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1678824889502165150}
+  - component: {fileID: 823243661606048856}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -390005,6 +391318,21 @@ Transform:
   - {fileID: 4918739313390336441}
   m_Father: {fileID: 7353945573288037346}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &823243661606048856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4163492216525744223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &4163884314509032260
 GameObject:
   m_ObjectHideFlags: 0
@@ -395277,6 +396605,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8779845239754802983}
+  - component: {fileID: 5932864703922067520}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -395302,6 +396631,21 @@ Transform:
   - {fileID: 6673031191351213392}
   m_Father: {fileID: 7353945573288037346}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5932864703922067520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4218516009219602873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &4218703997809542385
 GameObject:
   m_ObjectHideFlags: 0
@@ -407727,6 +409071,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4763641047056086626}
+  - component: {fileID: 5856408742735990183}
   m_Layer: 0
   m_Name: WindowUpper2m
   m_TagString: Untagged
@@ -407750,6 +409095,21 @@ Transform:
   - {fileID: 4650187662813047583}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5856408742735990183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4340575670107119410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &4340661509900379269
 GameObject:
   m_ObjectHideFlags: 0
@@ -409693,6 +411053,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2840284019615568783}
   - component: {fileID: 6719393244935356029}
+  - component: {fileID: 1490877633736235313}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -409737,6 +411098,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &1490877633736235313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4360154369142306206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &4361018960670539004
 GameObject:
   m_ObjectHideFlags: 0
@@ -411649,6 +413025,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3568726112873399915}
+  - component: {fileID: 5509304300422898471}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -411674,6 +413051,21 @@ Transform:
   - {fileID: 5416957077047436566}
   m_Father: {fileID: 6017466370851741581}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5509304300422898471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4379799645570150855}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &4380466543526138017
 GameObject:
   m_ObjectHideFlags: 0
@@ -414202,6 +415594,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3764987308187015203}
+  - component: {fileID: 2950526764848688979}
   m_Layer: 0
   m_Name: Stairs
   m_TagString: Untagged
@@ -414279,6 +415672,21 @@ Transform:
   - {fileID: 8686206154795509635}
   m_Father: {fileID: 3955001051637560078}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2950526764848688979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4407147520409098945}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3b5db47510dd742438dc378672db95e9, type: 2}
+  parts: {fileID: 0}
+  unityKey: stairs
 --- !u!1 &4407665349307752286
 GameObject:
   m_ObjectHideFlags: 0
@@ -419224,6 +420632,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4329739557506822297}
+  - component: {fileID: 522862886489302581}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -419249,6 +420658,21 @@ Transform:
   - {fileID: 867393554782319977}
   m_Father: {fileID: 4812194882534148936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &522862886489302581
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4459504173498956809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &4460506859773820154
 GameObject:
   m_ObjectHideFlags: 0
@@ -421049,6 +422473,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1089719005968610812}
+  - component: {fileID: 8155947197884385112}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -421073,6 +422498,21 @@ Transform:
   - {fileID: 4150514069377747821}
   m_Father: {fileID: 377243916198108840}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8155947197884385112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4474072201463409422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &4476075794078321850
 GameObject:
   m_ObjectHideFlags: 0
@@ -466900,6 +468340,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7934171677554222942}
+  - component: {fileID: 3337410927430385260}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -466923,6 +468364,21 @@ Transform:
   - {fileID: 3454215849406511863}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3337410927430385260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4988419404154125659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &4989757505941819085
 GameObject:
   m_ObjectHideFlags: 0
@@ -468569,6 +470025,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6138316229579160376}
+  - component: {fileID: 8204257653687629158}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -468594,6 +470051,21 @@ Transform:
   - {fileID: 745847932809612273}
   m_Father: {fileID: 8104850159708775460}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8204257653687629158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5013118322511871149}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &5014240119509199931
 GameObject:
   m_ObjectHideFlags: 0
@@ -479617,6 +481089,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 692488018951606383}
+  - component: {fileID: 5586424116891327406}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -479640,6 +481113,21 @@ Transform:
   - {fileID: 4792201719895646789}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5586424116891327406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5133021119508422194}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &5133580800019990933
 GameObject:
   m_ObjectHideFlags: 0
@@ -482958,6 +484446,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3178981763334593640}
   - component: {fileID: 3050004569015716192}
+  - component: {fileID: 4371586799424736381}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -483002,6 +484491,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &4371586799424736381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5169669501606300696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &5172297167972185917
 GameObject:
   m_ObjectHideFlags: 0
@@ -484620,6 +486124,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5845125262539179137}
+  - component: {fileID: 2961333588212268534}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -484643,6 +486148,21 @@ Transform:
   - {fileID: 4650251677197479071}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2961333588212268534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5189719013129043768}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &5189747941120632320
 GameObject:
   m_ObjectHideFlags: 0
@@ -496829,6 +498349,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1793924034893384313}
+  - component: {fileID: 7236986792313571386}
   m_Layer: 0
   m_Name: WallLamp
   m_TagString: Untagged
@@ -496853,6 +498374,21 @@ Transform:
   - {fileID: 135218207132332442}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7236986792313571386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5309242024158089121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 71f95e68df82d204398ac0ef10e5914f, type: 2}
+  parts: {fileID: 0}
+  unityKey: lamp
 --- !u!1 &5309622418307277996
 GameObject:
   m_ObjectHideFlags: 0
@@ -497402,6 +498938,7 @@ GameObject:
   m_Component:
   - component: {fileID: 680535479055678756}
   - component: {fileID: 4087731576460332332}
+  - component: {fileID: 5317464053862367124}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -497446,6 +498983,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &5317464053862367124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5313650555338912327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &5315468151678948610
 GameObject:
   m_ObjectHideFlags: 0
@@ -497768,6 +499320,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2948701832905882448}
+  - component: {fileID: 4002880966335287778}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -497791,6 +499344,21 @@ Transform:
   - {fileID: 266363456906593402}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4002880966335287778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5317703932824501607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &5318386180860849167
 GameObject:
   m_ObjectHideFlags: 0
@@ -500271,6 +501839,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4571914966338665034}
+  - component: {fileID: 3760044619243582848}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -500294,6 +501863,21 @@ Transform:
   - {fileID: 597642103407067450}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3760044619243582848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5343897668579479779}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &5344830750033586715
 GameObject:
   m_ObjectHideFlags: 0
@@ -507745,6 +509329,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5426762330055544155}
   - component: {fileID: 6852729012892985555}
+  - component: {fileID: 3384191735614471349}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -507789,6 +509374,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &3384191735614471349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5429922962648908243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &5430709106161710892
 GameObject:
   m_ObjectHideFlags: 0
@@ -516030,6 +517630,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7711951806854699300}
+  - component: {fileID: 677105210414578069}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -516053,6 +517654,21 @@ Transform:
   - {fileID: 677944859522792434}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &677105210414578069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5527345345766860803}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &5527695557927061341
 GameObject:
   m_ObjectHideFlags: 0
@@ -524554,6 +526170,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7316665126873383110}
+  - component: {fileID: 2264644911005900712}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -524579,6 +526196,21 @@ Transform:
   - {fileID: 2268462049094590887}
   m_Father: {fileID: 5296572125016013271}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2264644911005900712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5620226827600281064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &5620847678640827162
 GameObject:
   m_ObjectHideFlags: 0
@@ -530732,6 +532364,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 546862139395560872}
+  - component: {fileID: 3441060107473709740}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -530757,6 +532390,21 @@ Transform:
   - {fileID: 2395605212647075708}
   m_Father: {fileID: 6022138134818628125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3441060107473709740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5686859604955165252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &5686936912914004420
 GameObject:
   m_ObjectHideFlags: 0
@@ -534325,6 +535973,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6008981472084552540}
+  - component: {fileID: 4470894879069365228}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -534350,6 +535999,21 @@ Transform:
   - {fileID: 6662300634184824371}
   m_Father: {fileID: 8104850159708775460}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4470894879069365228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5722692042958251044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &5723510652559034022
 GameObject:
   m_ObjectHideFlags: 0
@@ -542105,6 +543769,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6215807182702831155}
+  - component: {fileID: 8885154973376554000}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -542128,6 +543793,21 @@ Transform:
   - {fileID: 7337887672600131586}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8885154973376554000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5818713501266123912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &5819346723470620115
 GameObject:
   m_ObjectHideFlags: 0
@@ -543824,6 +545504,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 429799659126215448}
+  - component: {fileID: 8921195825722173181}
   m_Layer: 0
   m_Name: WindowUpper2m
   m_TagString: Untagged
@@ -543847,6 +545528,21 @@ Transform:
   - {fileID: 7118678107815639767}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8921195825722173181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5837012699067607490}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &5837603065458630509
 GameObject:
   m_ObjectHideFlags: 0
@@ -551051,6 +552747,7 @@ GameObject:
   m_Component:
   - component: {fileID: 709763121026716709}
   - component: {fileID: 2770949908450297654}
+  - component: {fileID: 4467365193333819409}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -551095,6 +552792,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &4467365193333819409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5910829736783161084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &5911855613793777542
 GameObject:
   m_ObjectHideFlags: 0
@@ -556230,6 +557942,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1822299341060332772}
+  - component: {fileID: 8732188390487714509}
   m_Layer: 0
   m_Name: WallLamp
   m_TagString: Untagged
@@ -556254,6 +557967,21 @@ Transform:
   - {fileID: 1392364950324029633}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8732188390487714509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5965631436549619853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 71f95e68df82d204398ac0ef10e5914f, type: 2}
+  parts: {fileID: 0}
+  unityKey: lamp
 --- !u!1 &5965989209198963715
 GameObject:
   m_ObjectHideFlags: 0
@@ -558303,6 +560031,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3492918690069034107}
+  - component: {fileID: 2670887742661141354}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -558328,6 +560057,21 @@ Transform:
   - {fileID: 4338374608533749905}
   m_Father: {fileID: 8646919223946808013}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2670887742661141354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5990213599584337565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &5990688098996699465
 GameObject:
   m_ObjectHideFlags: 0
@@ -559838,6 +561582,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2662046796465712009}
+  - component: {fileID: 3461087737688139768}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -559861,6 +561606,21 @@ Transform:
   - {fileID: 2302545715040725812}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3461087737688139768
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6010084443935112088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &6010859915620248014
 GameObject:
   m_ObjectHideFlags: 0
@@ -560264,6 +562024,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7532259864309980923}
+  - component: {fileID: 2578388269393528731}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -560287,6 +562048,21 @@ Transform:
   - {fileID: 676234796528285479}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2578388269393528731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6014516794674913593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &6014650081565855570
 GameObject:
   m_ObjectHideFlags: 0
@@ -561467,6 +563243,7 @@ GameObject:
   - component: {fileID: 1230329349278654510}
   - component: {fileID: 928088714053928790}
   - component: {fileID: 2355913967788755949}
+  - component: {fileID: 1556222831336111469}
   m_Layer: 0
   m_Name: Entrance4m
   m_TagString: Untagged
@@ -561553,6 +563330,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 1.8, z: 0.22}
   m_Center: {x: 0, y: 3.1, z: -0.11}
+--- !u!114 &1556222831336111469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6022179783581703129}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: eef5fd4a8f4089644ac05d000d95a83e, type: 2}
+  parts: {fileID: 0}
+  unityKey: entrance
 --- !u!1 &6022555748703494936
 GameObject:
   m_ObjectHideFlags: 0
@@ -565726,6 +567518,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3935208934815736623}
   - component: {fileID: 2376250767903530807}
+  - component: {fileID: 4638003633598249040}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -565770,6 +567563,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &4638003633598249040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6059622479960553284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &6060053468418826490
 GameObject:
   m_ObjectHideFlags: 0
@@ -568588,6 +570396,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1097303430321022058}
+  - component: {fileID: 863252941955127686}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -568613,6 +570422,21 @@ Transform:
   - {fileID: 4349843200855771043}
   m_Father: {fileID: 3212811636810306171}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &863252941955127686
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6092875052260235460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &6095175578806576447
 GameObject:
   m_ObjectHideFlags: 0
@@ -572214,6 +574038,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7645889383107404560}
+  - component: {fileID: 7059130582146041479}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -572239,6 +574064,21 @@ Transform:
   - {fileID: 6859322275717158696}
   m_Father: {fileID: 6017466370851741581}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7059130582146041479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6131715480110442371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &6132088205627966626
 GameObject:
   m_ObjectHideFlags: 0
@@ -586984,6 +588824,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 597642103407067450}
+  - component: {fileID: 7909897968882370385}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -587008,6 +588849,21 @@ Transform:
   - {fileID: 7021209920949292555}
   m_Father: {fileID: 4571914966338665034}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7909897968882370385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6302035149268754769}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &6302622315992719760
 GameObject:
   m_ObjectHideFlags: 0
@@ -593409,6 +595265,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1207036994702622554}
   - component: {fileID: 901032557665890504}
+  - component: {fileID: 8335399432946090141}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -593453,6 +595310,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &8335399432946090141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6383324479025157720}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &6384079382548441807
 GameObject:
   m_ObjectHideFlags: 0
@@ -598416,6 +600288,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4963311831177342399}
+  - component: {fileID: 4312857126343076202}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -598439,6 +600312,21 @@ Transform:
   - {fileID: 1092126007589599966}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4312857126343076202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6438132457687732952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &6439436182766724697
 GameObject:
   m_ObjectHideFlags: 0
@@ -606455,6 +608343,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4326258537508174353}
+  - component: {fileID: 7326926931582646673}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -606479,6 +608368,21 @@ Transform:
   - {fileID: 7095996628375091322}
   m_Father: {fileID: 2598984800018757584}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7326926931582646673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6521438989929425918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &6521621989745268155
 GameObject:
   m_ObjectHideFlags: 0
@@ -623325,6 +625229,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1384490307786725008}
   - component: {fileID: 1690731297196471298}
+  - component: {fileID: 7812323366498962005}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -623369,6 +625274,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &7812323366498962005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6685215533447818199}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &6685460096823084339
 GameObject:
   m_ObjectHideFlags: 0
@@ -632112,6 +634032,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9118578027239030939}
+  - component: {fileID: 5172985233686733671}
   m_Layer: 0
   m_Name: WallLamp
   m_TagString: Untagged
@@ -632136,6 +634057,21 @@ Transform:
   - {fileID: 3126268496095569514}
   m_Father: {fileID: 2453448513376114214}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5172985233686733671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6791025077229846047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 71f95e68df82d204398ac0ef10e5914f, type: 2}
+  parts: {fileID: 0}
+  unityKey: lamp
 --- !u!1 &6793603213375414109
 GameObject:
   m_ObjectHideFlags: 0
@@ -633705,6 +635641,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4251544382817750682}
+  - component: {fileID: 1359131058884538449}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -633728,6 +635665,21 @@ Transform:
   - {fileID: 9043145122782996920}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1359131058884538449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6809514834635993871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &6810071239933277972
 GameObject:
   m_ObjectHideFlags: 0
@@ -633900,6 +635852,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2453960231163091466}
+  - component: {fileID: 1879338320227768252}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -633925,6 +635878,21 @@ Transform:
   - {fileID: 6070252888308656400}
   m_Father: {fileID: 995775023846696135}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1879338320227768252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6811337205022175862}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &6811546520705367805
 GameObject:
   m_ObjectHideFlags: 0
@@ -639544,6 +641512,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3000794762890865553}
+  - component: {fileID: 2997708078683751175}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -639567,6 +641536,21 @@ Transform:
   - {fileID: 3260004151949099092}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2997708078683751175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6876273433991397022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &6879163061935240431
 GameObject:
   m_ObjectHideFlags: 0
@@ -643398,6 +645382,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6291845767198336783}
+  - component: {fileID: 6982458689732560552}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -643421,6 +645406,21 @@ Transform:
   - {fileID: 6686525716275500479}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6982458689732560552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6920620284128449397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &6921578057039378272
 GameObject:
   m_ObjectHideFlags: 0
@@ -656890,6 +658890,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6631635979275926293}
   - component: {fileID: 803326880593191957}
+  - component: {fileID: 7130435662659154683}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -656934,6 +658935,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &7130435662659154683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7051582931943206246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &7052256885977738129
 GameObject:
   m_ObjectHideFlags: 0
@@ -661078,6 +663094,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4036700443415776230}
+  - component: {fileID: 5890576652093796402}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -661102,6 +663119,21 @@ Transform:
   - {fileID: 8517106100842355854}
   m_Father: {fileID: 2465018957626141535}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5890576652093796402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7096246032244404771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &7097026246730073855
 GameObject:
   m_ObjectHideFlags: 0
@@ -661650,6 +663682,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5748599244257054867}
+  - component: {fileID: 6576981902993526306}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -661673,6 +663706,21 @@ Transform:
   - {fileID: 8096412956905979149}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6576981902993526306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100047647612532197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &7100603994985957433
 GameObject:
   m_ObjectHideFlags: 0
@@ -666257,6 +668305,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1952835774152997305}
   - component: {fileID: 4263665827199929908}
+  - component: {fileID: 5716677582850740542}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -666301,6 +668350,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &5716677582850740542
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7159875089031377553}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &7160084868404746012
 GameObject:
   m_ObjectHideFlags: 0
@@ -680003,6 +682067,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1528877167681062233}
+  - component: {fileID: 2631207575180922779}
   m_Layer: 0
   m_Name: Roof8m
   m_TagString: Untagged
@@ -680042,6 +682107,21 @@ Transform:
   - {fileID: 6769707380042148994}
   m_Father: {fileID: 3811802144848396507}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2631207575180922779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7304624253768477160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &7304710439691963720
 GameObject:
   m_ObjectHideFlags: 0
@@ -680826,6 +682906,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8808078849577212766}
+  - component: {fileID: 4408146959979827260}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -680849,6 +682930,21 @@ Transform:
   - {fileID: 7970195431994626210}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4408146959979827260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7316484442861901121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &7316491130324316724
 GameObject:
   m_ObjectHideFlags: 0
@@ -684171,6 +686267,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2465018957626141535}
+  - component: {fileID: 8955752651020966104}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -684194,6 +686291,21 @@ Transform:
   - {fileID: 4036700443415776230}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8955752651020966104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7363430100461936074}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &7365181969994163918
 GameObject:
   m_ObjectHideFlags: 0
@@ -690245,6 +692357,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9055221646964715854}
   - component: {fileID: 7920062855154498677}
+  - component: {fileID: 5111924812683388729}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -690289,6 +692402,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &5111924812683388729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7435146876297248201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &7436111945880522247
 GameObject:
   m_ObjectHideFlags: 0
@@ -691759,6 +693887,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 549879827832435439}
+  - component: {fileID: 474804715968992719}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -691783,6 +693912,21 @@ Transform:
   - {fileID: 2212417790981727963}
   m_Father: {fileID: 6655637596070895920}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &474804715968992719
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7444988870515874186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &7445050421838102753
 GameObject:
   m_ObjectHideFlags: 0
@@ -696831,6 +698975,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7936075405735063790}
+  - component: {fileID: 8206997851926268963}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -696855,6 +699000,21 @@ Transform:
   - {fileID: 490638853604930570}
   m_Father: {fileID: 3407145838975300569}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8206997851926268963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7496358941986195214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &7496850958389616810
 GameObject:
   m_ObjectHideFlags: 0
@@ -698895,6 +701055,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2050881245181669648}
+  - component: {fileID: 5003674966702301873}
   m_Layer: 0
   m_Name: WindowShop2m
   m_TagString: Untagged
@@ -698919,6 +701080,21 @@ Transform:
   - {fileID: 4045419585957556261}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5003674966702301873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7518319562687894430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: dd0eeaa544a196e46aa17df85966070b, type: 2}
+  parts: {fileID: 0}
+  unityKey: window
 --- !u!1 &7518961521726786844
 GameObject:
   m_ObjectHideFlags: 0
@@ -702223,6 +704399,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1951363084463667514}
+  - component: {fileID: 1009339223151367191}
   m_Layer: 0
   m_Name: WallLamp
   m_TagString: Untagged
@@ -702247,6 +704424,21 @@ Transform:
   - {fileID: 4056324105372886711}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1009339223151367191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7551248891049374988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 71f95e68df82d204398ac0ef10e5914f, type: 2}
+  parts: {fileID: 0}
+  unityKey: lamp
 --- !u!1 &7552102794909651888
 GameObject:
   m_ObjectHideFlags: 0
@@ -702810,6 +705002,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2691653465619762003}
   - component: {fileID: 654894074983662140}
+  - component: {fileID: 2711633075018993309}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -702854,6 +705047,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &2711633075018993309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7557239775718439485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &7557540307376035642
 GameObject:
   m_ObjectHideFlags: 0
@@ -708015,6 +710223,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 332063909031043518}
+  - component: {fileID: 31045112945064080}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -708038,6 +710247,21 @@ Transform:
   - {fileID: 9150429544228281664}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &31045112945064080
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7601628523400223921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &7603314259292407254
 GameObject:
   m_ObjectHideFlags: 0
@@ -710326,6 +712550,7 @@ GameObject:
   m_Component:
   - component: {fileID: 603468077498132108}
   - component: {fileID: 2982733221957455053}
+  - component: {fileID: 6836570394124331428}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -710370,6 +712595,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &6836570394124331428
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7630533815522196939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &7630554285751582061
 GameObject:
   m_ObjectHideFlags: 0
@@ -713055,6 +715295,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1772526914893762034}
+  - component: {fileID: 1693527300915479239}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -713080,6 +715321,21 @@ Transform:
   - {fileID: 6319436355302316116}
   m_Father: {fileID: 957432044075146551}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1693527300915479239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7656900786462758315}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &7657388909466439487
 GameObject:
   m_ObjectHideFlags: 0
@@ -722653,6 +724909,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4986150694220189254}
+  - component: {fileID: 6598305919687912079}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -722677,6 +724934,21 @@ Transform:
   - {fileID: 7520386961136703660}
   m_Father: {fileID: 7189893556351792733}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6598305919687912079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7760468928190217150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &7760541931460062748
 GameObject:
   m_ObjectHideFlags: 0
@@ -726769,6 +729041,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5287584584045880589}
+  - component: {fileID: 4302745864773262058}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -726794,6 +729067,21 @@ Transform:
   - {fileID: 7062001325603545259}
   m_Father: {fileID: 4424318676055441056}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4302745864773262058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7800305445455930888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &7800575874285631691
 GameObject:
   m_ObjectHideFlags: 0
@@ -729626,6 +731914,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8061511223334852365}
+  - component: {fileID: 337554544347340191}
   m_Layer: 0
   m_Name: Awning2m
   m_TagString: Untagged
@@ -729649,6 +731938,21 @@ Transform:
   - {fileID: 5164471242983755388}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &337554544347340191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7836743373616439554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: cfeecaf0c7beda24da34f3f3659284a4, type: 2}
+  parts: {fileID: 0}
+  unityKey: awning
 --- !u!1 &7838858043234795819
 GameObject:
   m_ObjectHideFlags: 0
@@ -732887,6 +735191,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2048445363859022139}
   - component: {fileID: 4687765880479475110}
+  - component: {fileID: 1356503380360228690}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -732931,6 +735236,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &1356503380360228690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7882503536787997752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &7884020936952454631
 GameObject:
   m_ObjectHideFlags: 0
@@ -746317,6 +748637,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1088613331284746629}
   - component: {fileID: 9043902253775359068}
+  - component: {fileID: 8618091045656691918}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -746361,6 +748682,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &8618091045656691918
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8043947061806012426}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &8044240023661439541
 GameObject:
   m_ObjectHideFlags: 0
@@ -746944,6 +749280,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6415634481887789934}
+  - component: {fileID: 359385490429746210}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -746967,6 +749304,21 @@ Transform:
   - {fileID: 7867631264798928395}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &359385490429746210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8050130356765013035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &8056176131781142684
 GameObject:
   m_ObjectHideFlags: 0
@@ -751187,6 +753539,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 695033782292042559}
+  - component: {fileID: 1271912980055731467}
   m_Layer: 0
   m_Name: WindowBox1p6m
   m_TagString: Untagged
@@ -751210,6 +753563,21 @@ Transform:
   - {fileID: 4158642319842565386}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1271912980055731467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8100041891147826253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 6676e052268acea4c833c4b17c15a572, type: 2}
+  parts: {fileID: 0}
+  unityKey: planter
 --- !u!1 &8100078003969798535
 GameObject:
   m_ObjectHideFlags: 0
@@ -751701,6 +754069,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9043145122782996920}
+  - component: {fileID: 132202908910393724}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -751725,6 +754094,21 @@ Transform:
   - {fileID: 6872161364954971647}
   m_Father: {fileID: 4251544382817750682}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &132202908910393724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8104596618590333412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &8105062551894607383
 GameObject:
   m_ObjectHideFlags: 0
@@ -754948,6 +757332,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7796372694520143468}
+  - component: {fileID: 5232394413815515073}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -754971,6 +757356,21 @@ Transform:
   - {fileID: 7052265262020415821}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5232394413815515073
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8132462815116134789}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &8132949316507822466
 GameObject:
   m_ObjectHideFlags: 0
@@ -758092,6 +760492,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1733865168164420334}
   - component: {fileID: 2831721980551434170}
+  - component: {fileID: 8884477971476448901}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -758136,6 +760537,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &8884477971476448901
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8167663066771075666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &8169171680654294556
 GameObject:
   m_ObjectHideFlags: 0
@@ -767997,6 +770413,7 @@ GameObject:
   - component: {fileID: 2731956523420015898}
   - component: {fileID: 3868016189997730418}
   - component: {fileID: 4979708239482443254}
+  - component: {fileID: 8485589678930275427}
   m_Layer: 0
   m_Name: Entrance4m
   m_TagString: Untagged
@@ -768083,6 +770500,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 1.8, z: 0.22}
   m_Center: {x: 0, y: 3.1, z: -0.11}
+--- !u!114 &8485589678930275427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8272092382789796888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: eef5fd4a8f4089644ac05d000d95a83e, type: 2}
+  parts: {fileID: 0}
+  unityKey: entrance
 --- !u!1 &8272115574444830783
 GameObject:
   m_ObjectHideFlags: 0
@@ -770201,6 +772633,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2024651267978039325}
+  - component: {fileID: 1684198062172812459}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -770226,6 +772659,21 @@ Transform:
   - {fileID: 5404795150934462549}
   m_Father: {fileID: 7207642515264553173}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1684198062172812459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8297162440274597707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &8297513563699308204
 GameObject:
   m_ObjectHideFlags: 0
@@ -783218,6 +785666,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6159308077127016775}
   - component: {fileID: 1677936790812334635}
+  - component: {fileID: 7949385156205997341}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -783262,6 +785711,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &7949385156205997341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8421056894665386575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &8421602175177154960
 GameObject:
   m_ObjectHideFlags: 0
@@ -784029,6 +786493,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2034007259017877035}
+  - component: {fileID: 4957645847073260711}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -784052,6 +786517,21 @@ Transform:
   - {fileID: 2107692901230061771}
   m_Father: {fileID: 5898408360483790303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4957645847073260711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8425130553643571892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &8425506159332214197
 GameObject:
   m_ObjectHideFlags: 0
@@ -789391,6 +791871,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5692574752392075924}
   - component: {fileID: 1700060945122880802}
+  - component: {fileID: 1254423858051147117}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -789435,6 +791916,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &1254423858051147117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8487306579245713821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &8487915873020712333
 GameObject:
   m_ObjectHideFlags: 0
@@ -790244,6 +792740,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8023585685435466605}
+  - component: {fileID: 1849516949584264654}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -790269,6 +792766,21 @@ Transform:
   - {fileID: 650520954808549748}
   m_Father: {fileID: 1708341819309245528}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1849516949584264654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8493625229436297892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &8493663045426319842
 GameObject:
   m_ObjectHideFlags: 0
@@ -795189,6 +797701,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 661332674307483491}
+  - component: {fileID: 7207102689424603780}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -795212,6 +797725,21 @@ Transform:
   - {fileID: 3315147134798619037}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7207102689424603780
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8552567002694423010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &8552625644751842416
 GameObject:
   m_ObjectHideFlags: 0
@@ -801523,6 +804051,7 @@ GameObject:
   m_Component:
   - component: {fileID: 992677003149943815}
   - component: {fileID: 3845234728244615382}
+  - component: {fileID: 4067032486736766396}
   m_Layer: 0
   m_Name: WallGround2m
   m_TagString: Untagged
@@ -801567,6 +804096,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 4, z: 0.22}
   m_Center: {x: 0, y: 2, z: -0.11}
+--- !u!114 &4067032486736766396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8622973307331092928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &8623189092703120728
 GameObject:
   m_ObjectHideFlags: 0
@@ -802037,6 +804581,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6156940739998167199}
+  - component: {fileID: 3057547969971511794}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -802061,6 +804606,21 @@ Transform:
   - {fileID: 6046421194937099698}
   m_Father: {fileID: 6522362292585119834}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3057547969971511794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8628788868405031784}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &8629617658083033218
 GameObject:
   m_ObjectHideFlags: 0
@@ -810217,6 +812777,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7142187400242495852}
+  - component: {fileID: 7457279686304926364}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -810242,6 +812803,21 @@ Transform:
   - {fileID: 6469573943518643099}
   m_Father: {fileID: 3212811636810306171}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7457279686304926364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8710676128646764865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &8711297590671097514
 GameObject:
   m_ObjectHideFlags: 0
@@ -812700,6 +815276,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6174448063902042465}
+  - component: {fileID: 7034454622631385886}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -812725,6 +815302,21 @@ Transform:
   - {fileID: 2614698018831884298}
   m_Father: {fileID: 4592246707320324892}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7034454622631385886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8726724388651674812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &8728160254537257441
 GameObject:
   m_ObjectHideFlags: 0
@@ -822369,6 +824961,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4421971761081139825}
+  - component: {fileID: 2864004162265844501}
   m_Layer: 0
   m_Name: WindowBox1p6m
   m_TagString: Untagged
@@ -822392,6 +824985,21 @@ Transform:
   - {fileID: 3032291845296590119}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2864004162265844501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8836374268312072819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 6676e052268acea4c833c4b17c15a572, type: 2}
+  parts: {fileID: 0}
+  unityKey: planter
 --- !u!1 &8836828556414080714
 GameObject:
   m_ObjectHideFlags: 0
@@ -829098,6 +831706,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 80170033989040611}
+  - component: {fileID: 5431251483388893967}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -829123,6 +831732,21 @@ Transform:
   - {fileID: 1341308391834514059}
   m_Father: {fileID: 1777699438151908996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5431251483388893967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8917914273847188711}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &8918146896228290257
 GameObject:
   m_ObjectHideFlags: 0
@@ -830871,6 +833495,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3036486528117335883}
+  - component: {fileID: 5149844002955145353}
   m_Layer: 0
   m_Name: Cornice2m
   m_TagString: Untagged
@@ -830894,6 +833519,21 @@ Transform:
   - {fileID: 1512676395639619009}
   m_Father: {fileID: 5531700738775514099}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5149844002955145353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8934934323583192379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 501789e65a3a66e428b3c444f0e3e926, type: 2}
+  parts: {fileID: 0}
+  unityKey: cornice
 --- !u!1 &8935003448569130379
 GameObject:
   m_ObjectHideFlags: 0
@@ -841685,6 +844325,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7993652073888993707}
   - component: {fileID: 5064998360021487192}
+  - component: {fileID: 3607892985444377863}
   m_Layer: 0
   m_Name: WallUpper2m
   m_TagString: Untagged
@@ -841729,6 +844370,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 3, z: 0.22}
   m_Center: {x: 0, y: 1.5, z: -0.11}
+--- !u!114 &3607892985444377863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9049743503629430475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: d5456854272206b4b8732d40bac83bc8, type: 2}
+  parts: {fileID: 0}
+  unityKey: wall
 --- !u!1 &9050194332781623153
 GameObject:
   m_ObjectHideFlags: 0
@@ -842146,6 +844802,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7421164125085554940}
+  - component: {fileID: 7801745439313287772}
   m_Layer: 0
   m_Name: RoofEdge2m
   m_TagString: Untagged
@@ -842169,6 +844826,21 @@ Transform:
   - {fileID: 3857744770989758235}
   m_Father: {fileID: 1528877167681062233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7801745439313287772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9053975041343113327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3a3690c0caff0574da68f330b692c08c, type: 2}
+  parts: {fileID: 0}
+  unityKey: roof
 --- !u!1 &9054012746011132025
 GameObject:
   m_ObjectHideFlags: 0
@@ -845569,6 +848241,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6106154851601427082}
+  - component: {fileID: 5734335366773313715}
   m_Layer: 0
   m_Name: PullHandle
   m_TagString: Untagged
@@ -845594,6 +848267,21 @@ Transform:
   - {fileID: 4367342621974822849}
   m_Father: {fileID: 906616562130728610}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5734335366773313715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9081804557836501656}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba6843228191e24a87d6a7ca95a2942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: A305.ObjectHover::A305.ObjectHover.HoverableObject
+  word: {fileID: 11400000, guid: 3784301b7edb3a241913da6ce12fcd4c, type: 2}
+  parts: {fileID: 0}
+  unityKey: handle
 --- !u!1 &9082309827543492927
 GameObject:
   m_ObjectHideFlags: 0
