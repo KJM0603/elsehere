@@ -145,7 +145,7 @@ namespace A305.EditorTools.World
             }
             CloseCorridor(environment, ground, dressing);
             CoverWithClouds(environment);
-            Barricade(dressing, new Vector3(-76, 0, 10));
+            Barricade(dressing, new Vector3(-25, 0, 10));
             BuilderTools.UpdatePrefabIfExists(
                 AirportSceneBuilder.Folder + "/TownAirportTerminalBuilding.prefab",
                 root => DetailTerminal(root.transform)
@@ -323,7 +323,7 @@ namespace A305.EditorTools.World
                 Cloud(-112, z, 90, true);
         }
 
-        /// <summary>현관 앞 도로에 세우는 개발중 안내판.</summary>
+        /// <summary>NPC 숙소 앞 도로에 세우는 개발중 안내판.</summary>
         private static void Barricade(Transform parent, Vector3 position)
         {
             Transform root = new GameObject("DevelopmentBarricade").transform;
