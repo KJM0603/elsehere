@@ -16,71 +16,7 @@ namespace A305.EditorTools.World
         private static readonly Color Teal = new Color(.12f, .28f, .31f);
 
         [MenuItem("Tools/A305/World/Open Town Airport Entrance")]
-        public static void OpenTownEntrance()
-        {
-            if (!BuilderTools.CanBuild())
-                return;
-            var scene = EditorSceneManager.OpenScene(TownStreamingBuilder.AuthoringScene);
-            Transform boundary = scene
-                .GetRootGameObjects()
-                .SelectMany(root => root.GetComponentsInChildren<Transform>())
-                .First(item => item.name == "CrossStreetEnd14m" && item.position.x < 0);
-            foreach (BoxCollider collider in boundary.GetComponents<BoxCollider>())
-            {
-                collider.enabled = false;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
-            }
-            foreach (Transform child in boundary)
-                if (child.name == "GardenWall" || child.name == "Hedge")
-                {
-                    child.gameObject.SetActive(false);
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(child.gameObject);
-                }
-            Transform old = boundary.Find("AirportEntranceFinish");
-            if (old != null)
-                Object.DestroyImmediate(old.gameObject);
-            Transform entrance = new GameObject("AirportEntranceFinish").transform;
-            entrance.SetParent(boundary, false);
-            foreach (int side in new[] { -1, 1 })
-            {
-                Part(
-                    "EntrancePlanter",
-                    entrance,
-                    new Vector3(side * 4.4f, .45f, 0),
-                    new Vector3(5.2f, .9f, .6f),
-                    Cream,
-                    "wall"
-                );
-                Part(
-                    "EntranceHedge",
-                    entrance,
-                    new Vector3(side * 4.4f, 1.2f, .4f),
-                    new Vector3(5.2f, 1.5f, 1.4f),
-                    new Color(.42f, .58f, .25f),
-                    "grass"
-                );
-                Part(
-                    "EntrancePost",
-                    entrance,
-                    new Vector3(side * 1.72f, 1.5f, 0),
-                    new Vector3(.25f, 3, .4f),
-                    Teal,
-                    "door"
-                );
-            }
-            Part(
-                "EntranceHeader",
-                entrance,
-                new Vector3(0, 3, 0),
-                new Vector3(3.7f, .3f, .4f),
-                Cream,
-                "door"
-            );
-            ObjectWordRegistration.PrepareSource();
-            BuilderTools.SaveScene(scene, TownStreamingBuilder.AuthoringScene);
-            TownStreamingBuilder.Build();
-            AirportSceneBuilder.ApplyDevelopmentNotice();
-        }
+        public static void OpenTownEntrance() => TownAirportRoadBuilder.Build();
 
         [MenuItem("Tools/A305/World/Finish Airport Interior Architecture")]
         public static void Build()
@@ -402,7 +338,7 @@ namespace A305.EditorTools.World
             }
         }
 
-        private static void Part(
+        internal static void Part(
             string name,
             Transform parent,
             Vector3 position,
