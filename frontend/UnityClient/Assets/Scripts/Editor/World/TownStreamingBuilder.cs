@@ -166,6 +166,8 @@ namespace A305.EditorTools.World
                 return prepared;
             }
             var bindings = new List<TownChunkBinding>();
+            Palette.Clear();
+            Averages.Clear();
             foreach (Group group in groups.Values.OrderBy(item => item.Name))
             {
                 var root = new GameObject(group.Name);
@@ -215,6 +217,7 @@ namespace A305.EditorTools.World
                     .Where(path => !groups.ContainsKey(Path.GetFileNameWithoutExtension(path)))
             )
                 AssetDatabase.DeleteAsset(stale.Replace('\\', '/'));
+            SaveDistantPalette(groups.Keys);
             AssetDatabase.SaveAssets();
             string revision = Hash128
                 .Compute(
@@ -285,6 +288,17 @@ namespace A305.EditorTools.World
                 // 긴 직선 도로 끝에서 계속 보이므로 상자 대체 형상 없이 상주시킨다.
                 "TownAirportTerminalBuilding",
             };
+            // 가로수와 가로등은 메시 하나를 함께 쓰므로 내려도 메모리가 줄지 않는다. 멀리서 사라지지 않게 상주시킨다.
+            MeshFilter filter = item.GetComponent<MeshFilter>();
+            if (
+                filter != null
+                && filter.sharedMesh != null
+                && (
+                    filter.sharedMesh.name.StartsWith("GardenTree", StringComparison.Ordinal)
+                    || filter.sharedMesh.name.StartsWith("StreetLamp", StringComparison.Ordinal)
+                )
+            )
+                return false;
             return item.name != "ResidencePaving"
                 && !resident.Any(prefix =>
                     path == prefix || path.StartsWith(prefix + "/", StringComparison.Ordinal)
@@ -347,7 +361,10 @@ namespace A305.EditorTools.World
                 if (
                     (
                         current.parent == environment
-                        && current.name.EndsWith("Building", StringComparison.Ordinal)
+                        && (
+                            current.name.EndsWith("Building", StringComparison.Ordinal)
+                            || current.name == "NpcResidence"
+                        )
                     )
                     || current.name == "DrugstoreFront"
                     || current.parent.name == "BackgroundBuildings"
@@ -364,6 +381,18 @@ namespace A305.EditorTools.World
                 "m"
             );
 
+        private const string DistantFolder = "Assets/Art/World/TownStreaming/Distant";
+        private const string PalettePath = "Assets/Art/World/TownStreaming/DistantPalette.png";
+        private const int PaletteSide = 16;
+
+        // 이보다 짧은 부재는 멀리서 보이지 않으므로 원거리 형상에서 뺀다.
+        private const float DistantPartMeters = 1.2f;
+        private static readonly List<Color32> Palette = new List<Color32>();
+
+        /// <summary>
+        /// 건물의 큰 부재마다 제 색의 단순 상자를 두고 구역당 한 메시로 묶는다.
+        /// 색은 공용 팔레트 텍스처 한 장에서 읽으므로 모든 구역이 재질 하나를 함께 쓴다.
+        /// </summary>
         private static void AddBuildingShapes(
             Transform environment,
             Group group,
@@ -371,6 +400,10 @@ namespace A305.EditorTools.World
             float cellSize
         )
         {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var coordinates = new List<Vector2>();
+            var triangles = new List<int>();
             foreach (
                 Transform building in group
                     .Renderers.Select(renderer => BuildingRoot(renderer.transform, environment))
@@ -380,21 +413,216 @@ namespace A305.EditorTools.World
             {
                 if (CellName(building.position, cellSize) != group.Name)
                     continue;
-                Renderer[] surfaces = building.GetComponentsInChildren<MeshRenderer>(true);
-                if (surfaces.Length == 0)
-                    continue;
-                Bounds bounds = surfaces[0].bounds;
-                foreach (Renderer surface in surfaces)
-                    bounds.Encapsulate(surface.bounds);
-                GameObject shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                shape.name = "Distant_" + building.name;
-                shape.layer = 2;
-                shape.transform.SetParent(parent, false);
-                shape.transform.position = bounds.center;
-                shape.transform.localScale = bounds.size;
-                Object.DestroyImmediate(shape.GetComponent<Collider>());
-                shape.GetComponent<Renderer>().sharedMaterial = ProxyMaterial();
+                foreach (MeshRenderer surface in building.GetComponentsInChildren<MeshRenderer>())
+                {
+                    MeshFilter filter = surface.GetComponent<MeshFilter>();
+                    if (
+                        !surface.enabled
+                        || filter == null
+                        || filter.sharedMesh == null
+                        || surface.sharedMaterial == null
+                        || surface.GetComponent<TMP_Text>() != null
+                    )
+                        continue;
+                    Bounds local = filter.sharedMesh.bounds;
+                    Vector3 size = Vector3.Scale(local.size, surface.transform.lossyScale);
+                    if (
+                        Mathf.Max(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z))
+                        < DistantPartMeters
+                    )
+                        continue;
+                    AddBox(
+                        local,
+                        parent.worldToLocalMatrix * surface.transform.localToWorldMatrix,
+                        PaletteCoordinate(surface.sharedMaterial),
+                        vertices,
+                        normals,
+                        coordinates,
+                        triangles
+                    );
+                }
             }
+            if (vertices.Count == 0)
+                return;
+            EnsureFolder(DistantFolder);
+            string path = DistantFolder + "/" + group.Name + ".asset";
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool created = mesh == null;
+            if (created)
+                mesh = new Mesh();
+            mesh.Clear();
+            mesh.name = group.Name;
+            mesh.indexFormat =
+                vertices.Count > 65000
+                    ? UnityEngine.Rendering.IndexFormat.UInt32
+                    : UnityEngine.Rendering.IndexFormat.UInt16;
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, coordinates);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            if (created)
+                AssetDatabase.CreateAsset(mesh, path);
+            else
+                EditorUtility.SetDirty(mesh);
+            var shape = new GameObject("Distant_" + group.Name);
+            shape.layer = 2;
+            shape.transform.SetParent(parent, false);
+            shape.AddComponent<MeshFilter>().sharedMesh = mesh;
+            shape.AddComponent<MeshRenderer>().sharedMaterial = ProxyMaterial();
+        }
+
+        private static void AddBox(
+            Bounds local,
+            Matrix4x4 toShape,
+            Vector2 coordinate,
+            List<Vector3> vertices,
+            List<Vector3> normals,
+            List<Vector2> coordinates,
+            List<int> triangles
+        )
+        {
+            var corners = new Vector3[8];
+            for (int index = 0; index < 8; index++)
+                corners[index] = toShape.MultiplyPoint3x4(
+                    new Vector3(
+                        (index & 1) == 0 ? local.min.x : local.max.x,
+                        (index & 2) == 0 ? local.min.y : local.max.y,
+                        (index & 4) == 0 ? local.min.z : local.max.z
+                    )
+                );
+            Vector3 center = toShape.MultiplyPoint3x4(local.center);
+            int[][] faces =
+            {
+                new[] { 0, 2, 6, 4 },
+                new[] { 1, 3, 7, 5 },
+                new[] { 0, 1, 5, 4 },
+                new[] { 2, 3, 7, 6 },
+                new[] { 0, 1, 3, 2 },
+                new[] { 4, 5, 7, 6 },
+            };
+            foreach (int[] face in faces)
+            {
+                Vector3 a = corners[face[0]];
+                Vector3 b = corners[face[1]];
+                Vector3 c = corners[face[2]];
+                Vector3 d = corners[face[3]];
+                Vector3 normal = Vector3.Cross(b - a, c - a);
+                // 두께가 없는 판은 면이 생기지 않는 방향을 건너뛴다.
+                if (normal.sqrMagnitude < 1e-8f)
+                    continue;
+                normal.Normalize();
+                if (Vector3.Dot(normal, a - center) < 0)
+                {
+                    (b, d) = (d, b);
+                    normal = -normal;
+                }
+                int first = vertices.Count;
+                vertices.AddRange(new[] { a, b, c, d });
+                for (int index = 0; index < 4; index++)
+                {
+                    normals.Add(normal);
+                    coordinates.Add(coordinate);
+                }
+                triangles.AddRange(
+                    new[] { first, first + 1, first + 2, first, first + 2, first + 3 }
+                );
+            }
+        }
+
+        private static Vector2 PaletteCoordinate(Material material)
+        {
+            Color tint = material.HasProperty("_BaseColor")
+                ? material.GetColor("_BaseColor")
+                : Color.white;
+            Texture texture = material.HasProperty("_BaseMap")
+                ? material.GetTexture("_BaseMap")
+                : null;
+            if (texture != null)
+                tint *= AverageColor(texture);
+            // 비슷한 색을 한 칸으로 모아 팔레트 한 장에 담는다.
+            var color = new Color32(Step(tint.r), Step(tint.g), Step(tint.b), 255);
+            int index = Palette.FindIndex(item =>
+                item.r == color.r && item.g == color.g && item.b == color.b
+            );
+            if (index < 0)
+            {
+                if (Palette.Count >= PaletteSide * PaletteSide)
+                    throw new InvalidOperationException("원거리 형상 팔레트가 가득 찼습니다.");
+                index = Palette.Count;
+                Palette.Add(color);
+            }
+            return new Vector2(
+                (index % PaletteSide + .5f) / PaletteSide,
+                (index / PaletteSide + .5f) / PaletteSide
+            );
+        }
+
+        private static byte Step(float channel) =>
+            (byte)(Mathf.RoundToInt(Mathf.Clamp01(channel) * 255 / 8f) * 8 * 255 / 256);
+
+        private static readonly Dictionary<Texture, Color> Averages =
+            new Dictionary<Texture, Color>();
+
+        private static Color AverageColor(Texture texture)
+        {
+            if (Averages.TryGetValue(texture, out Color known))
+                return known;
+            RenderTexture small = RenderTexture.GetTemporary(
+                8,
+                8,
+                0,
+                RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.sRGB
+            );
+            var pixels = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+            RenderTexture previous = RenderTexture.active;
+            Graphics.Blit(texture, small);
+            RenderTexture.active = small;
+            pixels.ReadPixels(new Rect(0, 0, 8, 8), 0, 0);
+            pixels.Apply();
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(small);
+            Color sum = Color.clear;
+            foreach (Color pixel in pixels.GetPixels())
+                sum += pixel;
+            Object.DestroyImmediate(pixels);
+            known = sum / 64;
+            Averages.Add(texture, known);
+            return known;
+        }
+
+        private static void SaveDistantPalette(IEnumerable<string> groupNames)
+        {
+            if (Directory.Exists(DistantFolder))
+                foreach (
+                    string stale in Directory
+                        .GetFiles(DistantFolder, "*.asset")
+                        .Where(path => !groupNames.Contains(Path.GetFileNameWithoutExtension(path)))
+                )
+                    AssetDatabase.DeleteAsset(stale.Replace('\\', '/'));
+            var texture = new Texture2D(PaletteSide, PaletteSide, TextureFormat.RGBA32, false);
+            var pixels = new Color32[PaletteSide * PaletteSide];
+            for (int index = 0; index < pixels.Length; index++)
+                pixels[index] =
+                    index < Palette.Count ? Palette[index] : new Color32(0, 0, 0, 255);
+            texture.SetPixels32(pixels);
+            File.WriteAllBytes(PalettePath, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(PalettePath);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(PalettePath);
+            importer.sRGBTexture = true;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Point;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.SaveAndReimport();
+            Material material = ProxyMaterial();
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PalettePath));
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Smoothness", .1f);
+            EditorUtility.SetDirty(material);
         }
 
         private static Material ProxyMaterial()
@@ -404,10 +632,7 @@ namespace A305.EditorTools.World
             if (material != null)
                 return material;
             EnsureFolder(Path.GetDirectoryName(path));
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"))
-            {
-                color = new Color(.66f, .47f, .32f),
-            };
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             AssetDatabase.CreateAsset(material, path);
             return material;
         }
