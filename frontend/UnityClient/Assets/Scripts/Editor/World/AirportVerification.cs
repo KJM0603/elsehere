@@ -109,6 +109,13 @@ namespace A305.EditorTools.World
                     return;
                 if (SceneManager.GetActiveScene().name != Tour[stage])
                 {
+                    if (stage == 1 && SceneManager.GetActiveScene().name == "TownScene")
+                    {
+                        var walkingPlayer = Object.FindFirstObjectByType<PlayerMover>();
+                        walkingPlayer
+                            .GetComponent<CharacterController>()
+                            .Move(new Vector3(-.08f, -.01f, 0));
+                    }
                     if (stage == 1 && EditorApplication.timeSinceStartup > next + 10)
                         throw new InvalidOperationException(
                             "마을 서쪽 공항 출입구에 닿아도 이동하지 못했습니다."
@@ -132,7 +139,7 @@ namespace A305.EditorTools.World
                 {
                     SpaceTravel.SetLocked(false);
                     var player = Object.FindFirstObjectByType<PlayerMover>();
-                    player.Teleport(new Vector3(-15, .1f, 10), Quaternion.Euler(0, 270, 0));
+                    player.Teleport(new Vector3(-10, .1f, 10), Quaternion.Euler(0, 270, 0));
                     Physics.SyncTransforms();
                     player.GetComponent<CharacterController>().Move(new Vector3(-1, -.01f, 0));
                     stage = 1;

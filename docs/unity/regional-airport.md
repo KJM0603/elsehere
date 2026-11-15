@@ -19,6 +19,8 @@
 
 ## 제작과 재사용
 
+실내 출입구는 문틀·상부 벽과 닫힌 전실로 구성한다. 씬 이동은 전실에 진입하기 전에 발생하며, 출입구 뒤로 빈 하늘이 보이지 않게 한다. 보안검색 대기열은 낮은 벽 대신 기둥·벨트형 차단 시설로 구분한다. 창밖 유도로·잔디·격납고는 공용 메시·재질을 반복 사용한 배경 형상이다. 실내 마감은 `Tools/A305/World/Finish Airport Interior Architecture`로 적용하며 기존 카운터·검색 장비·좌석 배치를 유지하고 `ArchitectureFinish` 그룹만 다시 만든다. 공항 검수 중에는 관련 없는 첫날·카페 미션 패널을 표시하지 않는다.
+
 - 제작 도구: `Tools/A305/World/Build Regional Airport`
 - 실제 왕복 검수: `Tools/A305/World/Verify Regional Airport`
 - 조명 조정: `Tools/A305/World/Apply Airport Lighting` — 공항 씬의 환경광을 맞추고, 초기 시안의 중복 태양광을 제거한다. 공간 재생성과 별도로 명시적으로 실행한다.

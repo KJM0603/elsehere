@@ -119,7 +119,7 @@
         {
             "sceneCode": "TOWN",
             "unityKey": "TownScene",
-            "objectCount": 4143,
+            "objectCount": 4407,
             "detailCount": 145,
             "wordKeys": [
                 "awning",
@@ -129,6 +129,7 @@
                 "book",
                 "bookshelf",
                 "bread",
+                "building",
                 "cabinet",
                 "cake",
                 "cash_register",
@@ -273,6 +274,7 @@
                 "word_906b428b3c0a4ab4c8822b83954dd9e8",
                 "word_9233893570eaa424a89483cb82309717",
                 "word_9b64cd558b6c25b42a70a6ed8e3c4005",
+                "word_9e8054186031e354d810f79f82df3f89",
                 "word_9ff00535adf8b06499b2ad81b93869b1",
                 "word_a31ccaa6d412b78428976a47663eff21",
                 "word_a469e283225b24f48b585f804e782bec",
@@ -280,6 +282,7 @@
                 "word_abbe5b4f879c13c43aae997a34402410",
                 "word_ae7b5008363d50745aa1c818547ac570",
                 "word_af4d769b378ec384a8ef3edbaf346e9d",
+                "word_b1d8e36ce9a7bc24cadc1ff32a5b2747",
                 "word_b1de7b60fd9e56c4282fa85b4a09e4b2",
                 "word_b3ac4c82f652de646a5e26ef24bf337e",
                 "word_b455dfb83439d7546bf34d8766404f6f",
@@ -971,13 +974,16 @@
             "path": "Assets/Prefabs/World/Airport/AirportConcourse.prefab",
             "wordKeys": [
                 "bench",
+                "building",
                 "ceiling",
+                "door",
                 "floor",
                 "road",
                 "wall",
                 "window",
                 "word_35f39a0557bbe3d479e700c2bc691433",
-                "word_60ee8e59cd3a3994cad25724c64b2eaf"
+                "word_60ee8e59cd3a3994cad25724c64b2eaf",
+                "word_9e8054186031e354d810f79f82df3f89"
             ]
         },
         {
@@ -985,7 +991,9 @@
             "path": "Assets/Prefabs/World/Airport/AirportGateLounge.prefab",
             "wordKeys": [
                 "bench",
+                "building",
                 "ceiling",
+                "door",
                 "floor",
                 "flowerpot",
                 "plant",
@@ -994,7 +1002,8 @@
                 "wall",
                 "window",
                 "word_35f39a0557bbe3d479e700c2bc691433",
-                "word_60ee8e59cd3a3994cad25724c64b2eaf"
+                "word_60ee8e59cd3a3994cad25724c64b2eaf",
+                "word_9e8054186031e354d810f79f82df3f89"
             ]
         },
         {
@@ -1015,15 +1024,22 @@
             "guid": "c9d67287cf661494f97576d5e1a70a6a",
             "path": "Assets/Prefabs/World/Airport/AirportSecurity.prefab",
             "wordKeys": [
+                "building",
                 "ceiling",
+                "door",
                 "floor",
                 "flowerpot",
                 "plant",
+                "road",
                 "sign",
+                "table",
+                "tray",
                 "wall",
                 "window",
                 "word_03a3555d3c36d3947920c6a27a9157b9",
-                "word_9ff00535adf8b06499b2ad81b93869b1"
+                "word_9e8054186031e354d810f79f82df3f89",
+                "word_9ff00535adf8b06499b2ad81b93869b1",
+                "word_b1d8e36ce9a7bc24cadc1ff32a5b2747"
             ]
         },
         {
@@ -1037,18 +1053,23 @@
             "guid": "90ac35651e003f0439736060245c9708",
             "path": "Assets/Prefabs/World/Airport/AirportTerminal.prefab",
             "wordKeys": [
+                "building",
                 "ceiling",
+                "door",
                 "floor",
                 "flowerpot",
                 "luggage_cart",
                 "plant",
+                "road",
                 "sign",
                 "suitcase",
                 "wall",
                 "window",
                 "word_03356ee52bd6b8b4d8ee7f7bc9ef83c3",
                 "word_55db6980774cf1e4187333b3487e890b",
-                "word_67cfefaca4524394b995858d7738f7a9"
+                "word_67cfefaca4524394b995858d7738f7a9",
+                "word_9e8054186031e354d810f79f82df3f89",
+                "word_b1d8e36ce9a7bc24cadc1ff32a5b2747"
             ]
         },
         {
@@ -1117,6 +1138,209 @@
         {
             "guid": "6cc6326a0ef2fb549becbbce9f57846e",
             "path": "Assets/Prefabs/World/Airport/Modules/EndWall.prefab",
+            "wordKeys": [
+                "wall"
+            ]
+        },
+        {
+            "guid": "2e78a9a076fa6ea4cac83abddc3c1b9a",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedAirfieldGrass.prefab",
+            "wordKeys": [
+                "word_9e8054186031e354d810f79f82df3f89"
+            ]
+        },
+        {
+            "guid": "3f8fe76604acb234b8041f55f5a455e7",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedCeilingBeam.prefab",
+            "wordKeys": [
+                "ceiling"
+            ]
+        },
+        {
+            "guid": "2deed31871a3b1a41b20b1545cbaf0ac",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedCeilingCornice.prefab",
+            "wordKeys": [
+                "ceiling"
+            ]
+        },
+        {
+            "guid": "5abcdfe3bb9477e4596ac36525550216",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedCounterBackdrop.prefab",
+            "wordKeys": [
+                "wall"
+            ]
+        },
+        {
+            "guid": "362d335b2d9a4214389aa0c02a08aba0",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedDistantHangar.prefab",
+            "wordKeys": [
+                "building"
+            ]
+        },
+        {
+            "guid": "0ca79cd06e270204ab9a72a68a146a94",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedDoorHeader.prefab",
+            "wordKeys": [
+                "wall"
+            ]
+        },
+        {
+            "guid": "ae60500db10a24047b79431eb1f3291f",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedDoorJamb.prefab",
+            "wordKeys": [
+                "door"
+            ]
+        },
+        {
+            "guid": "61fd631fa494c5444b5f48e9be327056",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedDoorLintel.prefab",
+            "wordKeys": [
+                "door"
+            ]
+        },
+        {
+            "guid": "c460b5c4ae9b45b4992bce5af728e10b",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedDoorPanel.prefab",
+            "wordKeys": [
+                "door"
+            ]
+        },
+        {
+            "guid": "80eea197ce0cb7049aa21d32595cd9c0",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedDoorWindow.prefab",
+            "wordKeys": [
+                "window"
+            ]
+        },
+        {
+            "guid": "01bc130b25999df42aa65241260fb11b",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedEntranceHeader.prefab",
+            "wordKeys": [
+                "door"
+            ]
+        },
+        {
+            "guid": "0e8458d630668194196d7c973d86a619",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedEntranceHedge.prefab",
+            "wordKeys": [
+                "word_9e8054186031e354d810f79f82df3f89"
+            ]
+        },
+        {
+            "guid": "b811eeb3c46076049800077d3834da1b",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedEntrancePlanter.prefab",
+            "wordKeys": [
+                "wall"
+            ]
+        },
+        {
+            "guid": "464aada00ee7edf4ca04c59ba90b3392",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedEntrancePost.prefab",
+            "wordKeys": [
+                "door"
+            ]
+        },
+        {
+            "guid": "9d6266a8f4aad4e4483ae85906f78643",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedHangarDoor.prefab",
+            "wordKeys": [
+                "door"
+            ]
+        },
+        {
+            "guid": "778c699514097964a88597df0bd800a1",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedHangarRoof.prefab",
+            "wordKeys": [
+                "ceiling"
+            ]
+        },
+        {
+            "guid": "bcccd5d6006d2e849b5fc57e0fa6f448",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedInspectionTray.prefab",
+            "wordKeys": [
+                "tray"
+            ]
+        },
+        {
+            "guid": "7fa3cef5e5d736243b977955b303bb38",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedQueueBelt.prefab",
+            "wordKeys": [
+                "word_b1d8e36ce9a7bc24cadc1ff32a5b2747"
+            ]
+        },
+        {
+            "guid": "7b779c242bf799a48bec293868ddbfee",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedQueuePost.prefab",
+            "wordKeys": [
+                "word_b1d8e36ce9a7bc24cadc1ff32a5b2747"
+            ]
+        },
+        {
+            "guid": "4d3aa0d5fcf659d4fa4718f207b10721",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedQueuePostBase.prefab",
+            "wordKeys": [
+                "word_b1d8e36ce9a7bc24cadc1ff32a5b2747"
+            ]
+        },
+        {
+            "guid": "c5eff8beb3d167542ad4ff50f93db22c",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedTaxiway.prefab",
+            "wordKeys": [
+                "road"
+            ]
+        },
+        {
+            "guid": "2e1d639bae5f9154da4b50dbe4f7e714",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedTaxiwayLine.prefab",
+            "wordKeys": [
+                "road"
+            ]
+        },
+        {
+            "guid": "a81383fa44556d2469ccd6291d37f384",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedTrayTable.prefab",
+            "wordKeys": [
+                "table"
+            ]
+        },
+        {
+            "guid": "3834df83367ea394ea37d50d9259770c",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedTrayTableLeg.prefab",
+            "wordKeys": [
+                "table"
+            ]
+        },
+        {
+            "guid": "631a0fc6e83c9934c9c91c79d045ab6c",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedVestibuleCeiling.prefab",
+            "wordKeys": [
+                "ceiling"
+            ]
+        },
+        {
+            "guid": "937efd6addc6fa740b4f95c619a4dc91",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedVestibuleEnd.prefab",
+            "wordKeys": [
+                "wall"
+            ]
+        },
+        {
+            "guid": "c333cb228dc92a84292165dbeaec2947",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedVestibuleFloor.prefab",
+            "wordKeys": [
+                "floor"
+            ]
+        },
+        {
+            "guid": "87e2752b98229a84984091881f25c447",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedVestibuleWall.prefab",
+            "wordKeys": [
+                "wall"
+            ]
+        },
+        {
+            "guid": "601672c15a03716418231d776d594fca",
+            "path": "Assets/Prefabs/World/Airport/Modules/FinishedWallBaseTrim.prefab",
             "wordKeys": [
                 "wall"
             ]
@@ -4163,6 +4387,7 @@
                 "word_5ca110b3066a4e04f83c2f7776bb5070",
                 "word_5ef79e2727edae54ab972ddb33844750",
                 "word_856ac06ac71774f41bd23a7b97da2cc1",
+                "word_9e8054186031e354d810f79f82df3f89",
                 "word_a31ccaa6d412b78428976a47663eff21",
                 "word_b455dfb83439d7546bf34d8766404f6f",
                 "word_b4a755c63d1d408438a71815ba75d475",
