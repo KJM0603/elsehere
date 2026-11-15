@@ -51,7 +51,13 @@ namespace A305.EditorTools.ObjectHover
             A305
                 .EditorTools.World.TownShopSceneBuilder.ScenePaths()
                 .Concat(
-                    A305.World.PlaceScenes.AirportScenes.Select(PlaceScenePath).Where(File.Exists)
+                    A305.World.PlaceScenes.AirportScenes.Select(PlaceScenePath)
+                        .Where(path =>
+                            File.Exists(path)
+                            && EditorBuildSettings.scenes.Any(scene =>
+                                scene.enabled && scene.path == path
+                            )
+                        )
                 )
                 .ToArray();
 
