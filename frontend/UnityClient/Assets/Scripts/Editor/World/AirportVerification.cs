@@ -22,7 +22,6 @@ namespace A305.EditorTools.World
         private static readonly string[] Tour =
         {
             "TownScene",
-            "AirportApproachScene",
             "AirportTerminalScene",
             "AirportSecurityScene",
             "AirportGateLoungeScene",
@@ -32,7 +31,6 @@ namespace A305.EditorTools.World
             "AirportGateLoungeScene",
             "AirportSecurityScene",
             "AirportTerminalScene",
-            "AirportApproachScene",
             "TownScene",
         };
         private static readonly List<string> records = new List<string>();
@@ -40,6 +38,7 @@ namespace A305.EditorTools.World
         private static double started;
         private static double next;
         private static int stage;
+        private static int roadCheckpoint;
         private static string Output =>
             Path.GetFullPath(Application.dataPath + "/../../../artifacts/airport-play");
 
@@ -69,6 +68,7 @@ namespace A305.EditorTools.World
                 if (state == PlayModeStateChange.EnteredPlayMode)
                 {
                     stage = 0;
+                    roadCheckpoint = 0;
                     started = EditorApplication.timeSinceStartup;
                     next = started + 5;
                     records.Clear();
@@ -112,13 +112,29 @@ namespace A305.EditorTools.World
                     if (stage == 1 && SceneManager.GetActiveScene().name == "TownScene")
                     {
                         var walkingPlayer = Object.FindFirstObjectByType<PlayerMover>();
+                        if (walkingPlayer.transform.position.y < -.5f)
+                            throw new InvalidOperationException(
+                                "공항 연결 도로 바닥에서 추락했습니다."
+                            );
+                        float[] checkpoints = { -24f, -48f, -72f, -88f };
+                        if (
+                            roadCheckpoint < checkpoints.Length
+                            && walkingPlayer.transform.position.x < checkpoints[roadCheckpoint]
+                        )
+                        {
+                            records.Add(
+                                $"PASS continuous TownScene road x={walkingPlayer.transform.position.x:F1} loadedChunks={Object.FindFirstObjectByType<TownStreaming>().LoadedPaths.Count}"
+                            );
+                            Capture(Camera.main, "TownAirportRoad-" + roadCheckpoint, 1920, 1080);
+                            roadCheckpoint++;
+                        }
                         walkingPlayer
                             .GetComponent<CharacterController>()
                             .Move(new Vector3(-.08f, -.01f, 0));
                     }
-                    if (stage == 1 && EditorApplication.timeSinceStartup > next + 10)
+                    if (stage == 1 && EditorApplication.timeSinceStartup > next + 90)
                         throw new InvalidOperationException(
-                            "마을 서쪽 공항 출입구에 닿아도 이동하지 못했습니다."
+                            "TownScene 연결 도로를 걸어 터미널 현관에 도달하지 못했습니다."
                         );
                     return;
                 }
@@ -140,13 +156,18 @@ namespace A305.EditorTools.World
                     SpaceTravel.SetLocked(false);
                     var player = Object.FindFirstObjectByType<PlayerMover>();
                     player.Teleport(new Vector3(-10, .1f, 10), Quaternion.Euler(0, 270, 0));
+                    player.CameraRig.SnapView(270);
                     Physics.SyncTransforms();
                     player.GetComponent<CharacterController>().Move(new Vector3(-1, -.01f, 0));
                     stage = 1;
                     next = EditorApplication.timeSinceStartup + 1;
                     return;
                 }
-                if (stage == 3)
+                if (stage == 1 && roadCheckpoint != 4)
+                    throw new InvalidOperationException(
+                        "터미널 현관에 도달하기 전에 씬이 전환됐습니다."
+                    );
+                if (stage == 2)
                 {
                     var player = Object.FindFirstObjectByType<PlayerMover>();
                     player.Teleport(new Vector3(2, .05f, 6), Quaternion.identity);
@@ -191,7 +212,7 @@ namespace A305.EditorTools.World
 
         private static void CaptureScene(int index)
         {
-            if (index == 2)
+            if (index == 1)
             {
                 var guide = Object.FindFirstObjectByType<AirportNoticeNpc>();
                 if (guide == null)
@@ -206,18 +227,16 @@ namespace A305.EditorTools.World
             rig.enabled = false;
             Camera camera = rig.GetComponent<Camera>();
             Vector3 position =
-                index == 1 ? new Vector3(5, 4, 5)
-                : index == 2 ? new Vector3(8, 1.9f, 2)
-                : index == 3 ? new Vector3(5, 2.2f, 2)
-                : index == 4 ? new Vector3(-8, 2.4f, 3)
-                : index == 5 ? new Vector3(1.7f, 2.5f, 4)
+                index == 1 ? new Vector3(8, 1.9f, 2)
+                : index == 2 ? new Vector3(5, 2.2f, 2)
+                : index == 3 ? new Vector3(-8, 2.4f, 3)
+                : index == 4 ? new Vector3(1.7f, 2.5f, 4)
                 : new Vector3(0, 2.2f, 3);
             Vector3 target =
-                index == 1 ? new Vector3(0, 2, 70)
-                : index == 2 ? new Vector3(0, 1.4f, 11)
-                : index == 3 ? new Vector3(0, 1.4f, 10)
-                : index == 4 ? new Vector3(2, 1.4f, 18)
-                : index == 5 ? new Vector3(7, 2, 20)
+                index == 1 ? new Vector3(0, 1.4f, 11)
+                : index == 2 ? new Vector3(0, 1.4f, 10)
+                : index == 3 ? new Vector3(2, 1.4f, 18)
+                : index == 4 ? new Vector3(7, 2, 20)
                 : new Vector3(0, 1.5f, 20);
             camera.transform.SetPositionAndRotation(
                 position,
@@ -226,7 +245,7 @@ namespace A305.EditorTools.World
             camera.fieldOfView = 68;
             Capture(camera, Tour[index], 1920, 1080);
             Capture(camera, Tour[index] + "-mobile", 1280, 720);
-            if (index == 6)
+            if (index == 5)
             {
                 camera.fieldOfView = 50;
                 camera.transform.SetPositionAndRotation(

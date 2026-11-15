@@ -21,7 +21,6 @@ namespace A305.EditorTools.World
         public const string Scenes = "Assets/Scenes/Production";
         private static readonly string[] Rooms =
         {
-            "AirportApproach",
             "AirportTerminal",
             "AirportSecurity",
             "AirportGateLounge",
@@ -386,11 +385,19 @@ namespace A305.EditorTools.World
                 Door(
                     groups.Systems,
                     "AirportDoor",
-                    new Vector3(-16, 1, 10),
-                    "AirportApproachScene",
+                    new Vector3(TownAirportRoadBuilder.TerminalDoorX, 1, 10),
+                    "AirportTerminalScene",
                     "BackDoor",
                     Vector3.right
                 );
+            Transform airportDoor = groups.Systems.Find("AirportDoor");
+            airportDoor.localPosition = new Vector3(TownAirportRoadBuilder.TerminalDoorX, 1, 10);
+            airportDoor.GetComponent<BoxCollider>().size = new Vector3(.8f, 2, 4);
+            BuilderTools.SetText(
+                airportDoor.GetComponent<SpaceDoorway>(),
+                "destinationScene",
+                "AirportTerminalScene"
+            );
             foreach (TMP_Text notice in groups.Environment.GetComponentsInChildren<TMP_Text>(true))
             {
                 if (!notice.text.Contains("공항"))
