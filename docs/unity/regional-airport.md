@@ -23,6 +23,7 @@
 
 - 제작 도구: `Tools/A305/World/Build Regional Airport`
 - 마을 도로·공항 외관 생성: `Tools/A305/World/Extend Town Road To Airport` — 마을 원본에서 연결 도로와 경계를 수정하고 스트리밍 씬을 갱신한다.
+- 공항 도로 경계 보정: `Tools/A305/World/Repair Airport Road Boundary Opening` — 마을 원본과 배포 씬의 기존 경계 범위 안에서 도로 폭만 연다. NPC 숙소 앞마당의 출입 공간은 유지하며 스트리밍 번들을 다시 생성하지 않는다.
 - 실제 왕복 검수: `Tools/A305/World/Verify Regional Airport`
 - 조명 조정: `Tools/A305/World/Apply Airport Lighting` — 공항 씬의 환경광을 맞추고, 초기 시안의 중복 태양광을 제거한다. 공간 재생성과 별도로 명시적으로 실행한다.
 - 수속·검색·대기 공간 재배치: `Tools/A305/World/Rebuild Airport Terminal Flow` — 이 세 공간의 프리팹을 재구성하고 출입구·조명을 맞춘다. 해당 공간의 디자인을 덮어쓰므로 배치 변경이 필요할 때만 명시적으로 실행한다. 접근로·유리 통로·기내 디자인은 유지한다.
