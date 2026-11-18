@@ -171,6 +171,60 @@ namespace A305.Characters.PlayModeTests
         }
 
         [UnityTest]
+        public IEnumerator DuringTheShowcase_JakeSpeaksIndifferentLinesWithACalmFace()
+        {
+            NpcPopulation.UsesShowcasePopulation = true;
+            var root = CreateHotelSpeaker("HOTEL_STAFF");
+            try
+            {
+                yield return null;
+                var player = root.GetComponent<DialogueSpeaker>().Player;
+                var voice = AudioClip.Create("line", 44100, 1, 44100, false);
+
+                player.Play(voice, null, WholeLine(CharacterEmotion.Indifferent));
+                player.Pause();
+                player.Seek(.5f);
+                Assert.That(MaxWeight(root, "mouthFrownLeft"), Is.Zero);
+                Assert.That(MaxWeight(root, "eyeBlinkLeft"), Is.Zero);
+
+                player.Play(voice, null, WholeLine(CharacterEmotion.Angry));
+                player.Pause();
+                player.Seek(.5f);
+                Assert.That(
+                    MaxWeight(root, "browDownLeft"),
+                    Is.GreaterThan(50),
+                    "무례에 화내는 표정은 시연에서도 그대로 보여야 합니다."
+                );
+
+                NpcPopulation.UsesShowcasePopulation = false;
+                yield return null;
+                player.Play(voice, null, WholeLine(CharacterEmotion.Indifferent));
+                player.Pause();
+                player.Seek(.5f);
+                Assert.That(MaxWeight(root, "mouthFrownLeft"), Is.EqualTo(25).Within(.1));
+            }
+            finally
+            {
+                NpcPopulation.UsesShowcasePopulation = false;
+                Object.Destroy(root);
+            }
+        }
+
+        private static SpeechEmotionTrack WholeLine(CharacterEmotion emotion) =>
+            new SpeechEmotionTrack(
+                new[]
+                {
+                    new SpeechEmotionCue
+                    {
+                        start = 0,
+                        end = 1,
+                        emotion = emotion,
+                    },
+                },
+                1
+            );
+
+        [UnityTest]
         public IEnumerator JakeChangesFaceWhenTheShowcaseStartsAndReturnsWhenItEnds()
         {
             var root = CreateHotelSpeaker("HOTEL_STAFF");

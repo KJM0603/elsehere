@@ -34,18 +34,23 @@ namespace A305.Npc
             active.Add(this);
         }
 
-        private CharacterEmotion? restingMood;
+        private bool? appliedShowcase;
 
-        // 시연을 시작하거나 끝내면 장면을 다시 열지 않아도 평소 인상이 바뀐다.
+        // 시연을 시작하거나 끝내면 장면을 다시 열지 않아도 평소 인상과 말할 때 표정이 바뀐다.
         private void Update()
         {
-            CharacterEmotion? mood = NpcRestingMood.Of(code, NpcPopulation.UsesShowcasePopulation);
-            if (mood == restingMood)
+            bool showcase = NpcPopulation.UsesShowcasePopulation;
+            if (showcase == appliedShowcase)
                 return;
-            restingMood = mood;
+            appliedShowcase = showcase;
             CharacterSpeechPlayer player = GetComponent<DialogueSpeaker>().Player;
             if (player == null)
                 return;
+            player.SpeaksIndifferentLinesCalmly = NpcRestingMood.SpeaksIndifferentLinesCalmly(
+                code,
+                showcase
+            );
+            CharacterEmotion? mood = NpcRestingMood.Of(code, showcase);
             if (mood.HasValue)
                 player.ConfigureRestingMood(mood.Value);
             else

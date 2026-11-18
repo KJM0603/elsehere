@@ -72,6 +72,21 @@ namespace A305.Characters
             return new SpeechEmotionTrack(completed, duration);
         }
 
+        // 한 감정으로 온 구간만 다른 감정으로 바꾼다. 시각과 강도는 그대로 둔다.
+        internal SpeechEmotionTrack Replacing(CharacterEmotion from, CharacterEmotion to)
+        {
+            var replaced = new SpeechEmotionCue[cues.Length];
+            for (int i = 0; i < cues.Length; i++)
+                replaced[i] = new SpeechEmotionCue
+                {
+                    start = cues[i].start,
+                    end = cues[i].end,
+                    emotion = cues[i].emotion == from ? to : cues[i].emotion,
+                    intensity = cues[i].intensity,
+                };
+            return new SpeechEmotionTrack(replaced, duration);
+        }
+
         // 녹음으로 음성을 끊으면 아직 말하지 않은 구절의 감정으로 넘어가지 않는다.
         internal SpeechEmotionTrack Truncate(float endSeconds)
         {

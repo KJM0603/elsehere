@@ -13,5 +13,12 @@ namespace A305.Npc
             npcCode == (showcase ? "HOTEL_RECEPTIONIST" : "HOTEL_STAFF")
                 ? CharacterEmotion.Indifferent
                 : null;
+
+        /// <summary>
+        /// Jake의 무뚝뚝한 성격 때문에 서버가 대사에 무심한 표정을 붙여 보낸다. 시연에서는 그 구간을 차분한 기본 표정으로 말한다.
+        /// 무례에 찌푸리거나 화내는 표정은 그대로 둔다.
+        /// </summary>
+        public static bool SpeaksIndifferentLinesCalmly(string npcCode, bool showcase) =>
+            showcase && npcCode == "HOTEL_STAFF";
     }
 }

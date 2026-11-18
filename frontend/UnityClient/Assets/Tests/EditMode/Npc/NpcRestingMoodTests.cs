@@ -22,5 +22,20 @@ namespace A305.Npc.Tests
                 Is.EqualTo(indifferent ? CharacterEmotion.Indifferent : (CharacterEmotion?)null)
             );
         }
+
+        [TestCase("HOTEL_STAFF", true, true)]
+        [TestCase("HOTEL_STAFF", false, false)]
+        [TestCase("HOTEL_RECEPTIONIST", true, false)]
+        public void OnlyJakeDuringTheShowcaseSpeaksIndifferentLinesCalmly(
+            string npcCode,
+            bool showcase,
+            bool calm
+        )
+        {
+            Assert.That(
+                NpcRestingMood.SpeaksIndifferentLinesCalmly(npcCode, showcase),
+                Is.EqualTo(calm)
+            );
+        }
     }
 }

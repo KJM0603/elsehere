@@ -103,6 +103,9 @@ namespace A305.Characters
                 face.ApplySpeech(SpeechMouthSample.Rest, RestingExpression, 0);
         }
 
+        /// <summary>켜면 음성에 무심한 표정으로 온 구간을 차분한 기본 표정으로 말한다. 다음 음성부터 적용한다.</summary>
+        public bool SpeaksIndifferentLinesCalmly { get; set; }
+
         private EmotionExpressionProfile ResolveEmotionProfile()
         {
             if (emotionProfile != null)
@@ -180,6 +183,11 @@ namespace A305.Characters
                 throw new ArgumentException("Phoneme timing does not match the voice length.");
             if (reactions != null && profile == null)
                 profile = ResolveEmotionProfile();
+            if (reactions != null && SpeaksIndifferentLinesCalmly)
+                reactions = reactions.Replacing(
+                    CharacterEmotion.Indifferent,
+                    CharacterEmotion.Calm
+                );
             if (reactions == null && emotionProfile != null)
             {
                 reactions = new SpeechEmotionTrack(
