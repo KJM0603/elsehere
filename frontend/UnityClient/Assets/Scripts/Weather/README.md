@@ -18,8 +18,11 @@
 | `WeatherLook` | 하늘 색(`Elsehere/SummerSky`의 `_Zenith`·`_Horizon`), 해의 색·세기·그림자 진하기, 환경광 세 색, 안개 색·거리, 구름 색. 두 모습을 섞는 `Lerp`를 제공합니다. |
 | `WeatherSettings` | 장소에서 쓸 날씨 정의 목록, 섞는 시간, 효과 높이. 서버 값으로 날씨를 찾는 `Resolve`를 제공합니다. |
 | `WeatherPresenter` | 씬의 해(Directional Light)·`RenderSettings`·하늘 머티리얼·구름에 날씨 모습을 적용하고, 날씨 효과를 처음 쓸 때 만들어 플레이어 위를 따라가게 합니다. |
+| `WeatherShelter` | 날씨 효과가 내리지 않는 지붕 아래 상자 영역(가운데·크기). 같은 씬 안에 있는 건물 실내에 둡니다. 충돌체가 없어 물리 판정에 끼어들지 않습니다. |
 
 `WeatherPresenter`는 깨어날 때 씬의 하늘·조명을 읽어 맑은 날 모습으로 기억합니다. 하늘과 구름 머티리얼은 사본을 만들어 물들이므로 `SummerSky.mat`·`CloudWhiteV2.mat` 원본은 바뀌지 않고, 컴포넌트가 사라지면 원본 머티리얼로 되돌립니다. 날씨를 떠날 때 효과는 새로 만들지만 않게 멈추고, 섞기가 끝나면 거둡니다.
+
+효과는 플레이어 머리 위를 따라가므로, 다른 씬으로 옮기지 않는 실내(TownScene 안의 마을 매장·경찰서)에서는 지붕을 뚫고 내립니다. 그래서 플레이어가 켜져 있는 `WeatherShelter` 안에 들어가면 떨어지던 것까지 바로 거두고, 나오면 다시 내립니다. 하늘·조명·안개는 씬 전체 값이라 실내에서도 그대로입니다.
 
 ## 데이터 에셋
 
@@ -66,8 +69,9 @@
 | 어셈블리 | 위치 | 검증 |
 | --- | --- | --- |
 | `A305.Weather.Tests` | `Assets/Tests/EditMode/Weather/` | 두 모습 섞기, 서버 값으로 날씨 찾기(대소문자·빈 값·모르는 값은 대신할 날씨), 새 정의만 더해도 찾아지는지, 맑음은 씬 디자인 유지, 마을 에셋의 흐림·비가 맑은 날보다 어둡지만 밤처럼 까맣지 않고 비가 흐림보다 어둡고 안개가 가까운지, 비만 빗방울 효과가 있는지 |
-| `A305.Weather.PlayModeTests` | `Assets/Tests/PlayMode/Weather/` | 비·흐림·맑음 전환 뒤 해·환경광·안개·하늘·구름·효과, 코드에 없는 새 날씨(눈) 정의의 모습과 효과, 모르는 값의 대신할 날씨, 시간에 따라 섞이는지, 효과가 플레이어 위를 따라가는지, 원본 하늘·구름 에셋이 바뀌지 않고 되돌려지는지 |
+| `A305.Weather.PlayModeTests` | `Assets/Tests/PlayMode/Weather/` | 비·흐림·맑음 전환 뒤 해·환경광·안개·하늘·구름·효과, 코드에 없는 새 날씨(눈) 정의의 모습과 효과, 모르는 값의 대신할 날씨, 시간에 따라 섞이는지, 효과가 플레이어 위를 따라가는지, 지붕 아래(`WeatherShelter`)에서는 효과를 거두고 나오면 다시 내리는지, 원본 하늘·구름 에셋이 바뀌지 않고 되돌려지는지 |
 | `A305.Mission.Tests` | `Assets/Tests/EditMode/Mission/` | 서버 `weather` 읽기와 `raining`으로 정하는 대신할 날씨 |
-| `A305.World.Tests` | `Assets/Tests/EditMode/World/` | TownScene의 첫날 미션에 날씨 표시와 그 참조가 모두 연결됐는지 |
+| `A305.World.Tests` | `Assets/Tests/EditMode/World/` | TownScene의 첫날 미션에 날씨 표시와 그 참조가 모두 연결됐는지, 마을 매장 7곳의 1층 실내가 `WeatherShelter`로 덮이고 문 앞 보도는 덮이지 않는지 |
+| `A305.Npc.PlayModeTests` | `Assets/Tests/PlayMode/Npc/` | 비 오는 날 경찰서에 들어가면 비가 그치고 문 밖으로 나오면 다시 내리는지(`PoliceStationTests`) |
 
 실행 방법은 [프론트엔드 개발 지침](../../../../AGENTS.md)을 따릅니다.

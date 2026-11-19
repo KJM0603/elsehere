@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using A305.EditorTools.Common;
 using A305.EditorTools.ObjectHover;
+using A305.Weather;
 using A305.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -220,6 +221,7 @@ namespace A305.EditorTools.World
                 BuilderTools.CreatePrefabIfMissing(path, () => Build(storefront));
                 // 천장 충돌을 넣기 전에 만든 매장도 디자인은 그대로 두고 충돌만 더한다.
                 BuilderTools.UpdatePrefabIfExists(path, BlockCameraAtCeiling);
+                BuilderTools.UpdatePrefabIfExists(path, ShelterInteriorFromWeather);
                 if (storefront.Name == "PoliceStation")
                     BuilderTools.UpdatePrefabIfExists(path, EnterThroughInteriorDoorways);
             }
@@ -231,6 +233,19 @@ namespace A305.EditorTools.World
         {
             GameObject ceiling = storefront.transform.Find("Interior/Ceiling").gameObject;
             BuilderTools.GetOrAddComponent<BoxCollider>(ceiling);
+        }
+
+        // 실내가 마을 씬 안에 있어, 플레이어 머리 위를 따라오는 비가 지붕을 뚫고 실내에 내리지 않게 한다.
+        // 앞면(z=0)부터 뒷벽(z=-7.8)까지, 양옆 벽 사이, 바닥 조금 아래부터 천장(3.9m)까지다.
+        private static void ShelterInteriorFromWeather(GameObject storefront)
+        {
+            GameObject interior = storefront.transform.Find("Interior").gameObject;
+            var fields = new SerializedObject(
+                BuilderTools.GetOrAddComponent<WeatherShelter>(interior)
+            );
+            fields.FindProperty("center").vector3Value = new Vector3(0, 1.7f, -3.9f);
+            fields.FindProperty("size").vector3Value = new Vector3(7.6f, 4.4f, 7.8f);
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 경찰서는 문을 여닫지 않고 다른 장소처럼 문에 닿으면 화면을 덮었다가 실내(또는 문 밖)에 세운다.

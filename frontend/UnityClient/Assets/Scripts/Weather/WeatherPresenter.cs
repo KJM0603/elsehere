@@ -8,6 +8,7 @@ namespace A305.Weather
     /// 예보한 날씨에 맞춰 실외 장소의 하늘·해·환경광·안개·구름과 날씨 효과를 바꾼다.
     /// 날씨 종류는 <see cref="WeatherSettings"/>의 정의 에셋 목록에서 서버 값으로 찾는다.
     /// 하늘·구름 머티리얼은 사본을 물들여 원본 에셋을 바꾸지 않는다.
+    /// 효과가 따라가는 대상이 <see cref="WeatherShelter"/> 안(같은 씬의 건물 실내)에 있으면 효과를 거둔다.
     /// </summary>
     public sealed class WeatherPresenter : MonoBehaviour
     {
@@ -43,6 +44,7 @@ namespace A305.Weather
         private bool blending;
         private GameObject shownEffect;
         private GameObject leavingEffect;
+        private bool sheltered;
         private Material designedSky;
         private Material sky;
         private Material designedCloud;
@@ -125,6 +127,20 @@ namespace A305.Weather
         {
             if (shownEffect != null)
                 MoveOverTarget(shownEffect);
+            bool underShelter = WeatherShelter.Covers(effectFollowTarget.position);
+            if (underShelter == sheltered)
+                return;
+            sheltered = underShelter;
+            // 지붕 아래로 들어가면 떨어지던 빗방울까지 바로 거두고, 나오면 다시 내린다.
+            if (sheltered)
+            {
+                ClearEffect(shownEffect);
+                ClearEffect(leavingEffect);
+            }
+            else if (shownEffect != null)
+            {
+                PlayEffect(shownEffect);
+            }
         }
 
         private void OnDestroy()
@@ -206,10 +222,22 @@ namespace A305.Weather
                 return;
             MoveOverTarget(shownEffect);
             shownEffect.SetActive(true);
-            foreach (
-                ParticleSystem particles in shownEffect.GetComponentsInChildren<ParticleSystem>()
-            )
+            if (!sheltered)
+                PlayEffect(shownEffect);
+        }
+
+        private static void PlayEffect(GameObject effect)
+        {
+            foreach (ParticleSystem particles in effect.GetComponentsInChildren<ParticleSystem>())
                 particles.Play(false);
+        }
+
+        private static void ClearEffect(GameObject effect)
+        {
+            if (effect == null)
+                return;
+            foreach (ParticleSystem particles in effect.GetComponentsInChildren<ParticleSystem>())
+                particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         private void FinishChange()

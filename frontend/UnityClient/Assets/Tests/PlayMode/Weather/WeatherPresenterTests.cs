@@ -225,6 +225,47 @@ namespace A305.Weather.PlayModeTests
             );
         }
 
+        [UnityTest]
+        public IEnumerator Effect_StopsUnderShelterAndFallsAgainOutside()
+        {
+            Vector3 indoors = new Vector3(20f, 0f, 0f);
+            Shelter(indoors);
+            presenter.Show("RAIN", "CLEAR");
+            yield return WaitForTransition();
+            ParticleSystem rain = Effect("RainEffect");
+            Assert.That(rain.isEmitting, Is.True, "밖에서는 비가 와야 합니다.");
+
+            player.position = indoors;
+            yield return null;
+
+            Assert.That(rain.isEmitting, Is.False, "지붕 아래에서는 비가 내리지 않아야 합니다.");
+            Assert.That(rain.particleCount, Is.EqualTo(0), "떨어지던 빗방울도 거둬야 합니다.");
+
+            player.position = Vector3.zero;
+            yield return null;
+
+            Assert.That(rain.isEmitting, Is.True, "밖으로 나오면 다시 비가 와야 합니다.");
+        }
+
+        [UnityTest]
+        public IEnumerator RainStartingUnderShelter_FallsOnlyAfterPlayerStepsOut()
+        {
+            Shelter(Vector3.zero);
+            yield return null;
+
+            presenter.Show("RAIN", "CLEAR");
+            yield return WaitForTransition();
+            ParticleSystem rain = Effect("RainEffect");
+
+            Assert.That(rain.isEmitting, Is.False, "지붕 아래에서는 비가 시작되지 않아야 합니다.");
+            Assert.That(rain.particleCount, Is.EqualTo(0));
+
+            player.position = new Vector3(20f, 0f, 0f);
+            yield return null;
+
+            Assert.That(rain.isEmitting, Is.True, "밖으로 나오면 비가 와야 합니다.");
+        }
+
         [Test]
         public void ShowImmediately_AppliesWeatherWithoutWaitingForFrames()
         {
@@ -268,6 +309,17 @@ namespace A305.Weather.PlayModeTests
             fields.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(true);
             return component;
+        }
+
+        // 가로·세로 8m, 높이 4m 실내. 바닥 가운데가 floorCenter다.
+        private void Shelter(Vector3 floorCenter)
+        {
+            var shelter = Keep(new GameObject("Shelter")).AddComponent<WeatherShelter>();
+            shelter.transform.position = floorCenter;
+            var fields = new SerializedObject(shelter);
+            fields.FindProperty("center").vector3Value = new Vector3(0f, 2f, 0f);
+            fields.FindProperty("size").vector3Value = new Vector3(8f, 4f, 8f);
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private ParticleSystem Effect(string name)

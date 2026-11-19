@@ -3,6 +3,7 @@ using System.Linq;
 using A305.Dialogue;
 using A305.Player;
 using A305.Tutorial;
+using A305.Weather;
 using A305.World;
 using NUnit.Framework;
 using TMPro;
@@ -162,6 +163,29 @@ namespace A305.Npc.PlayModeTests
 
             AssertStandingAt(Doorway("OutsideDoorway").ArrivalPoint);
             Assert.That(Single<PlayerMover>().IsMovementLocked, Is.False);
+        }
+
+        // 경찰서 실내는 다른 장소처럼 보이지만 마을 씬 안에 있어, 플레이어를 따라오는 비가 지붕을 뚫고 내리지 않게 한다.
+        [UnityTest]
+        public IEnumerator RainyDay_RainStopsInsideTheStationAndFallsAgainOutside()
+        {
+            yield return LoadTownAfterTheTutorial();
+            var weather = Single<WeatherPresenter>();
+            weather.ShowImmediately("RAIN");
+            yield return null;
+            ParticleSystem rain = weather
+                .GetComponentsInChildren<ParticleSystem>(true)
+                .Single(particles => particles.name == "Drops");
+            Assert.That(rain.isEmitting, Is.True, "문 밖에서는 비가 와야 합니다.");
+
+            yield return WalkInto(Doorway("OutsideDoorway"));
+
+            Assert.That(rain.isEmitting, Is.False, "경찰서 안에서는 비가 내리지 않아야 합니다.");
+            Assert.That(rain.particleCount, Is.EqualTo(0), "떨어지던 빗방울도 거둬야 합니다.");
+
+            yield return WalkInto(Doorway("InsideDoorway"));
+
+            Assert.That(rain.isEmitting, Is.True, "문 밖으로 나오면 다시 비가 와야 합니다.");
         }
 
         private static void TalkToOfficerAndSay(string text)
