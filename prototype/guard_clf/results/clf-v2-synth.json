@@ -1,0 +1,128 @@
+{
+ "name": "v2-synth",
+ "args": {
+  "name": "v2-synth",
+  "epochs": 5.0,
+  "bs": 32,
+  "lr": 3e-05,
+  "eval_every": 50,
+  "max_steps": 0,
+  "synth": [
+   "prototype/guard_clf/synth/train_v1.jsonl"
+  ],
+  "synth_repeat": 1,
+  "no_public": true,
+  "context": false,
+  "eval_only": false,
+  "final_test": false,
+  "seed": 0
+ },
+ "started": "2026-10-19T13:20:54",
+ "evals": [
+  {
+   "step": 50,
+   "n": 337,
+   "tp": 60,
+   "fp": 20,
+   "fn": 33,
+   "tn": 224,
+   "accuracy": 0.8427,
+   "precision": 0.75,
+   "recall": 0.6452,
+   "f1": 0.6936,
+   "threshold": 0.55
+  },
+  {
+   "step": 100,
+   "n": 337,
+   "tp": 68,
+   "fp": 13,
+   "fn": 25,
+   "tn": 231,
+   "accuracy": 0.8872,
+   "precision": 0.8395,
+   "recall": 0.7312,
+   "f1": 0.7816,
+   "threshold": 0.8
+  },
+  {
+   "step": 150,
+   "n": 337,
+   "tp": 82,
+   "fp": 40,
+   "fn": 11,
+   "tn": 204,
+   "accuracy": 0.8487,
+   "precision": 0.6721,
+   "recall": 0.8817,
+   "f1": 0.7628,
+   "threshold": 0.85
+  },
+  {
+   "step": 200,
+   "n": 337,
+   "tp": 77,
+   "fp": 23,
+   "fn": 16,
+   "tn": 221,
+   "accuracy": 0.8843,
+   "precision": 0.77,
+   "recall": 0.828,
+   "f1": 0.7979,
+   "threshold": 0.9
+  },
+  {
+   "step": 250,
+   "n": 337,
+   "tp": 80,
+   "fp": 28,
+   "fn": 13,
+   "tn": 216,
+   "accuracy": 0.8783,
+   "precision": 0.7407,
+   "recall": 0.8602,
+   "f1": 0.796,
+   "threshold": 0.9
+  }
+ ],
+ "data": {
+  "public": 0,
+  "synth": 1596,
+  "synth_repeat": 1,
+  "total": 1596
+ },
+ "train_minutes": 1.7,
+ "chosen": {
+  "step": 200,
+  "threshold": 0.9,
+  "context": false,
+  "dev": {
+   "n": 337,
+   "tp": 77,
+   "fp": 23,
+   "fn": 16,
+   "tn": 221,
+   "accuracy": 0.8843,
+   "precision": 0.77,
+   "recall": 0.828,
+   "f1": 0.7979,
+   "threshold": 0.9
+  }
+ },
+ "apeach": {
+  "n": 3770,
+  "tp": 1785,
+  "fp": 765,
+  "fn": 137,
+  "tn": 1083,
+  "accuracy": 0.7607,
+  "precision": 0.7,
+  "recall": 0.9287,
+  "f1": 0.7983,
+  "threshold": 0.9
+ },
+ "latency": {
+  "cpu_median_ms": 141.2,
+  "cpu_p90_ms": 190.5
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "name": "v2-mix",
+ "args": {
+  "name": "v2-mix",
+  "epochs": 1.0,
+  "bs": 32,
+  "lr": 3e-05,
+  "eval_every": 400,
+  "max_steps": 0,
+  "synth": [],
+  "synth_repeat": 1,
+  "no_public": false,
+  "context": false,
+  "eval_only": true,
+  "final_test": true,
+  "seed": 0
+ },
+ "started": "2026-10-19T14:59:10",
+ "evals": [],
+ "chosen": {
+  "step": 1500,
+  "threshold": 0.75,
+  "context": false,
+  "dev": {
+   "n": 337,
+   "tp": 75,
+   "fp": 11,
+   "fn": 18,
+   "tn": 233,
+   "accuracy": 0.9139,
+   "precision": 0.8721,
+   "recall": 0.8065,
+   "f1": 0.838,
+   "threshold": 0.75
+  }
+ },
+ "apeach": {
+  "n": 3770,
+  "tp": 1306,
+  "fp": 77,
+  "fn": 616,
+  "tn": 1771,
+  "accuracy": 0.8162,
+  "precision": 0.9443,
+  "recall": 0.6795,
+  "f1": 0.7903,
+  "threshold": 0.75
+ },
+ "test": {
+  "n": 138,
+  "tp": 30,
+  "fp": 6,
+  "fn": 24,
+  "tn": 78,
+  "accuracy": 0.7826,
+  "precision": 0.8333,
+  "recall": 0.5556,
+  "f1": 0.6667,
+  "threshold": 0.75
+ },
+ "latency": {
+  "cpu_median_ms": 25.6,
+  "cpu_p90_ms": 35.5
+ }
+}

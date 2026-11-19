@@ -6,6 +6,8 @@ Spring만 부르는 내부 서버입니다. **게임 상태를 바꾸는 권한�
 프로토타입(`prototype/mvp_web/server.py`)에서 회귀 테스트로 다듬은 판정·NPC·피드백·기억 카드 코드를 옮긴 것입니다.
 API 명세(백엔드와 합의용): [AI 워커 API 명세 (Spring 연동)](https://claude.ai/code/artifact/a7ba0d38-3931-45fa-9230-1dd175160d0f)
 
+개발 우선순위와 교체·통합 기준은 [AI 개발 계획 — 2026-10-20 검토본](../../docs/ai-plan/README.md)을 따릅니다. 현재 구현에는 빈 무례 판정 출력을 무례로 처리하는 동작과 턴 전체 시간 제한 미구현 등 후속 과제가 있습니다. 아래 API 설명은 현재 동작이며, 계획의 P0 완료를 뜻하지 않습니다. 저장소 내 요청 형식은 `app/schemas.py`, 실제 응답·SSE 동작은 `app/main.py`, `app/services.py`, `app/npc.py`에서 확인합니다.
+
 ## 실행
 
 ```bash

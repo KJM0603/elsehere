@@ -1,0 +1,193 @@
+{
+ "name": "v2-mix",
+ "args": {
+  "name": "v2-mix",
+  "epochs": 1.0,
+  "bs": 32,
+  "lr": 3e-05,
+  "eval_every": 300,
+  "max_steps": 0,
+  "synth": [
+   "prototype/guard_clf/synth/train_v1.jsonl"
+  ],
+  "synth_repeat": 5,
+  "no_public": false,
+  "context": false,
+  "eval_only": false,
+  "final_test": false,
+  "seed": 0
+ },
+ "started": "2026-10-19T14:17:07",
+ "evals": [
+  {
+   "step": 300,
+   "n": 337,
+   "tp": 64,
+   "fp": 10,
+   "fn": 29,
+   "tn": 234,
+   "accuracy": 0.8843,
+   "precision": 0.8649,
+   "recall": 0.6882,
+   "f1": 0.7665,
+   "threshold": 0.2
+  },
+  {
+   "step": 600,
+   "n": 337,
+   "tp": 80,
+   "fp": 22,
+   "fn": 13,
+   "tn": 222,
+   "accuracy": 0.8961,
+   "precision": 0.7843,
+   "recall": 0.8602,
+   "f1": 0.8205,
+   "threshold": 0.2
+  },
+  {
+   "step": 900,
+   "n": 337,
+   "tp": 74,
+   "fp": 25,
+   "fn": 19,
+   "tn": 219,
+   "accuracy": 0.8694,
+   "precision": 0.7475,
+   "recall": 0.7957,
+   "f1": 0.7708,
+   "threshold": 0.45
+  },
+  {
+   "step": 1200,
+   "n": 337,
+   "tp": 60,
+   "fp": 11,
+   "fn": 33,
+   "tn": 233,
+   "accuracy": 0.8694,
+   "precision": 0.8451,
+   "recall": 0.6452,
+   "f1": 0.7317,
+   "threshold": 0.9
+  },
+  {
+   "step": 1500,
+   "n": 337,
+   "tp": 75,
+   "fp": 11,
+   "fn": 18,
+   "tn": 233,
+   "accuracy": 0.9139,
+   "precision": 0.8721,
+   "recall": 0.8065,
+   "f1": 0.838,
+   "threshold": 0.75
+  },
+  {
+   "step": 1800,
+   "n": 337,
+   "tp": 82,
+   "fp": 21,
+   "fn": 11,
+   "tn": 223,
+   "accuracy": 0.905,
+   "precision": 0.7961,
+   "recall": 0.8817,
+   "f1": 0.8367,
+   "threshold": 0.4
+  },
+  {
+   "step": 2100,
+   "n": 337,
+   "tp": 73,
+   "fp": 11,
+   "fn": 20,
+   "tn": 233,
+   "accuracy": 0.908,
+   "precision": 0.869,
+   "recall": 0.7849,
+   "f1": 0.8249,
+   "threshold": 0.9
+  },
+  {
+   "step": 2400,
+   "n": 337,
+   "tp": 72,
+   "fp": 12,
+   "fn": 21,
+   "tn": 232,
+   "accuracy": 0.9021,
+   "precision": 0.8571,
+   "recall": 0.7742,
+   "f1": 0.8136,
+   "threshold": 0.9
+  },
+  {
+   "step": 2700,
+   "n": 337,
+   "tp": 73,
+   "fp": 18,
+   "fn": 20,
+   "tn": 226,
+   "accuracy": 0.8872,
+   "precision": 0.8022,
+   "recall": 0.7849,
+   "f1": 0.7935,
+   "threshold": 0.95
+  },
+  {
+   "step": 2965,
+   "n": 337,
+   "tp": 70,
+   "fp": 11,
+   "fn": 23,
+   "tn": 233,
+   "accuracy": 0.8991,
+   "precision": 0.8642,
+   "recall": 0.7527,
+   "f1": 0.8046,
+   "threshold": 0.95
+  }
+ ],
+ "data": {
+  "public": 86873,
+  "synth": 1596,
+  "synth_repeat": 5,
+  "total": 94853
+ },
+ "train_minutes": 19.0,
+ "chosen": {
+  "step": 1500,
+  "threshold": 0.75,
+  "context": false,
+  "dev": {
+   "n": 337,
+   "tp": 75,
+   "fp": 11,
+   "fn": 18,
+   "tn": 233,
+   "accuracy": 0.9139,
+   "precision": 0.8721,
+   "recall": 0.8065,
+   "f1": 0.838,
+   "threshold": 0.75
+  }
+ },
+ "apeach": {
+  "n": 3770,
+  "tp": 1306,
+  "fp": 77,
+  "fn": 616,
+  "tn": 1771,
+  "accuracy": 0.8162,
+  "precision": 0.9443,
+  "recall": 0.6795,
+  "f1": 0.7903,
+  "threshold": 0.75
+ },
+ "latency": {
+  "cpu_median_ms": 80.6,
+  "cpu_p90_ms": 107.1
+ }
+}
