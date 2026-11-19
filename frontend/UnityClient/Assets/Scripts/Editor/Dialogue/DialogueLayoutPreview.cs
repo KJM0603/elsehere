@@ -11,6 +11,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -518,6 +519,49 @@ namespace A305.EditorTools.Dialogue
                 midConversation: true,
                 scrollToEnd: true
             );
+        }
+
+        // 낮은 화면에서 긴 번역과 다른 표현을 펼친 카드를 휠 한 칸씩 굴린 장면. 한 칸마다 줄이 이어져 보이는지 확인한다.
+        public static void CaptureExpressionWheel()
+        {
+            DialoguePanelView view = OpenCafe(out Camera camera, out Vector3 eye, out Vector3 face);
+            SelectTheme(UiThemeId.Jelly);
+            string output = OutputFolder();
+            var content = new WordPreviewContent
+            {
+                PreviewLines = new[]
+                {
+                    DialogueLine.FromNpc("Hi there! What can I get for you?", null),
+                    DialogueLine.FromUser(
+                        "거짓말 그만해. 17일째 우리 집 앞에서 서성거렸잖아. 그냥 가 줘."
+                    ),
+                },
+                UserTranslation =
+                    "Stop lying to me. You've been hanging around in front of my house for 17 days now. Please just go away.",
+                UserBetterExpressions = new[]
+                {
+                    "Please stop lying to me. You've been hanging around outside my house for 17 days. Just leave, please.",
+                    "Don't lie to me. You've been standing outside my place for 17 days now. Please go away.",
+                },
+            };
+            view.Show(content);
+            Invoke(view, "ToggleOtherExpressions");
+            var scroll = view.transform.Find("Panel/UserTranslation").GetComponent<ScrollRect>();
+            foreach ((int width, int height) in new[] { (1920, 720), (1920, 1080) })
+            {
+                scroll.verticalNormalizedPosition = 1;
+                for (int notch = 0; notch <= 12; notch++)
+                {
+                    string file = $"wheel-{height}-notch{notch:00}.png";
+                    Render(camera, view, eye, face, Path.Combine(output, file), width, height);
+                    if (scroll.verticalNormalizedPosition <= .001f)
+                        break;
+                    // 입력 모듈이 휠 한 칸을 넘기는 값
+                    scroll.OnScroll(
+                        new PointerEventData(null) { scrollDelta = new Vector2(0, -6) }
+                    );
+                }
+            }
         }
 
         public static void Capture()

@@ -887,6 +887,18 @@ namespace A305.Dialogue
             return cut > 0 ? chrome + cut : maxHeight;
         }
 
+        // 입력 모듈이 휠 한 칸을 넘기는 값(InputSystemUIInputModule.scrollDeltaPerTick)과 그때 움직이는 최대 거리.
+        private const float WheelNotch = 6;
+        private const float MaxWheelStep = 192;
+
+        // 낮은 화면에서는 글자 칸이 두세 줄 높이라, 휠 한 칸에 평소만큼 움직이면 가운데 줄을 건너뛰고 끝까지 내려간다.
+        // 한 칸에 보이는 높이의 절반만 움직여 모든 줄이 한 번씩은 보이게 한다.
+        private void SlowWheelToCardHeight()
+        {
+            float shown = ((RectTransform)translationBody.parent).rect.height;
+            TranslationScroll.scrollSensitivity = Mathf.Min(MaxWheelStep, shown / 2) / WheelNotch;
+        }
+
         // 카드 글자 칸에 쌓인 조각의 (위, 아래). 고친 문장은 줄마다, '이렇게도 말할 수 있어요'와 다른 표현은 칸마다 한 조각이다.
         private IEnumerable<(float Top, float Bottom)> BodyPieces()
         {
@@ -1620,6 +1632,7 @@ namespace A305.Dialogue
                 {
                     Place(translationCard, layout.Translation);
                     Place(translationDivider, layout.TranslationDivider);
+                    SlowWheelToCardHeight();
                 }
                 translationDivider.gameObject.SetActive(
                     hasTranslation && layout.TranslationDivider.width > 0

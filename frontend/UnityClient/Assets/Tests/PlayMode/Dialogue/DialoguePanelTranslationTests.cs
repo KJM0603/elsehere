@@ -343,6 +343,42 @@ namespace A305.Dialogue.PlayModeTests
             Assert.That(OtherRows, Is.Empty);
         }
 
+        // 낮은 화면에서 긴 문장과 다른 표현을 펼치면 글자 칸이 낮다. 휠 한 칸에 끝까지 내려가면 가운데 줄을 읽을 수 없으므로,
+        // 한 칸에는 글자 칸 높이의 일부만 움직여 다음 줄이 이어서 보인다.
+        [UnityTest]
+        public IEnumerator WheelNotch_MovesTheCardOnlyPartOfItsHeight_SoEveryLineCanBeRead()
+        {
+            instance.GetComponent<RectTransform>().sizeDelta = new Vector2(1920, 720);
+            view.Show(
+                new Content
+                {
+                    UserTranslation = VeryLongExpression,
+                    UserBetterExpressions = new[]
+                    {
+                        "Please stop lying to me. You've been hanging around outside my house.",
+                    },
+                }
+            );
+            yield return null;
+            OthersButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            var scroll = Card.GetComponent<ScrollRect>();
+            float viewportHeight = scroll.viewport.rect.height;
+            Assert.That(scroll.content.rect.height, Is.GreaterThan(viewportHeight * 2));
+
+            // 입력 모듈은 휠 한 칸을 6으로 넘긴다(InputSystemUIInputModule.scrollDeltaPerTick).
+            var notch = new PointerEventData(EventSystem.current ?? NewEventSystem())
+            {
+                scrollDelta = new Vector2(0, -6),
+            };
+            scroll.OnScroll(notch);
+            yield return null;
+            float moved = scroll.content.anchoredPosition.y;
+            Assert.That(moved, Is.GreaterThan(20));
+            Assert.That(moved, Is.LessThanOrEqualTo(viewportHeight / 2));
+        }
+
         private const string LongExpression =
             "You have no conscience, do you? I should've just left you to die. "
             + "What were you even thinking back there?";
