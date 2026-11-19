@@ -1,0 +1,38 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tts-8012",
+      "runtimeExecutable": "C:/Users/SSAFY/Desktop/S15P31A305/prototype/mvp_web/.venv-tts/Scripts/python.exe",
+      "runtimeArgs": [
+        "C:/Users/SSAFY/Desktop/S15P31A305/prototype/mvp_web/tts_server.py",
+        "--port",
+        "8012"
+      ],
+      "port": 8012
+    },
+    {
+      "name": "mvp-web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "C:/Users/SSAFY/Desktop/S15P31A305/prototype/mvp_web/server.py",
+        "--port",
+        "8010"
+      ],
+      "port": 8010
+    },
+    {
+      "name": "guard-label-v2-sunghyun",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "C:/Users/SSAFY/Desktop/S15P31A305/prototype/guard_clf/label_server.py"
+      ],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "GUARD_QUEUE": "eval/label_queue_v2_dev_sunghyun.json",
+        "GUARD_LABELS": "eval/labels_v2_dev_sunghyun_mine.json"
+      },
+      "port": 8021
+    }
+  ]
+}
