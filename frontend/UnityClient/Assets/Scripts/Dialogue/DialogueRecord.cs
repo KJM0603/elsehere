@@ -11,7 +11,8 @@ namespace A305.Dialogue
             IReadOnlyList<DialogueLine> lines,
             IReadOnlyList<string> userUtterances,
             bool isGuidedCompleted,
-            ServerFeedback serverFeedback = null
+            ServerFeedback serverFeedback = null,
+            bool isFeedbackDeferred = false
         )
         {
             NpcCode = npcCode;
@@ -20,6 +21,7 @@ namespace A305.Dialogue
             UserUtterances = userUtterances;
             IsGuidedCompleted = isGuidedCompleted;
             ServerFeedback = serverFeedback;
+            IsFeedbackDeferred = isFeedbackDeferred;
         }
 
         /// <summary>ERD npcs.code</summary>
@@ -36,5 +38,7 @@ namespace A305.Dialogue
 
         /// <summary>서버 AI와 나눈 대화의 종료 피드백. 대본 대화이거나 서버 대화를 시작하지 못했으면 null이다.</summary>
         public ServerFeedback ServerFeedback { get; }
+
+        public bool IsFeedbackDeferred { get; }
     }
 }

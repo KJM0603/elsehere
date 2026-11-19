@@ -3,6 +3,7 @@ package com.elsehere.dialogue.dto;
 import com.elsehere.conversation.dto.NpcSummaryResponse;
 import com.elsehere.conversation.entity.ConversationEndReason;
 import com.elsehere.conversation.entity.ConversationStatus;
+import com.elsehere.feedback.dto.DetailedFeedbackItemResponse;
 import com.elsehere.feedback.dto.FeedbackResponse;
 import com.elsehere.followup.dto.FollowUpResponse;
 import java.time.OffsetDateTime;
@@ -25,7 +26,48 @@ public record EndConversationResponse(
     long userTurnCount,
     FeedbackResponse feedback,
     List<Object> completedMissions,
-    FollowUpResponse followUp) {
+    FollowUpResponse followUp,
+    List<DetailedFeedbackItemResponse> detailedFeedback) {
+
+  public EndConversationResponse(
+      Long conversationId,
+      ConversationStatus status,
+      ConversationEndReason endReason,
+      OffsetDateTime endedAt,
+      NpcSummaryResponse npc,
+      String sceneCode,
+      long userTurnCount,
+      FeedbackResponse feedback,
+      List<Object> completedMissions,
+      FollowUpResponse followUp) {
+    this(
+        conversationId,
+        status,
+        endReason,
+        endedAt,
+        npc,
+        sceneCode,
+        userTurnCount,
+        feedback,
+        completedMissions,
+        followUp,
+        null);
+  }
+
+  public EndConversationResponse withDetailedFeedback(List<DetailedFeedbackItemResponse> details) {
+    return new EndConversationResponse(
+        conversationId,
+        status,
+        endReason,
+        endedAt,
+        npc,
+        sceneCode,
+        userTurnCount,
+        feedback,
+        completedMissions,
+        followUp,
+        details);
+  }
 
   public EndConversationResponse withFeedback(FeedbackResponse feedback) {
     return new EndConversationResponse(
@@ -38,7 +80,8 @@ public record EndConversationResponse(
         userTurnCount,
         feedback,
         completedMissions,
-        followUp);
+        followUp,
+        detailedFeedback);
   }
 
   public EndConversationResponse withFollowUp(FollowUpResponse followUp) {
@@ -52,6 +95,7 @@ public record EndConversationResponse(
         userTurnCount,
         feedback,
         completedMissions,
-        followUp);
+        followUp,
+        detailedFeedback);
   }
 }

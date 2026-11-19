@@ -134,8 +134,9 @@ namespace A305.Tutorial
         private void MatchServiceTheme()
         {
             TutorialGuideView guide = FindFirstObjectByType<TutorialGuideView>();
-            UiThemeCatalog catalog =
-                guide != null ? guide.PanelRect.GetComponent<ThemedElement>()?.Catalog : null;
+            ThemedElement panelTheme =
+                guide != null ? guide.PanelRect.GetComponent<ThemedElement>() : null;
+            UiThemeCatalog catalog = panelTheme != null ? panelTheme.Catalog : null;
             if (catalog == null)
             {
                 return;

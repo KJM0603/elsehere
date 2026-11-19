@@ -78,6 +78,9 @@ namespace A305.Dialogue
         [SerializeField]
         [Tooltip("대화를 끝내고 피드백을 기다리는 동안 화면 전체를 덮는 로딩 창")]
         private GameObject feedbackWait;
+
+        [SerializeField]
+        private Button feedbackLaterButton;
         private Vector2 lastCanvasSize;
 
         [SerializeField]
@@ -222,6 +225,8 @@ namespace A305.Dialogue
 
         /// <summary>[대화 종료]를 누르면 알린다.</summary>
         public event Action EndRequested;
+
+        public event Action FeedbackLaterRequested;
 
         /// <summary>[보내기]나 Enter로 입력한 문장을 알린다.</summary>
         public event Action<string> SendRequested;
@@ -452,6 +457,8 @@ namespace A305.Dialogue
         private void Awake()
         {
             endButton.onClick.AddListener(() => EndRequested?.Invoke());
+            if (feedbackLaterButton != null)
+                feedbackLaterButton.onClick.AddListener(() => FeedbackLaterRequested?.Invoke());
             sendButton.onClick.AddListener(RequestSend);
             sendButton.TryGetComponent(out sendTheme);
             inputField.onSubmit.AddListener(_ => RequestSend());

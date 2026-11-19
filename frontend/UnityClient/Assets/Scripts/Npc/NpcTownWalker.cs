@@ -12,7 +12,7 @@ namespace A305.Npc
         private const float CrossingLookAheadMeters = .6f;
         private const float RequiredRedSeconds = 8f;
         private const float SignalRadiusMeters = 8f;
-        private readonly NavMeshPath path = new NavMeshPath();
+        private NavMeshPath path;
         public Vector3 Destination { get; set; }
         public bool IsStaff { get; set; }
 
@@ -50,6 +50,8 @@ namespace A305.Npc
             }
             if (NavMesh.Raycast(start.position, end.position, out _, areas))
             {
+                // 씬 역직렬화 중 생성자가 실행되는 스레드에서는 Unity 네이티브 객체를 만들 수 없다.
+                path ??= new NavMeshPath();
                 if (
                     !NavMesh.CalculatePath(start.position, end.position, areas, path)
                     || path.status != NavMeshPathStatus.PathComplete
