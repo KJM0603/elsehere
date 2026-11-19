@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mvp-web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["C:/Users/SSAFY/Desktop/S15P31A305/prototype/mvp_web/server.py", "--port", "8010"],
+      "env": {"PYTHONIOENCODING": "utf-8"},
+      "port": 8010
+    },
+    {
+      "name": "tts-8012",
+      "runtimeExecutable": "C:/Users/SSAFY/Desktop/S15P31A305/prototype/mvp_web/.venv-tts/Scripts/python.exe",
+      "runtimeArgs": ["C:/Users/SSAFY/Desktop/S15P31A305/prototype/mvp_web/tts_server.py", "--port", "8012"],
+      "env": {"PYTHONIOENCODING": "utf-8"},
+      "port": 8012
+    }
+  ]
+}
